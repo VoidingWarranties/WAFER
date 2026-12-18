@@ -5,7 +5,7 @@ project:
   description: "A WebAssembly 1.0 core with an external byte bus"
   language: "Verilog"
   clock_hz: 10000000
-  tiles: "6x2"
+  tiles: "3x4"
   top_module: "tt_um_wasm1_sable"
   source_files:
     - "project.v"

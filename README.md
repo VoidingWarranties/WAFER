@@ -1,7 +1,7 @@
 # Sable • WebAssembly 1.0 for Tiny Tapeout
 
 Sable is a synthesizable Verilog execution core targeting **SkyWater 130 nm,
-6×2 Tiny Tapeout tiles, 10 MHz**. It fetches unmodified Wasm instruction
+3×4 Tiny Tapeout tiles, 10 MHz**. It fetches unmodified Wasm instruction
 bytes and implements all 172 WebAssembly 1.0 opcodes. There is no embedded
 software interpreter or host arithmetic fallback.
 

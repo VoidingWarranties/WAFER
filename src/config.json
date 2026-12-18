@@ -13,10 +13,11 @@
 
   "//": "PL_TARGET_DENSITY_PCT - You can increase this if Global Placement fails with error GPL-0302.",
   "//": "Users have reported that values up to 80 worked well for them.",
-  "PL_TARGET_DENSITY_PCT": 54,
-  "//": "Sable uses standard-width clock tracks on a long, narrow floorplan.",
+  "PL_TARGET_DENSITY_PCT": 49,
+  "//": "Use standard-width clock tracks. Reserve lower-layer capacity for pin access.",
   "CTS_APPLY_NDR": "none",
-  "GRT_ADJUSTMENT": 0.06,
+  "GRT_ADJUSTMENT": 0,
+  "GRT_LAYER_ADJUSTMENTS": [0.99, 0.24, 0.06, 0, 0, 0],
   "GRT_OVERFLOW_ITERS": 30,
 
   "//": "CLOCK_PERIOD - Increase this in case you are getting setup time violations.",

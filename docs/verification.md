@@ -143,7 +143,7 @@ python3 tt/tt_tool.py --create-tt-submission --pdk sky130A
 The local hardening test used the support tools' merged configuration and
 the official LibreLane 3.0.17 container with an already installed Sky130A
 PDK at revision `8afc8346a57fe1ab7934ba5a6056ea8b43078e71`. It used the
-6×2 DEF template, 100 ns clock, 54% placement density target, standard
+3×4 DEF template, 100 ns clock, 49% placement density target, standard
 Sky130 high-density cells and met4 routing ceiling. The density target is
 a placement input and can differ from utilization after timing repair.
 The template provides the pin locations and power connections.
