@@ -14,10 +14,11 @@ reset. Operand and control stacks are indexed independently.
   │ host function mailbox    │               │ PC, opcode, LEB, bounds       │
   └──────────────────────────┘               │ sp, fp, cp, bp, trap state    │
                                              ├───────────────────────────────┤
-                                             │      x, y → numeric issue     │
-                                             │   ┌───────────┬───────────┐   │
-                                             │   │ i32 / i64 │ f32 / f64 │   │
-                                             │   └───────────┴───────────┘   │
+                                             │   integer and float decode    │
+                                             │   ┌───────────────────────┐   │
+                                             │   │ 3 × 64-bit registers  │   │
+                                             │   │ shared 65-bit adder   │   │
+                                             │   └───────────────────────┘   │
                                              │       result or fault         │
                                              └───────────────────────────────┘
 ```
@@ -60,12 +61,13 @@ immediates do not enable additional memories, tables or reference types.
 - The bus shifts addresses and data one byte at a time. A narrow read is
   right-aligned by shifting in zeros on internal cycles. No multiported RAM
   or combinational read from external storage is assumed.
-- Instruction fetch takes a single byte. A separate 70-bit shift register
-  collects up to ten 7-bit LEB groups. Sign or zero padding consumes the
+- Instruction fetch takes a single byte. The right operand register and
+  six more bits collect up to ten 7-bit LEB groups. Sign or zero padding consumes the
   remaining group cycles. This handles nonminimal valid LEB encodings
   without shifting by a variable distance in one cycle.
-- A binary operation pops the right operand and then the left. Both remain
-  stable from issue through the numeric unit's done pulse. A successful
+- A binary operation pops the right operand and then the left. The bus
+  data register holds the left operand. Both operands remain stable from
+  issue through the numeric unit's done pulse. A successful
   result is written before fetching again. A trap prevents writeback.
 - Direct calls read the function descriptor. Indirect calls first compare
   the table index unsigned against its length, reject empty entries and
@@ -86,7 +88,17 @@ immediates do not enable additional memories, tables or reference types.
 The [bus reference](bus.md) gives the precise record layout and reset,
 host-call, result and trap protocol.
 
-## Integer unit
+## Shared arithmetic
+
+Integer and floating-point instructions use the same three 64-bit
+working registers and the same 65-bit adder in `src/numeric.v`. Separate
+combinational decoders classify inputs, recognize faults and supply
+simple results. The execution controller holds the operands and opcode
+until the arithmetic controller finishes. No other instruction issues
+in that interval. A single 32-bit temporary in the main controller holds
+an index, a branch-table selector, a function ID or a local count as needed.
+
+### Integer operations
 
 i32 operations use the low word and clear the high word at writeback.
 Integer arithmetic wraps modulo the selected width. Count operations,
@@ -97,7 +109,7 @@ and shifts the quotient back into the same register. Signed operations
 divide magnitudes and restore signs afterward. Minimum signed integer
 divided by −1 traps, while the corresponding remainder is zero.
 
-## Floating-point unit
+### Floating-point operations
 
 The two formats share a sign, signed 13-bit exponents and 64-bit unsigned
 significands. Bit 62 represents one. The low bits hold guard, round and
@@ -122,3 +134,34 @@ result. Sign manipulation and reinterpretation preserve payload bits. Numeric
 comparisons implement unordered NaN behavior and equality of the two zeros.
 Min and max distinguish signed zeros. No host floating-point library,
 Verilog real values or vendor floating-point IP is in the synthesis path.
+
+## Measured execution costs
+
+These counts come from pin-level simulation. The ready-high host accepts
+every beat, including the first read byte. The [FPGA store](../fpga/README.md)
+uses synchronous memory and reloads a fresh image from ROM on reset. Its
+column includes that initialization and one wait cycle per read byte.
+Both columns include reset and any start function.
+
+| Workload | Opcodes fetched | Ready-high clocks | FPGA clocks |
+|---|---:|---:|---:|
+| 10! in i64 | 129 | 8,628 | 12,426 |
+| Vector length in f64 | 24 | 1,962 | 135,371 |
+| CRC-32 of nine bytes, compiled from C | 1,652 | 105,647 | 258,102 |
+
+At 10 MHz, 8,628 clocks take 0.8628 ms. The vector and CRC examples
+declare a full 64 KiB page. Initializing that page on the FPGA alone
+takes 131,072 clocks. These times exclude loading the FPGA configuration,
+host-side validation and the speed limit of a clock-stepping host.
+
+After `make demo` and `make demo-c CLANG=clang-19`, reproduce the first
+column of cycle counts without injected stalls. Add `--trace` to print
+one line per fetched opcode.
+
+```sh
+python3 tools/run.py build/factorial.wasm fac 10
+python3 tools/run.py build/length.wasm length
+python3 tools/run.py build/checksum.wasm checksum
+```
+
+For the FPGA column use `make companion` and `make demo-c CLANG=clang-19`.

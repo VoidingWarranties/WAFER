@@ -116,6 +116,22 @@ class Integration(unittest.TestCase):
         self.assertEqual(self.sim.invoke(m, "calc", [6]), 19)
         self.assertEqual(imports["env"]["g"].value, 8)
 
+    def test_oversized_memory_report(self):
+        # Inject corrupt boot metadata after validation. Wasm32's address
+        # ceiling still applies even if the host advertises more pages.
+        m = Module(assemble('''(module (memory 1)
+          (func (export "more") (result i32) i32.const 1 memory.grow)
+          (func (export "past") i32.const -1 i64.const 3 i64.store))'''))
+        m.memory.maximum = 84569
+        m.memory.size = 65536
+        self.assertEqual(self.sim.invoke(m, "more"), 0xffffffff)
+        self.assertEqual(m.memory.size, 65536)
+        m.memory.size = m.memory.maximum
+        with self.assertRaises(Trap) as t:
+            self.sim.invoke(m, "past")
+        self.assertEqual(t.exception.code, 5)
+        self.assertFalse(m.memory.data)
+
     def test_leb_boundaries(self):
         # Exercise ten, five and nine LEB groups respectively.
         m = Module(assemble('''(module

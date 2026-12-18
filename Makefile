@@ -85,7 +85,7 @@ demo: sim
 .PHONY: formal
 formal:
 	mkdir -p build
-	yosys -ql build/formal.log -p 'read_verilog -formal $(SOURCES) test/protocol.v; prep -flatten -top protocol; chformal -lower; memory_map; opt_clean; sat -seq 2 -prove-asserts -verify'
+	yosys -ql build/formal.log -p 'read_verilog -formal -DSABLE_FORMAL $(SOURCES) test/protocol.v; prep -flatten -top protocol; chformal -lower; memory_map; opt_clean; sat -seq 2 -prove-asserts -verify'
 	grep SUCCESS build/formal.log
 
 .PHONY: trace replay gates

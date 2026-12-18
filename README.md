@@ -1,7 +1,7 @@
 # Sable • WebAssembly 1.0 for Tiny Tapeout
 
 Sable is a synthesizable Verilog execution core targeting **SkyWater 130 nm,
-8×2 Tiny Tapeout tiles, 10 MHz**. It fetches unmodified Wasm instruction
+6×2 Tiny Tapeout tiles, 10 MHz**. It fetches unmodified Wasm instruction
 bytes and implements all 172 WebAssembly 1.0 opcodes. There is no embedded
 software interpreter or host arithmetic fallback.
 
@@ -109,9 +109,9 @@ the core. The implementation has these finite resource limits.
 | File | Purpose |
 |---|---|
 | [src/project.v](src/project.v) | Tiny Tapeout wrapper, byte bus, instruction and stack controller |
-| [src/numeric.v](src/numeric.v) | Numeric issue, completion and fault selection |
-| [src/integer.v](src/integer.v) | Integer and bit-pattern operations |
-| [src/float.v](src/float.v) | Iterative binary32 and binary64 unit |
+| [src/numeric.v](src/numeric.v) | Shared arithmetic datapath, shifts, division, square root, rounding and conversion |
+| [src/integer.v](src/integer.v) | Integer decode, predicates, divide faults and bit-pattern operations |
+| [src/float.v](src/float.v) | Binary32 and binary64 unpacking, predicates and special values |
 | [tools/sable.py](tools/sable.py) | Module loader, linker and reference backing store |
 | [fpga/sable_store.v](fpga/sable_store.v) | Optional external hardware backing store |
 | [info.yaml](info.yaml) and [src/config.json](src/config.json) | Pinout, source manifest, die size selection and physical constraints |

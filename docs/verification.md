@@ -15,7 +15,7 @@ in a virtual environment.
 | `make integration` | Host bindings, board driver, start, LEB boundaries, 4 GiB memory edge, atomic trapping stores and extension rejection |
 | `make differential` | 100 generated exports that share memory and a mutable global, compared with WABT's independent interpreter |
 | `make numeric N=100000` | 12,477,612 numeric cases with bit-exact integer and IEEE references, including traps |
-| `make formal` | Yosys SAT over arbitrary adjacent states for pin direction, handshake stability, flag consistency, reset, accepted fault and halt |
+| `make formal` | Yosys SAT over adjacent states for pins, reset, stalls, faults, memory accesses and growth, table checks and numeric operand stability |
 | `make replay` | Icarus four-state RTL compared at every clock to a deterministic Verilator trace with all 172 opcodes |
 | `make companion` | Chip plus FPGA RTL, initial and mid-transfer resets, memory, indirect calls, faults and start functions |
 | `make companion-synth` | iCE40 synthesis of the FPGA backing store and simulation with the chip RTL |
@@ -24,8 +24,14 @@ in a virtual environment.
 | `make sim && micropython test/micropython.py` | Optional MicroPython Unix port with ffi, demo board API connected to Verilator |
 | `make check` | Lint, shorter numeric run, integration, smoke, replay and differential tests |
 
-The formal target checks local pin properties only. It does not prove
-instruction semantics or termination. The differential numeric test assumes
+The formal target checks individual transitions starting from arbitrary
+register contents. For example, it compares the hardware memory check to
+an independent 34-bit end-exclusive address and verifies that an invalid
+store traps before a bus request. It also checks out-of-range and null
+table entries and signature mismatches. This is a bounded proof of those
+properties. It does not prove the entire instruction set or termination.
+
+The differential numeric test assumes
 IEEE binary32/64, default nearest-even rounding and no fast-math or
 flush-to-zero. It covers directed bit patterns, every pair in the edge
 set, subnormals and seeded random operands. It does not exhaust the input
@@ -77,7 +83,7 @@ tests run until the physical stack limit. There are no skipped WAST files.
 | **Total** | **19,270** |
 
 All 73 core files passed. With the deterministic stalls in `test/spec.py`,
-the model executed 736,602,049 clocks and fetched every one of the 172
+the model executed 738,386,035 clocks and fetched every one of the 172
 distinct 1.0 opcode bytes. The separate negative decoder test changes
 already validated bytes and checks that each of the remaining 84 first
 bytes produces status 8. These are regression results, not a certification.
@@ -107,7 +113,7 @@ python3 tt/tt_tool.py --create-tt-submission --pdk sky130A
 The local hardening test used the support tools' merged configuration and
 the official LibreLane 3.0.17 container with an already installed Sky130A
 PDK at revision `8afc8346a57fe1ab7934ba5a6056ea8b43078e71`. It used the
-8×2 DEF template, 100 ns clock, 54% placement density target, standard
+6×2 DEF template, 100 ns clock, 54% placement density target, standard
 Sky130 high-density cells and met4 routing ceiling. The density target is
 a placement input and can differ from utilization after timing repair.
 The template provides the pin locations and power connections.
@@ -130,7 +136,7 @@ make companion-gates
 
 To use a packaged power-pin netlist in place of the default, pass
 `NETLIST=tt_submission/tt_um_wasm1_sable.v` to `make gates`. This replay
-checks all 31,069 clocks including idle outputs, reset, stalls and the
+checks all 31,151 clocks including idle outputs, reset, stalls and the
 ending trap. The simulation uses functional Sky130 models. Extracted
 timing is checked separately by static timing analysis.
 The additional `companion-gates` test connects the mapped iCE40
