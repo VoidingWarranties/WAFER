@@ -29,6 +29,38 @@ with `run(tt, IMAGE, limit=500000)` for longer examples. Memory, metadata and
 both stacks are Python dictionaries and must fit in the microcontroller's
 heap. A dedicated synchronous controller is needed for high clock rates.
 
+## Check every opcode on a new chip
+
+After trying factorial, copy `sable_check.py` and `sable.bin` to the same
+board. Use binary transfer for the 93,699-byte file. Keep the project
+selected and the mode and wiring from step 2. Run at the REPL with
+`sable.bin` in the current directory.
+
+```python
+from sable_check import check
+print(check(tt))   # 31233
+```
+
+The check replays a fixed sequence from flash. It supplies the bus inputs
+and compares `uio[7:2]` and `uo[7:0]` on **every clock**, including stalls
+and idle cycles. The first program returns 42 at clock 31,138. After four
+reset clocks, the second deliberately executes `unreachable` and halts
+with trap 1 at clock 31,233. Together they execute all 172 Wasm 1.0 opcodes.
+An exception reports the first mismatching clock and both pairs of output
+bytes in hexadecimal. This is a slow functional check. It cannot establish
+maximum clock frequency or diagnose the cause of a mismatch.
+
+Each three-byte sample stores expected uio[7:2] with active reset in bit 1
+and READY in bit 0, then the input byte and expected output byte. FAULT
+stays low. `make trace` regenerates the vectors from the RTL, compares them
+to the checked-in file, and verifies that a changed expected bit is caught
+on the correct clock. `make replay` and `make gates` use the same vectors.
+When intentionally revising the program or its timing, regenerate the file
+with `PYTHONPATH=tools:board python3 test/sweep.py --update-board` after
+`make sim` and review the clock counts.
+
+## Run another module
+
 To generate an image on the development machine with WABT installed, run
 these commands from the repository root.
 

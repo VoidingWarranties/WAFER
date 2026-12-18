@@ -44,9 +44,9 @@ every instruction and cannot run from just the input switches.
 
 ### Demo board session
 
-Copy both Python files from the board directory to the demo board. With
-the project available in the shuttle index and the input switches off,
-enter the following at the MicroPython prompt.
+Copy sable_board.py and sable_image.py from the board directory to the
+demo board. With the project available in the shuttle index and the input
+switches off, enter the following at the MicroPython prompt.
 
 ```python
 from ttboard.demoboard import DemoBoard
@@ -63,3 +63,8 @@ The driver stops the automatic clock, steps the design, answers storage
 requests and prints 120. It releases the bidirectional pins afterward.
 The demo uses a small sparse memory image. Larger programs need a host
 with enough storage for the live module and stacks.
+
+To check every opcode, also copy sable_check.py and sable.bin to the
+board. Run `from sable_check import check` then `print(check(tt))`. The
+check compares all output pins to a recorded trace and returns 31233
+when every clock matches. The final trap is intentional.

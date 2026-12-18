@@ -5,6 +5,7 @@ import sys
 sys.path.append("board")
 from sable_board import run
 from sable_image import IMAGE
+from sable_check import check
 
 
 class Port:
@@ -43,5 +44,9 @@ try:
     assert tt.uio_oe_pico.value == 0
     assert result == 120
     print("PASS 5! =", result, "in", tt.cycles, "clocks")
+    samples = check(tt, "board/sable.bin")
+    assert samples == 31233
+    assert tt.uio_oe_pico.value == 0
+    print("PASS board pin check in", samples, "clocks")
 finally:
     tt.close()

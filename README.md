@@ -79,6 +79,11 @@ synchronous FPGA store. `make companion-synth` maps that controller to
 iCE40 and simulates it with the core. The [FPGA guide](fpga/README.md)
 explains how to generate a ROM for another closed Wasm program.
 
+For first silicon, the [MicroPython board check](board/README.md#check-every-opcode-on-a-new-chip)
+compares 31,233 clocks of pin activity against the same all-opcode trace
+used for gate-level simulation. The test script and binary vectors are
+in `board/`.
+
 ## Hardware scope
 
 | Implemented on the chip | Supplied by the environment |

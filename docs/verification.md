@@ -22,7 +22,7 @@ in a virtual environment.
 | `make companion-synth` | iCE40 synthesis of the FPGA backing store and simulation with the chip RTL |
 | `make companion-route` | Optional nextpnr-ice40 placement, routing and internal 10 MHz timing check for the FPGA backing store |
 | `make demo-c CLANG=clang-19` | Freestanding C compiled with Clang and LLD 19, run on the RTL using both reference stores |
-| `make sim && micropython test/micropython.py` | Optional MicroPython Unix port with ffi, demo board API connected to Verilator |
+| `make sim && micropython test/micropython.py` | Optional MicroPython Unix port with ffi, demo board factorial and 31,233-clock pin check connected to Verilator |
 | `make check` | Lint, shorter numeric run, integration, smoke, replay and differential tests |
 
 The formal target checks individual transitions starting from arbitrary

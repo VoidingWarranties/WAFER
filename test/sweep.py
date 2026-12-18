@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 """Generate a repeatable pin trace exercising every Wasm 1.0 opcode."""
+import argparse
 import random
 from pathlib import Path
 
@@ -7,6 +8,7 @@ from integration import Board, assemble
 from sable import Module
 from image import pack
 from sable_board import Target
+from sable_check import check
 
 
 def program():
@@ -100,8 +102,44 @@ def trace():
         board.close()
 
 
+def test_board(path):
+    board = Board()
+    try:
+        assert check(board, str(path)) == 31233
+        assert board.uio_oe_pico.value == 0
+        # Corrupt only an expected output. The test must stop at that
+        # exact edge, and release the bus even in the error path.
+        damaged = bytearray(path.read_bytes())
+        damaged[3*99+2] ^= 1
+        bad = Path("build/fault.bin")
+        bad.write_bytes(damaged)
+        try:
+            check(board, str(bad))
+        except RuntimeError as err:
+            assert str(err).startswith("clock 100 expected "), err
+        else:
+            raise AssertionError("undetected pin error")
+        assert board.uio_oe_pico.value == 0
+        print("PASS board pin check and injected mismatch at clock 100")
+    finally:
+        board.close()
+
+
 if __name__ == "__main__":
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--update-board", action="store_true", help="regenerate board/sable.bin")
+    args = p.parse_args()
+    packed = bytearray()
     with Path("build/pins.txt").open("w") as f:
         for n, row in enumerate(trace(), 1):
             f.write("%x %x %02x %02x %02x\n" % row)
+            reset, ready, rx, flags, tx = row
+            assert not (flags & 3)
+            packed.extend((flags | (reset << 1) | ready, rx, tx))
     print(f"Trace covers all 172 opcodes in {n} clocks")
+    path = Path("board/sable.bin")
+    if args.update_board:
+        path.write_bytes(packed)
+    elif packed != path.read_bytes():
+        raise AssertionError("board/sable.bin differs from generated trace")
+    test_board(path)
