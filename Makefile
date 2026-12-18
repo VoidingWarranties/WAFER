@@ -3,9 +3,13 @@ SHELL := /bin/bash
 CLANG ?= clang
 NEXTPNR_ICE40 ?= nextpnr-ice40
 RTL = src/integer.v src/float.v src/numeric.v
-.PHONY: numeric
+.PHONY: numeric testfloat
 numeric: build/num/Vwasm_numeric
 	$< $(N)
+
+TESTFLOAT_LEVEL ?= 1
+testfloat: build/num/Vwasm_numeric
+	python3 test/testfloat.py --level $(TESTFLOAT_LEVEL)
 
 build/num/Vwasm_numeric: $(RTL) test/numeric.cpp
 	mkdir -p build

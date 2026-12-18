@@ -7,6 +7,8 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
+#include <iostream>
 #include <limits>
 #include <random>
 #include <type_traits>
@@ -110,11 +112,14 @@ template<class T> void trunc_int(long double f) {
     if (!(f >= (std::is_signed_v<T> ? -bound : 0) && f < bound)) return check(0,3);
     check(std::make_unsigned_t<T>(T(f)));
 }
-void run(int op, U x, U y) {
+void issue(int op, U x, U y) {
     alu.op = op; alu.x = x; alu.y = y;
     alu.start = 1; tick(); alu.start = 0;
     for (int i=0; i<500 && !alu.done; ++i) tick();
     if (!alu.done) { fprintf(stderr,"timeout op %x\n",op); abort(); }
+}
+void run(int op, U x, U y) {
+    issue(op,x,y);
     float f = as_fp<float>(x), g = as_fp<float>(y);
     double d = as_fp<double>(x), e = as_fp<double>(y);
     if (op <= 0x4f) return integer(op-0x45+18,W(x),W(y));
@@ -150,8 +155,34 @@ void run(int op, U x, U y) {
     }
     abort();
 }
+
+// Stream unmodified testfloat_gen records. The flags field matters only
+// for float-to-int conversions, where "invalid" maps to a Wasm trap.
+int testfloat(int op, int operands, const char *type) {
+    std::ios::sync_with_stdio(false);
+    std::cin.tie(nullptr);
+    U x, y = 0, expected;
+    unsigned flags;
+    if (operands != 1 && operands != 2) return 2;
+    while (std::cin >> std::hex >> x) {
+        if (operands == 2) std::cin >> y;
+        if (!(std::cin >> expected >> flags)) return 2;
+        issue(op,x,y);
+        if (!std::strcmp(type,"f32")) fp(as_fp<float>(expected));
+        else if (!std::strcmp(type,"f64")) fp(as_fp<double>(expected));
+        else if (!std::strcmp(type,"int")) check(expected, flags & 0x10 ? 3 : 0);
+        else if (!std::strcmp(type,"bool")) check(expected);
+        else return 2;
+    }
+    if (!tests || !std::cin.eof()) return 2;
+    printf("%llu\n", (unsigned long long)tests);
+    return 0;
+}
+
 int main(int argc, char **argv) {
     alu.reset = 1; tick(); alu.reset = 0;
+    if (argc == 5 && !std::strcmp(argv[1],"--testfloat"))
+        return testfloat(atoi(argv[2]),atoi(argv[3]),argv[4]);
     U edges[] = {0,1,2,3,7,31,32,63,64,~U(0),~U(1),0x80000000,0x8000000000000000,
       0x7fffffff,0x7fffffffffffffff,0x7f800000,0xff800000,0x7f800001,0x7f7fffff,
       0x00800000,0x007fffff,0x3f800000,0x3f000000,0xbf000000,0xcf000000,0x5f800000,

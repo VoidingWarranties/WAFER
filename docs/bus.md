@@ -56,6 +56,15 @@ reply byte while computing the response. READY can stay high continuously
 if the backing store can keep up, including the turnaround from the fourth
 address byte to the first read byte.
 
+![First boot read with eight inserted wait cycles](boot.svg)
+
+The diagram uses the first transaction from `make replay`. Each column
+shows the levels sampled on that rising edge, counting from the first
+reset clock. At edge 6 the core is offering the header. The host accepts
+it at edge 7. The eight data bytes accepted at edges 15 through 26 encode
+entry function 1 and table length 1. The input bus can change freely on
+wait cycles. The core holds the current request until acceptance.
+
 ## Address spaces
 
 The address is an unsigned 32-bit **index** unless described as a byte

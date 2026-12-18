@@ -8,9 +8,10 @@ from cocotb.clock import Clock
 from cocotb.triggers import FallingEdge
 
 
-async def execute(dut, program, expected, status=0, fail_at=None):
-    # Raw Wasm function body at PC 1. No parameters, one result.
+async def execute(dut, program, expected, status=0, fail_at=None, metadata=None, host=None):
+    # Raw Wasm function body at PC 1. Default signature () -> one result.
     store = {(0, 0): 0, (0, 1): (2 << 32) | 1, (6, 0): (1 << 63) | 1}
+    store.update(metadata or {})
     code = bytes.fromhex("00 " + program)
     rand = random.Random(55)
     dut.rst_n.value = 0
@@ -67,7 +68,11 @@ async def execute(dut, program, expected, status=0, fail_at=None):
         elif write:
             value |= tx << (8 * (phase - 5))
             if phase == size + 4:
-                store[space, addr] = value
+                if space == 10:
+                    assert host is not None
+                    store[space, addr] = host(store, addr, value)
+                else:
+                    store[space, addr] = value
         else:
             if space == 1:
                 byte = code[addr + phase - 5]
@@ -86,8 +91,29 @@ async def pin_smoke(dut):
     await execute(dut, "41 03 41 06 41 07 6c 36 00 00 41 03 28 00 00 0b", 42)
     # sqrt(9.0) in binary64, converted to an unsigned i64.
     await execute(dut, "44 00 00 00 00 00 00 22 40 9f b1 0b", 3)
-    await execute(dut, "41 01 41 00 6d 0b", None, 2)
+    # An imported function grows the table and memory. The indirect call
+    # returns 40 from PC 12, then memory.size supplies the other 2.
+    def grow(store, function, slots):
+        assert function == 1 and slots == 0
+        store[0, 0] = 1 << 32
+        store[0, 1] = (2 << 32) | 2
+        store[8, 0] = (7 << 32) | 2
+        return 0
+
+    metadata = {(6, 1): 0, (6, 2): (1 << 63) | 12, (7, 0): 7}
+    await execute(dut, "10 01 41 00 11 00 00 3f 00 6a 0b 41 28 0b", 42,
+                  metadata=metadata, host=grow)
+    # All ten diagnostic trap codes, with a reset between invocations.
     await execute(dut, "00 0b", None, 1)
+    await execute(dut, "41 01 41 00 6d 0b", None, 2)
+    await execute(dut, "41 80 80 80 80 78 41 7f 6d 0b", None, 3)
+    await execute(dut, "43 00 00 c0 7f a8 0b", None, 4)
+    await execute(dut, "41 ff ff 03 2f 00 00 0b", None, 5)
+    await execute(dut, "41 00 11 00 00 0b", None, 6)
+    await execute(dut, "41 00 11 00 00 0b", None, 7,
+                  metadata={(0, 0): 1 << 32, (7, 0): 7, (8, 0): (9 << 32) | 2})
     await execute(dut, "c0 0b", None, 8)  # post-MVP opcode
+    await execute(dut, "41 00 0b", None, 9,
+                  metadata={(6, 0): (1 << 63) | (65535 << 32) | 1})
     await execute(dut, "41 00 0b", None, 10, fail_at=6)
     await execute(dut, "41 7f 0b", 0xffffffff)

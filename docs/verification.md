@@ -11,10 +11,11 @@ in a virtual environment.
 | Command | What it checks |
 |---|---|
 | `make lint` | Verilator warnings and Icarus elaboration of the complete design |
-| `make smoke` | Icarus and cocotb, public interface only, including randomized stalls and fault injection |
+| `make smoke` | Icarus and cocotb, public interface only, including randomized stalls, table growth during a host call and all ten trap codes |
 | `make integration` | Host bindings, live table growth, board driver, start, LEB boundaries, 4 GiB memory edge, atomic trapping stores and extension rejection |
 | `make differential` | 100 generated exports that share memory and a mutable global, compared with WABT's independent interpreter |
 | `make numeric N=100000` | 12,477,612 numeric cases with bit-exact integer and IEEE references, including traps |
+| `make testfloat` | Optional independent Berkeley TestFloat and SoftFloat oracle for 42 floating-point instructions |
 | `make formal` | Yosys SAT over adjacent states for pins, reset, stalls, faults, memory accesses and growth, table checks and numeric operand stability |
 | `make replay` | Icarus four-state RTL compared at every clock to a deterministic Verilator trace with all 172 opcodes |
 | `make companion` | Chip plus FPGA RTL, initial and mid-transfer resets, memory, indirect calls, faults and start functions |
@@ -43,6 +44,33 @@ run `PYTHONPATH=tools python3 test/differential.py --seed 27 --count 256`.
 The generated WAT and binary stay in `build/` to reproduce failures.
 WABT runs first in a separate process. Only the generated binary and
 external store are supplied to the RTL.
+
+### Berkeley TestFloat
+
+The optional TestFloat test streams hexadecimal operands, expected results
+and exception flags from Berkeley TestFloat 3 into the Verilated numeric
+unit. It checks arithmetic, square roots, the four integral rounding modes,
+ordered comparisons, precision changes and integer conversions. Floating
+results are compared bit for bit, including signed zero. The checker maps
+NaNs to Sable's canonical arithmetic NaN and the invalid flag on truncating
+conversions to a Wasm trap. Wasm has no other observable IEEE flags.
+
+On x86-64 Linux with GCC, use these pinned sources in a clean build tree.
+
+```sh
+git clone https://github.com/ucb-bar/berkeley-softfloat-3.git build/berkeley-softfloat-3
+git -C build/berkeley-softfloat-3 checkout c7108fe3ed4138751b141840b1cc359af0f1d445
+git clone https://github.com/ucb-bar/berkeley-testfloat-3.git build/berkeley-testfloat-3
+git -C build/berkeley-testfloat-3 checkout 74bf63a2d9e86638794fe1a29435576028e876c1
+make -C build/berkeley-softfloat-3/build/Linux-x86_64-GCC
+make -C build/berkeley-testfloat-3/build/Linux-x86_64-GCC testfloat_gen
+export TESTFLOAT_GEN="$PWD/build/berkeley-testfloat-3/build/Linux-x86_64-GCC/testfloat_gen"
+make testfloat
+make testfloat TESTFLOAT_LEVEL=2
+```
+
+The default run passed 1,316,640 vectors, using level 2 for unary operations
+and level 1 for binary operations. The longer run uses level 2 throughout.
 
 ### WG 1.0 core suite
 
@@ -83,7 +111,7 @@ tests run until the physical stack limit. There are no skipped WAST files.
 | **Total** | **19,270** |
 
 All 73 core files passed. With the deterministic stalls in `test/spec.py`,
-the model executed 738,386,035 clocks and fetched every one of the 172
+the model executed 741,217,063 clocks and fetched every one of the 172
 distinct 1.0 opcode bytes. The separate negative decoder test changes
 already validated bytes and checks that each of the remaining 84 first
 bytes produces status 8. These are regression results, not a certification.
