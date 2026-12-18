@@ -1,0 +1,84 @@
+#!/usr/bin/env python3
+"""Run a validated module through the pin-level Verilator model."""
+# SPDX-License-Identifier: Apache-2.0
+import argparse
+import ctypes as ct
+from functools import lru_cache
+from pathlib import Path
+from sable import Bus, Module, Trap
+
+U = ct.c_uint64
+ACCESS = ct.CFUNCTYPE(ct.c_int, ct.c_int, ct.c_uint32, ct.POINTER(U), ct.c_int)
+
+
+@lru_cache
+def library():
+    lib = ct.CDLL(str(Path(__file__).resolve().parents[1] / "build/rtl/libsable.so"))
+    lib.invoke.argtypes = [ACCESS, ct.POINTER(U), U, ct.c_uint32]
+    lib.invoke.restype = ct.c_int
+    return lib
+
+
+class Simulator:
+    def __init__(self, seed=0, limit=100_000_000, trace=False):
+        self.seed, self.limit, self.trace = seed, limit, trace
+        self.cycles = 0
+        self.executed = set()
+
+    def instantiate(self, binary, imports=None):
+        m = Module(binary, imports)
+        if m.start is not None:
+            self.invoke(m, m.start)
+        return m
+
+    def invoke(self, module, entry, args=()):
+        bus = Bus(module, entry, args, lambda f, a: self.invoke(f.owner, f, a))
+        errors = []
+
+        @ACCESS
+        def access(header, addr, value, flags):
+            space = header & 15
+            size = 1 + ((header >> 4) & 7)
+            try:
+                if header & 128:
+                    bus.write(space, addr, size, value[0])
+                else:
+                    value[0] = bus.read(space, addr, size)
+                    if flags & 128:
+                        self.executed.add(value[0])
+                        if self.trace:
+                            print(f"pc={addr:08x} op={value[0]:02x}")
+                return 0
+            except BaseException as e:
+                errors.append(e)
+                return 1
+
+        cycles = U()
+        status = library().invoke(access, ct.byref(cycles), self.limit, self.seed)
+        self.cycles += cycles.value
+        if errors:
+            raise errors[0]
+        if status < 0:
+            raise RuntimeError("cycle limit" if status == -7 else f"pin error {status}")
+        if status:
+            raise Trap(status)
+        return bus.result()
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("module")
+    p.add_argument("export")
+    p.add_argument("bits", nargs="*", type=lambda s: int(s, 0), help="argument bits")
+    p.add_argument("--seed", type=int, default=0, help="nonzero for random bus stalls")
+    p.add_argument("--limit", type=int, default=100_000_000)
+    p.add_argument("--trace", action="store_true")
+    options = p.parse_args()
+    sim = Simulator(options.seed, options.limit, options.trace)
+    try:
+        mod = sim.instantiate(options.module)
+        answer = sim.invoke(mod, options.export, options.bits)
+        print("void" if answer is None else f"{answer} (0x{answer:x})")
+        print(f"{sim.cycles} clocks including reset and start")
+    except Trap as e:
+        p.exit(1, f"trap {e.code} ({e}) after {sim.cycles} clocks\n")

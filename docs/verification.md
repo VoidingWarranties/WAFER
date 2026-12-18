@@ -1,0 +1,123 @@
+# Verification and layout
+
+## Reproducing the tests
+
+The local test toolchain used Linux x86-64, Python 3.12, cocotb 2.1.0,
+Icarus 12 and Tiny Tapeout's Icarus 13 build, Verilator 5.032, Yosys 0.52,
+GCC with C++20 and WABT 1.0.36. Install the simulator tools on PATH. For
+the Python testbench use `python3 -m pip install -r test/requirements.txt`
+in a virtual environment.
+
+| Command | What it checks |
+|---|---|
+| `make lint` | Verilator warnings and Icarus elaboration of the complete design |
+| `make smoke` | Icarus and cocotb, public interface only, including randomized stalls and fault injection |
+| `make integration` | Host bindings, board driver, start, LEB boundaries, 4 GiB memory edge, atomic trapping stores and extension rejection |
+| `make numeric N=100000` | 12,477,612 numeric cases with bit-exact integer and IEEE references, including traps |
+| `make formal` | Yosys SAT over arbitrary adjacent states for pin direction, handshake stability, flag consistency, reset, accepted fault and halt |
+| `make replay` | Icarus four-state RTL compared at every clock to a deterministic Verilator trace with all 172 opcodes |
+| `make sim && micropython test/micropython.py` | Optional MicroPython Unix port with ffi, demo board API connected to Verilator |
+| `make check` | Lint, shorter numeric run, integration, smoke and replay |
+
+The formal target checks local pin properties only. It does not prove
+instruction semantics or termination. The differential numeric test assumes
+IEEE binary32/64, default nearest-even rounding and no fast-math or
+flush-to-zero. It covers directed bit patterns, every pair in the edge
+set, subnormals and seeded random operands. It does not exhaust the input
+space. The pin replay checks netlist consistency against the RTL. Independent
+result expectations come from the numeric reference and specification tests.
+
+### WG 1.0 core suite
+
+```sh
+mkdir -p build
+git clone --depth 1 --branch wg-1.0 https://github.com/WebAssembly/spec.git build/wg
+make spec CORE=build/wg/test/core
+```
+
+The tested revision is `977f97014c962f7bd1291fcc6d28b41a924882bf`.
+The target checks the file count, total command count and opcode coverage.
+It writes a breakdown to `build/spec-report.json`. To isolate one file, use
+`PYTHONPATH=tools python3 test/spec.py build/wg/test/core/if.wast` after
+`make sim`. Use Python without -O, since this test code uses assertions.
+
+The harness adapts the 1.0 WAST spelling of NaN assertions and named
+element-section table indices to the WABT command-line tools. It runs
+`wast2json --no-check` for test generation so negative cases are retained.
+Validation, text parsing, linking and instantiation assertions exercise the
+loader and WABT. Invocations drive clock, reset and pin transactions on the
+Verilated top. The host can read exported globals directly. Trap messages
+are matched to the diagnostic groups documented in [bus.md](bus.md).
+For example, table lookup failures share a hardware status. Exhaustion
+tests run until the physical stack limit. There are no skipped WAST files.
+
+| WG command | Passed |
+|---|---:|
+| module | 780 |
+| register | 10 |
+| action | 42 |
+| assert_return | 15,788 |
+| assert_trap | 458 |
+| assert_exhaustion | 15 |
+| assert_malformed | 1,091 |
+| assert_invalid | 989 |
+| assert_unlinkable | 95 |
+| assert_uninstantiable | 2 |
+| **Total** | **19,270** |
+
+All 73 core files passed. With the deterministic stalls in `test/spec.py`,
+the model executed 736,602,049 clocks and fetched every one of the 172
+distinct 1.0 opcode bytes. The separate negative decoder test changes
+already validated bytes and checks that each of the remaining 84 first
+bytes produces status 8. These are regression results, not a certification.
+
+## Physical flow
+
+Use a clean Git checkout with a commit and the Tiny Tapeout support tools
+in `tt/`. The project is based on the Sky130 template for the
+`ttsky27a` action. Check the template again if targeting a different shuttle.
+The checked-in GitHub workflows use the official toolchain. Local steps
+with Docker available are shown below. Run them in a fresh checkout, since
+the hardening command replaces the previous wokwi run.
+
+```sh
+git clone https://github.com/TinyTapeout/tt-support-tools.git tt
+git -C tt checkout a329b99ef7e38e8c7953c06e2a02fb94bf67dbdd
+python3 -m venv .flow
+. .flow/bin/activate
+python3 -m pip install -r tt/requirements.txt librelane==3.0.17
+export PDK_ROOT="$HOME/.ciel"
+python3 tt/tt_tool.py --check-docs --pdk sky130A
+python3 tt/tt_tool.py --create-user-config --pdk sky130A
+python3 tt/tt_tool.py --harden --pdk sky130A
+python3 tt/tt_tool.py --create-tt-submission --pdk sky130A
+```
+
+The local hardening test used the support tools' merged configuration and
+the official LibreLane 3.0.17 container with an already installed Sky130A
+PDK at revision `8afc8346a57fe1ab7934ba5a6056ea8b43078e71`. It used the
+8×2 DEF template, 100 ns clock, 54% placement density target, standard
+Sky130 high-density cells and met4 routing ceiling. The density target is
+a placement input and can differ from utilization after timing repair.
+The template provides the pin locations and power connections.
+
+For the quick independent area estimate, point `LIBERTY` at
+`sky130_fd_sc_hd__tt_025C_1v80.lib` and run `make synth`. The Yosys mapping
+uses a different ABC flow from LibreLane. In particular the quick estimate
+does not account for the PDK cell exclusions, clock tree, route buffers,
+power grid or fill. Use the physical reports for sizing.
+
+For gate tests, return to the test virtual environment, set `PDK_ROOT`
+to the directory containing sky130A and run the following from the project root.
+
+```sh
+cp runs/wokwi/final/pnl/tt_um_wasm1_sable.pnl.v test/gate_level_netlist.v
+make -C test GATES=yes
+make gates
+```
+
+To use a packaged power-pin netlist in place of the default, pass
+`NETLIST=tt_submission/tt_um_wasm1_sable.v` to `make gates`. This replay
+checks all 31,069 clocks including idle outputs, reset, stalls and the
+ending trap. The simulation uses functional Sky130 models. Extracted
+timing is checked separately by static timing analysis.

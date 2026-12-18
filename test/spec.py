@@ -1,0 +1,157 @@
+"""Run the WebAssembly/spec wg-1.0 core suite through the external pins."""
+# SPDX-License-Identifier: Apache-2.0
+from collections import Counter
+import json
+from pathlib import Path
+import re
+import struct
+import subprocess
+import sys
+
+from run import Simulator
+from sable import (Module, Global, Function, Table, Memory, MVP, LinkError,
+                   ValidationError, Trap, I32, I64, F32, F64)
+
+
+def imports():
+    spec = {"memory": Memory(1, 2), "table": Table(10, 20)}
+    for ty, name, fmt in [(I32, "i32", "I"), (I64, "i64", "Q"),
+                          (F32, "f32", "f"), (F64, "f64", "d")]:
+        bits = struct.pack("<"+fmt, 666 if name.startswith("i") else 666.6)
+        spec["global_"+name] = Global(ty, 0, int.from_bytes(bits, "little"))
+    for name, args in [("", []), ("_i32", [I32]), ("_i64", [I64]),
+                       ("_f32", [F32]), ("_f64", [F64]),
+                       ("_i32_f32", [I32, F32]), ("_f64_f64", [F64, F64])]:
+        spec["print"+name] = Function((bytes(args), b""), callback=lambda *args: None)
+    return {"spectest": spec}
+
+
+def compile_wast(path, directory):
+    # Adapt the old WAST assertion and table-index syntax to WABT 1.0.36.
+    def nan(m):
+        width = "f64" if path.stem == "f64" or '"f64.' in m[2] else "f32"
+        return f"(assert_return {m[2]} ({width}.const nan:{m[1]}))"
+    text = re.sub(r"\(assert_return_(canonical|arithmetic)_nan (\(invoke .*\))\)",
+                  nan, path.read_text())
+    if path.stem == "elem":
+        text = text.replace("(elem $t ", "(elem 0 ")
+    directory.mkdir(parents=True, exist_ok=True)
+    src = directory / path.name
+    out = src.with_suffix(".json")
+    src.write_text(text)
+    subprocess.run(["wast2json", "--no-check", str(src), "-o", str(out)], check=True)
+    return json.loads(out.read_text())["commands"]
+
+
+def verify_value(result, expected):
+    if not expected:
+        assert result is None, result
+        return
+    value = expected[0]["value"]
+    if value.startswith("nan:"):
+        shift = 22 if expected[0]["type"] == "f32" else 51
+        canonical = (0x1ff if shift == 22 else 0xfff) << shift
+        assert result & canonical == canonical, hex(result)
+        if value == "nan:canonical":
+            assert not result & ((1 << shift)-1), hex(result)
+    else:
+        assert result == int(value), (result, value)
+
+
+def step(sim, c, directory, registry, instances):
+    ty = c["type"]
+    if "filename" in c:
+        path = directory / c["filename"]
+        if ty in ("assert_invalid", "assert_malformed"):
+            if c["module_type"] == "text":
+                p = subprocess.run(["wat2wasm", *MVP, str(path), "-o", "/dev/null"],
+                                   capture_output=True)
+                assert p.returncode, "text accepted"
+            else:
+                try:
+                    Module(path, registry)
+                except ValidationError:
+                    return
+                raise AssertionError("binary accepted")
+            return
+        try:
+            m = sim.instantiate(path, registry)
+        except LinkError:
+            if ty == "assert_unlinkable":
+                return
+            raise
+        except Trap as e:
+            if ty == "assert_uninstantiable" and e.code == 1:
+                return
+            raise
+        assert ty == "module", "unexpected successful instantiation"
+        instances[None] = instances[c.get("name")] = m
+    elif ty == "register":
+        registry[c["as"]] = instances[c.get("name")].exports
+    else:
+        action = c["action"]
+        m = instances[action.get("module")]
+        try:
+            if action["type"] == "get":
+                result = m.exports[action["field"]].value
+            else:
+                args = [int(v["value"]) for v in action["args"]]
+                result = sim.invoke(m, action["field"], args)
+        except Trap as e:
+            if ty == "assert_exhaustion" and e.code == 9:
+                return
+            # The ABI groups the two table lookup faults and the two
+            # float conversion faults. WAST sometimes appends a slot index.
+            if ty == "assert_trap" and re.sub(r" [0-9]+$", "", c["text"]) in str(e):
+                return
+            raise
+        if ty == "assert_return":
+            verify_value(result, c["expected"])
+        elif ty != "action":
+            raise AssertionError(f"missing trap {result}")
+
+
+def suite(files, full):
+    sim = Simulator(seed=0x51a7, limit=500_000_000)
+    counts = Counter()
+    summary = {}
+    failures = 0
+    for path in files:
+        directory = Path("build/spec") / path.stem
+        registry, instances = imports(), {}
+        commands = compile_wast(path, directory)
+        failed = 0
+        for c in commands:
+            try:
+                step(sim, c, directory, registry, instances)
+                counts[c["type"]] += 1
+            except Exception as e:
+                failures += 1
+                failed += 1
+                if failed <= 5:
+                    print(f"FAIL {path.name}:{c['line']} {c} {type(e).__name__} {e}")
+                if c["type"] == "module":
+                    break
+        summary[path.name] = {"commands": len(commands), "failed": failed}
+        print(f"{path.name}: {len(commands)} commands, {failed} failures", flush=True)
+    opcodes = {0, 1, 2, 3, 4, 5, *range(11, 18), 26, 27, *range(32, 37), *range(40, 192)}
+    print(counts, "cycles", sim.cycles, "failures", failures)
+    print(len(sim.executed), "opcodes, missing", [hex(x) for x in sorted(opcodes-sim.executed)])
+    if full:
+        report = dict(files=summary, passed=dict(counts), failures=failures,
+                      clocks=sim.cycles, opcodes=sorted(sim.executed))
+        Path("build/spec-report.json").write_text(json.dumps(report, indent=2) + "\n")
+        if len(files) != 73 or sim.executed != opcodes or sum(counts.values()) != 19270:
+            print("Incomplete wg-1.0 coverage. Check the suite revision and WABT version.")
+            return 1
+    return int(bool(failures))
+
+
+if __name__ == "__main__":
+    paths = [Path(f) for f in sys.argv[1:]]
+    full = len(paths) == 1 and paths[0].is_dir()
+    if full:
+        paths = sorted(paths[0].glob("*.wast"))
+    if not paths:
+        sys.exit("supply the wg-1.0 test/core directory or individual .wast files")
+    sys.exit(suite(paths, full))

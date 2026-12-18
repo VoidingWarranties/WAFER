@@ -1,0 +1,10 @@
+Sable Wasm 1.0 core
+
+The project uses the Apache-2.0 Tiny Tapeout Sky130 Verilog template.
+https://github.com/TinyTapeout/ttsky-verilog-template
+Revision 9b7c4c5441c83268b3e53596b471a4e92a3e2ab5
+
+The configuration, workflows, metadata, test harness and documentation have
+been adapted for this project. The core RTL, loader, board demo and verification
+programs are provided with this repository. The WebAssembly specification
+test suite is fetched separately and is not included here.

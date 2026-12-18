@@ -1,0 +1,21 @@
+# Tool checkouts, virtual environments and generated artifacts
+/tt/
+/runs/
+/build/
+/tt_submission/
+/.venv/
+/.flow/
+/ports.json
+/src/config_merged.json
+/src/user_config.json
+/datasheet.pdf
+/docs/doc.typ
+/test/sim_build/
+/test/results.xml
+/test/gate_level_netlist.v
+/test/output/
+__pycache__/
+*.pyc
+*.fst
+*.vcd
+*.vvp

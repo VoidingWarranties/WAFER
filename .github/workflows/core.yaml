@@ -1,0 +1,33 @@
+name: Wasm 1.0
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  conformance:
+    runs-on: ubuntu-26.04
+    container: debian:trixie
+    timeout-minutes: 45
+    steps:
+      - name: Install the HDL toolchain and WABT
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git g++ make python3 iverilog verilator yosys wabt
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Lint, check handshake properties and compare numeric results
+        run: make lint formal numeric integration replay
+      - name: Fetch the WG 1.0 tests
+        run: |
+          git clone --depth=1 --branch wg-1.0 https://github.com/WebAssembly/spec.git build/wg
+          test "$(git -C build/wg rev-parse HEAD)" = 977f97014c962f7bd1291fcc6d28b41a924882bf
+      - name: Run core suite through Verilator
+        run: make spec CORE=build/wg/test/core
+      - name: Archive coverage and protocol proof
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: wasm-core-results
+          path: |
+            build/spec-report.json
+            build/formal.log
