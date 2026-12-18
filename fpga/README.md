@@ -31,6 +31,13 @@ installed outside the standard directory. With a powered Sky130 netlist
 and `PDK_ROOT` set, `make companion-gates` simulates both mapped devices
 together. See [the gate simulation instructions](../docs/verification.md).
 
+`make companion-route` uses nextpnr-ice40 to estimate the controller's
+placement and timing on an iCE40HX8K in the CT256 package. The factorial
+image used 482 logic cells and six RAMs at the requested 10 MHz in
+nextpnr 0.7. I/O pins are assigned automatically for this experiment.
+Only internal timing is checked. This command does not generate a
+board programming file.
+
 ## Prepare another application
 
 ```sh

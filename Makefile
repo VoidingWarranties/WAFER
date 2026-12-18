@@ -1,6 +1,7 @@
 .DEFAULT_GOAL := check
 SHELL := /bin/bash
 CLANG ?= clang
+NEXTPNR_ICE40 ?= nextpnr-ice40
 RTL = src/integer.v src/float.v src/numeric.v
 .PHONY: numeric
 numeric: build/num/Vwasm_numeric
@@ -29,17 +30,20 @@ build/rtl/libsable.so: $(SOURCES) test/pins.cpp
 	mkdir -p build
 	verilator -cc --exe --build -j 4 -CFLAGS "-fPIC" -LDFLAGS "-shared" --Mdir build/rtl --top-module $(TOP) $(SOURCES) $(abspath test/pins.cpp) -o libsable.so
 
-.PHONY: spec
+.PHONY: spec differential
 spec: sim
 	test -d "$(CORE)"
 	PYTHONPATH=tools python3 test/spec.py "$(CORE)"
 
-.PHONY: integration smoke check demo demo-hdl demo-c companion companion-synth companion-gates
+differential: sim
+	PYTHONPATH=tools python3 test/differential.py
+
+.PHONY: integration smoke check demo demo-hdl demo-c companion companion-synth companion-gates companion-route
 integration: sim
 	PYTHONPATH=tools:board python3 test/integration.py -v
 smoke:
 	$(MAKE) -C test
-check: lint numeric integration smoke replay
+check: lint numeric integration smoke replay differential
 
 demo-hdl:
 	mkdir -p build
@@ -67,6 +71,10 @@ companion-synth:
 	grep -A18 '=== sable_store ===' build/fpga/synth.log | tail -19
 	iverilog -g2012 -DNO_ICE40_DEFAULT_ASSIGNMENTS -s store_tb -o build/fpga/synth_tb $(ICE_CELLS) build/fpga/host.v $(SOURCES) test/store_tb.v
 	vvp build/fpga/synth_tb +result=375f00 +status=0
+
+companion-route: companion-synth
+	cd build/fpga && $(NEXTPNR_ICE40) --hx8k --package ct256 --json host.json --freq 10 --seed 1 --pcf-allow-unconstrained --report place.json >place.log 2>&1 || { tail -20 place.log; exit 1; }
+	grep 'Max frequency' build/fpga/place.log | tail -1
 
 demo: sim
 	wat2wasm examples/factorial.wat -o build/factorial.wasm

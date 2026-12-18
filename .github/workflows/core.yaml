@@ -16,7 +16,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Lint, check handshake properties and compare numeric results
-        run: make lint formal numeric integration replay companion companion-synth
+        run: make lint formal numeric integration replay differential companion companion-synth
       - name: Execute a freestanding C program with both external stores
         run: make demo-c CLANG=clang-19
       - name: Fetch the WG 1.0 tests

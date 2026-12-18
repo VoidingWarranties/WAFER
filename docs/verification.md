@@ -13,14 +13,16 @@ in a virtual environment.
 | `make lint` | Verilator warnings and Icarus elaboration of the complete design |
 | `make smoke` | Icarus and cocotb, public interface only, including randomized stalls and fault injection |
 | `make integration` | Host bindings, board driver, start, LEB boundaries, 4 GiB memory edge, atomic trapping stores and extension rejection |
+| `make differential` | 100 generated exports that share memory and a mutable global, compared with WABT's independent interpreter |
 | `make numeric N=100000` | 12,477,612 numeric cases with bit-exact integer and IEEE references, including traps |
 | `make formal` | Yosys SAT over arbitrary adjacent states for pin direction, handshake stability, flag consistency, reset, accepted fault and halt |
 | `make replay` | Icarus four-state RTL compared at every clock to a deterministic Verilator trace with all 172 opcodes |
 | `make companion` | Chip plus FPGA RTL, initial and mid-transfer resets, memory, indirect calls, faults and start functions |
 | `make companion-synth` | iCE40 synthesis of the FPGA backing store and simulation with the chip RTL |
+| `make companion-route` | Optional nextpnr-ice40 placement, routing and internal 10 MHz timing check for the FPGA backing store |
 | `make demo-c CLANG=clang-19` | Freestanding C compiled with Clang and LLD 19, run on the RTL using both reference stores |
 | `make sim && micropython test/micropython.py` | Optional MicroPython Unix port with ffi, demo board API connected to Verilator |
-| `make check` | Lint, shorter numeric run, integration, smoke and replay |
+| `make check` | Lint, shorter numeric run, integration, smoke, replay and differential tests |
 
 The formal target checks local pin properties only. It does not prove
 instruction semantics or termination. The differential numeric test assumes
@@ -29,6 +31,12 @@ flush-to-zero. It covers directed bit patterns, every pair in the edge
 set, subnormals and seeded random operands. It does not exhaust the input
 space. The pin replay checks netlist consistency against the RTL. Independent
 result expectations come from the numeric reference and specification tests.
+
+To generate a different sequence of mixed operations after `make sim`,
+run `PYTHONPATH=tools python3 test/differential.py --seed 27 --count 256`.
+The generated WAT and binary stay in `build/` to reproduce failures.
+WABT runs first in a separate process. Only the generated binary and
+external store are supplied to the RTL.
 
 ### WG 1.0 core suite
 
