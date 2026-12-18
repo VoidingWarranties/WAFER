@@ -8,3 +8,7 @@ The configuration, workflows, metadata, test harness and documentation have
 been adapted for this project. The core RTL, loader, board demo and verification
 programs are provided with this repository. The WebAssembly specification
 test suite is fetched separately and is not included here.
+
+The generated SKY130 layout uses the sky130_fd_sc_hd standard cells.
+Copyright 2020 The SkyWater PDK Authors. Licensed under Apache-2.0.
+https://github.com/google/skywater-pdk-libs-sky130_fd_sc_hd

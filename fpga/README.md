@@ -32,7 +32,10 @@ and `PDK_ROOT` set, `make companion-gates` simulates both mapped devices
 together. See [the gate simulation instructions](../docs/verification.md).
 
 `make companion-route` uses nextpnr-ice40 to estimate the controller's
-placement and timing on an iCE40HX8K in the CT256 package. The factorial
+placement and timing on an iCE40HX8K in the CT256 package. Install the
+device database too (`nextpnr-ice40-chipdb` on Debian). Check that
+`nextpnr-ice40 --help` lists `--hx8k`. To select a different executable,
+set `NEXTPNR_ICE40` to its absolute path when invoking Make. The factorial
 image used 482 logic cells and six RAMs at the requested 10 MHz in
 nextpnr 0.7. I/O pins are assigned automatically for this experiment.
 Only internal timing is checked. This command does not generate a
