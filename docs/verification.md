@@ -70,7 +70,9 @@ make testfloat TESTFLOAT_LEVEL=2
 ```
 
 The default run passed 1,316,640 vectors, using level 2 for unary operations
-and level 1 for binary operations. The longer run uses level 2 throughout.
+and level 1 for binary operations. The longer run passed **335,129,504
+vectors** for all 42 instructions with level 2 throughout. The two runs
+overlap, so their counts should not be added.
 
 ### WG 1.0 core suite
 
@@ -170,6 +172,27 @@ ending trap. The simulation uses functional Sky130 models. Extracted
 timing is checked separately by static timing analysis.
 The additional `companion-gates` test connects the mapped iCE40
 [backing store](../fpga/README.md) to the powered Sky130 netlist.
+
+### External interface timing
+
+With OpenSTA (`sta`) on PATH and `PDK_ROOT` set, run `make io-timing` after
+hardening. It reads the final unpowered netlist, the constraints and the
+three SPEF extractions. It crosses each extraction with the typical, slow
+and fast SKY130 libraries. This separate report checks the shortest and
+longest path for each of 11 used inputs and 14 changing outputs. It omits
+unused inputs, constant outputs, and the clock itself. Find the path reports
+and `summary.csv` in `build/io/`.
+
+For an input, the script reports the required setup before the rising edge
+and hold after the edge. It derives these by removing the assumed external
+delay from the timing budget. For example, with the 100 ns period and 20 ns
+external delay, setup is 80 ns minus setup slack, and hold is 20 ns minus
+hold slack. These numbers include the constraint model for input drive,
+clock uncertainty and timing derates. For outputs, the report shows the
+earliest and latest data arrival relative to the launching clock at the
+macro. Use the actual clock skew, mux and pad delays, board traces and
+controller timing to close a physical system. Slowing the clock alone
+does not repair a hold violation.
 
 ### Logic equivalence
 

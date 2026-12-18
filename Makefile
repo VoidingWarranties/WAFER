@@ -94,9 +94,12 @@ formal:
 
 UNPOWERED ?= runs/wokwi/final/nl/$(TOP).nl.v
 SKY_LIB = $(PDK_ROOT)/sky130A/libs.ref/sky130_fd_sc_hd/lib/sky130_fd_sc_hd__tt_025C_1v80.lib
-.PHONY: equiv
+.PHONY: equiv io-timing
 equiv:
 	python3 test/equiv.py "$(UNPOWERED)" "$(SKY_LIB)" $(SOURCES)
+
+io-timing:
+	python3 test/io_timing.py
 
 .PHONY: trace replay gates
 trace: sim
