@@ -13,10 +13,16 @@ boundaries and binds imports. Only use trusted, validated store images.
 **The chip needs this external hardware to run.**
 
 [Datasheet](docs/info.md) · [Architecture](docs/architecture.md) ·
-[Bus and module ABI](docs/bus.md) · [Demo board](board/README.md) ·
+[Bus and module ABI](docs/bus.md) · [FPGA controller](fpga/README.md) ·
+[Demo board](board/README.md) ·
 [Verification and layout](docs/verification.md)
 
 ## Try it
+
+With only GNU Make and Icarus Verilog installed, run `make demo-hdl`.
+The test connects the chip and FPGA RTL, using the checked-in
+[factorial ROM](examples/rom/). After a reset during a bus transfer it
+runs 10! twice and checks for `0000000000375f00` (3,628,800) and status 0.
 
 On Linux, install Python 3.11 or 3.12, GNU Make, a C++20 compiler, Icarus
 Verilog, Verilator 5, Yosys and WABT. The commands below use a virtual
@@ -63,6 +69,11 @@ PY
 See [integration tests](test/integration.py) for function and global imports
 and [the WG suite harness](test/spec.py) for linking several instances.
 
+For an all-HDL system, `make companion` connects the core to an external
+synchronous FPGA store. `make companion-synth` maps that controller to
+iCE40 and simulates it with the core. The [FPGA guide](fpga/README.md)
+explains how to generate a ROM for another closed Wasm program.
+
 ## Hardware scope
 
 | Implemented on the chip | Supplied by the environment |
@@ -97,6 +108,7 @@ the core. The implementation has these finite resource limits.
 | [src/integer.v](src/integer.v) | Integer and bit-pattern operations |
 | [src/float.v](src/float.v) | Iterative binary32 and binary64 unit |
 | [tools/sable.py](tools/sable.py) | Module loader, linker and reference backing store |
+| [fpga/sable_store.v](fpga/sable_store.v) | Optional external hardware backing store |
 | [info.yaml](info.yaml) and [src/config.json](src/config.json) | Pinout, source manifest, die size selection and physical constraints |
 
 The repository follows the Apache-2.0 Tiny Tapeout Sky130 Verilog

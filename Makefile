@@ -33,12 +33,33 @@ spec: sim
 	test -d "$(CORE)"
 	PYTHONPATH=tools python3 test/spec.py "$(CORE)"
 
-.PHONY: integration smoke check demo
+.PHONY: integration smoke check demo demo-hdl companion companion-synth companion-gates
 integration: sim
 	PYTHONPATH=tools:board python3 test/integration.py -v
 smoke:
 	$(MAKE) -C test
 check: lint numeric integration smoke replay
+
+demo-hdl:
+	mkdir -p build
+	iverilog -g2012 -Iexamples/rom -s store_tb -o build/demo-hdl $(SOURCES) fpga/sable_store.v test/store_tb.v
+	cd examples/rom && vvp ../../build/demo-hdl +result=375f00 +status=0
+
+companion:
+	PYTHONPATH=tools python3 test/companion.py
+
+YOSYS_DATDIR ?= $(dir $(shell command -v yosys))../share/yosys
+ICE_CELLS = $(abspath $(YOSYS_DATDIR))/ice40/cells_sim.v
+companion-synth:
+	mkdir -p build/fpga
+	wat2wasm examples/factorial.wat -o build/fpga/fac.wasm
+	python3 tools/fpga.py build/fpga/fac.wasm fac 10
+	cd build/fpga && verilator -Wall --lint-only -I. ../../fpga/sable_store.v
+	cd build/fpga && yosys -ql synth.log -p 'read_verilog ../../fpga/sable_store.v; synth_ice40 -top sable_store -json host.json; check -assert; stat; write_verilog -noattr -noexpr host.v'
+	grep -A18 '=== sable_store ===' build/fpga/synth.log | tail -19
+	iverilog -g2012 -DNO_ICE40_DEFAULT_ASSIGNMENTS -s store_tb -o build/fpga/synth_tb $(ICE_CELLS) build/fpga/host.v $(SOURCES) test/store_tb.v
+	vvp build/fpga/synth_tb +result=375f00 +status=0
+
 demo: sim
 	wat2wasm examples/factorial.wat -o build/factorial.wasm
 	python3 tools/run.py build/factorial.wasm fac 10 --seed 77
@@ -61,6 +82,12 @@ replay: trace
 
 CELLS = $(PDK_ROOT)/sky130A/libs.ref/sky130_fd_sc_hd/verilog
 NETLIST ?= runs/wokwi/final/pnl/$(TOP).pnl.v
+GATE_DEFINES = -DGL_TEST -DFUNCTIONAL -DUSE_POWER_PINS -DSIM -DUNIT_DELAY=\#1
+GATE_SOURCES = $(CELLS)/primitives.v $(CELLS)/sky130_fd_sc_hd.v $(NETLIST)
 gates: trace
-	iverilog -g2012 -s replay -DGL_TEST -DFUNCTIONAL -DUSE_POWER_PINS -DSIM -DUNIT_DELAY=\#1 -o build/gates $(CELLS)/primitives.v $(CELLS)/sky130_fd_sc_hd.v $(NETLIST) test/replay.v
+	iverilog -g2012 -s replay $(GATE_DEFINES) -o build/gates $(GATE_SOURCES) test/replay.v
 	vvp build/gates
+
+companion-gates: companion-synth
+	iverilog -g2012 -s store_tb $(GATE_DEFINES) -DNO_ICE40_DEFAULT_ASSIGNMENTS -o build/fpga/gates $(ICE_CELLS) build/fpga/host.v $(GATE_SOURCES) test/store_tb.v
+	vvp build/fpga/gates +result=375f00 +status=0

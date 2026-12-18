@@ -16,6 +16,8 @@ in a virtual environment.
 | `make numeric N=100000` | 12,477,612 numeric cases with bit-exact integer and IEEE references, including traps |
 | `make formal` | Yosys SAT over arbitrary adjacent states for pin direction, handshake stability, flag consistency, reset, accepted fault and halt |
 | `make replay` | Icarus four-state RTL compared at every clock to a deterministic Verilator trace with all 172 opcodes |
+| `make companion` | Chip plus FPGA RTL, initial and mid-transfer resets, memory, indirect calls, faults and start functions |
+| `make companion-synth` | iCE40 synthesis of the FPGA backing store and simulation with the chip RTL |
 | `make sim && micropython test/micropython.py` | Optional MicroPython Unix port with ffi, demo board API connected to Verilator |
 | `make check` | Lint, shorter numeric run, integration, smoke and replay |
 
@@ -114,6 +116,7 @@ to the directory containing sky130A and run the following from the project root.
 cp runs/wokwi/final/pnl/tt_um_wasm1_sable.pnl.v test/gate_level_netlist.v
 make -C test GATES=yes
 make gates
+make companion-gates
 ```
 
 To use a packaged power-pin netlist in place of the default, pass
@@ -121,3 +124,5 @@ To use a packaged power-pin netlist in place of the default, pass
 checks all 31,069 clocks including idle outputs, reset, stalls and the
 ending trap. The simulation uses functional Sky130 models. Extracted
 timing is checked separately by static timing analysis.
+The additional `companion-gates` test connects the mapped iCE40
+[backing store](../fpga/README.md) to the powered Sky130 netlist.
