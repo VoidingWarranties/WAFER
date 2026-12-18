@@ -88,6 +88,12 @@ formal:
 	yosys -ql build/formal.log -p 'read_verilog -formal -DSABLE_FORMAL $(SOURCES) test/protocol.v; prep -flatten -top protocol; chformal -lower; memory_map; opt_clean; sat -seq 2 -prove-asserts -verify'
 	grep SUCCESS build/formal.log
 
+UNPOWERED ?= runs/wokwi/final/nl/$(TOP).nl.v
+SKY_LIB = $(PDK_ROOT)/sky130A/libs.ref/sky130_fd_sc_hd/lib/sky130_fd_sc_hd__tt_025C_1v80.lib
+.PHONY: equiv
+equiv:
+	python3 test/equiv.py "$(UNPOWERED)" "$(SKY_LIB)" $(SOURCES)
+
 .PHONY: trace replay gates
 trace: sim
 	PYTHONPATH=tools:board python3 test/sweep.py

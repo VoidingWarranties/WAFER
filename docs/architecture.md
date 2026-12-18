@@ -69,8 +69,8 @@ immediates do not enable additional memories, tables or reference types.
   data register holds the left operand. Both operands remain stable from
   issue through the numeric unit's done pulse. A successful
   result is written before fetching again. A trap prevents writeback.
-- Direct calls read the function descriptor. Indirect calls first compare
-  the table index unsigned against its length, reject empty entries and
+- Direct calls read the function descriptor. Indirect calls read the current
+  table length, compare the index unsigned against it, reject empty entries and
   compare the requested and actual canonical signature IDs. The argument
   slots become the new parameters in place. Declared locals are zeroed.
 - A function frame and each nested label occupy one control record.
@@ -146,7 +146,7 @@ Both columns include reset and any start function.
 | Workload | Opcodes fetched | Ready-high clocks | FPGA clocks |
 |---|---:|---:|---:|
 | 10! in i64 | 129 | 8,628 | 12,426 |
-| Vector length in f64 | 24 | 1,962 | 135,371 |
+| Vector length in f64 | 24 | 1,990 | 135,415 |
 | CRC-32 of nine bytes, compiled from C | 1,652 | 105,647 | 258,102 |
 
 At 10 MHz, 8,628 clocks take 0.8628 ms. The vector and CRC examples

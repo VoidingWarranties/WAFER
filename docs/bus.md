@@ -114,7 +114,10 @@ shared instance. The host must not overwrite live stack frames. For a call
 to a different module instance the host can provide another execution
 context. The reference simulator uses another instance of the same RTL
 model. Host callbacks signal a trap with FAULT. The core re-reads the memory
-limits after a host call.
+limits after a host call. Each indirect call reads boot record 0 again for
+the current table length. Return the updated length and table entries if
+the host has grown the table during this invocation. Growing a table is an
+embedding operation in 1.0. There is no guest table growth instruction.
 
 Internally sp and cp point to the next free slots. A frame contains the
 return PC in bits 31–0, saved values base fp in 47–32, result flag in 48

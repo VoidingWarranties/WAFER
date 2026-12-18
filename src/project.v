@@ -27,11 +27,11 @@ module tt_um_wasm1_sable(
         BRANCH=34, LABEL=35, ELSE_LABEL=36, SWITCH=37, PICK=38,
         CASE_INDEX=39, INDIRECT=40, LOOKUP=41, CHECK_TYPE=42,
         CALL=43, DESCRIPTOR=44, ENTER=45, CLEAR=46, IMPORT=47,
-        IMPORT_VALUE=48, RETURN=49, RESTORE=50, REFRESH=51;
+        IMPORT_VALUE=48, RETURN=49, RESTORE=50, REFRESH=51, TABLE_SIZE=52;
     reg [6:0] state, resume, leb_return;
     reg [7:0] trap_code;
     reg [7:0] op;
-    reg [31:0] pc, table_size;
+    reg [31:0] pc;
     // A decoded index, function ID, br_table selector and zero-fill count
     // are never live simultaneously. They share this temporary register.
     reg [31:0] aux;
@@ -41,6 +41,7 @@ module tt_um_wasm1_sable(
     reg [15:0] sp, fp;
     reg [14:0] cp, bp;
     reg [63:0] y;
+    wire [31:0] table_size = y[63:32];
     reg condition, arity;
 
     // Single outstanding transaction. Read bytes enter the most significant
@@ -159,7 +160,7 @@ module tt_um_wasm1_sable(
             step <= 0; address <= 0; data <= 0; header <= 0;
             resume <= INIT; leb_return <= INIT;
             high_group <= 0; group_count <= 0;
-            table_size <= 0; aux <= 0;
+            aux <= 0;
             pages <= 0; max_pages <= 0;
             y <= 0; condition <= 0; arity <= 0;
         end else if (valid) begin
@@ -188,7 +189,6 @@ module tt_um_wasm1_sable(
             end
             INIT: transfer(0,BOOT,0,7,0,ENTRY);
             ENTRY: begin
-                table_size <= data[63:32];
                 aux <= data[31:0];
                 transfer(0,BOOT,1,7,0,LIMITS);
             end
@@ -265,7 +265,7 @@ module tt_um_wasm1_sable(
             endcase
             RESERVED: begin
                 if (byte_in != 0) stop_core(8);
-                else if (op == 8'h11) pop(INDIRECT);
+                else if (op == 8'h11) transfer(0,BOOT,0,7,0,TABLE_SIZE);
                 else if (op == 8'h3f) push({47'b0,pages});
                 else pop(GROW);
             end
@@ -365,6 +365,9 @@ module tt_um_wasm1_sable(
                 else state <= FETCH;
             end
 
+            // A host function may have grown the table since entry. Keep
+            // the live length in y only until we fetch the selected record.
+            TABLE_SIZE: begin y <= data; pop(INDIRECT); end
             INDIRECT: begin
                 if (data[31:0] >= table_size) stop_core(6);
                 else transfer(0,TABLE,data[31:0],7,0,LOOKUP);
@@ -439,16 +442,16 @@ module tt_um_wasm1_sable(
     reg f_valid = 0;
     reg [6:0] f_state;
     reg [7:0] f_op;
-    reg [31:0] f_index, f_table_size;
+    reg [31:0] f_index;
     reg [63:0] f_data, f_y;
     reg [16:0] f_pages, f_max;
-    reg f_full, f_complete;
+    reg f_full, f_empty, f_complete;
     always @(posedge clk) begin
         f_valid <= rst_n;
         f_state <= state; f_op <= op; f_index <= index;
         f_data <= data; f_y <= y; f_complete <= complete;
         f_pages <= pages; f_max <= max_pages;
-        f_table_size <= table_size; f_full <= &sp;
+        f_full <= &sp; f_empty <= sp == 0;
     end
 
     reg [3:0] f_size;
@@ -486,8 +489,16 @@ module tt_um_wasm1_sable(
                 assert(y == {47'b0,f_pages});
             end
         end
+        if (f_state == RESERVED && f_op == 8'h11 && f_data[7:0] == 0) begin
+            assert(state == HEAD && header == 8'h70 && address == 0);
+            assert(resume == TABLE_SIZE && index == f_index);
+        end
+        if (f_state == TABLE_SIZE && !f_empty) begin
+            assert(state == HEAD && header == 8'h72 && resume == INDIRECT);
+            assert(table_size == f_data[63:32] && index == f_index);
+        end
         if (f_state == INDIRECT) begin
-            if (f_data[31:0] >= f_table_size) assert(halted && trap_code == 6);
+            if (f_data[31:0] >= f_y[63:32]) assert(halted && trap_code == 6);
             else assert(state == HEAD && header == 8'h78 && address == f_data[31:0]);
         end
         if (f_state == LOOKUP) begin

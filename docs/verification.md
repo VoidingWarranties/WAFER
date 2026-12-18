@@ -12,7 +12,7 @@ in a virtual environment.
 |---|---|
 | `make lint` | Verilator warnings and Icarus elaboration of the complete design |
 | `make smoke` | Icarus and cocotb, public interface only, including randomized stalls and fault injection |
-| `make integration` | Host bindings, board driver, start, LEB boundaries, 4 GiB memory edge, atomic trapping stores and extension rejection |
+| `make integration` | Host bindings, live table growth, board driver, start, LEB boundaries, 4 GiB memory edge, atomic trapping stores and extension rejection |
 | `make differential` | 100 generated exports that share memory and a mutable global, compared with WABT's independent interpreter |
 | `make numeric N=100000` | 12,477,612 numeric cases with bit-exact integer and IEEE references, including traps |
 | `make formal` | Yosys SAT over adjacent states for pins, reset, stalls, faults, memory accesses and growth, table checks and numeric operand stability |
@@ -129,6 +129,7 @@ to the directory containing sky130A and run the following from the project root.
 
 ```sh
 cp runs/wokwi/final/pnl/tt_um_wasm1_sable.pnl.v test/gate_level_netlist.v
+make equiv
 make -C test GATES=yes
 make gates
 make companion-gates
@@ -136,8 +137,23 @@ make companion-gates
 
 To use a packaged power-pin netlist in place of the default, pass
 `NETLIST=tt_submission/tt_um_wasm1_sable.v` to `make gates`. This replay
-checks all 31,151 clocks including idle outputs, reset, stalls and the
+checks all 31,233 clocks including idle outputs, reset, stalls and the
 ending trap. The simulation uses functional Sky130 models. Extracted
 timing is checked separately by static timing analysis.
 The additional `companion-gates` test connects the mapped iCE40
 [backing store](../fpga/README.md) to the powered Sky130 netlist.
+
+### Logic equivalence
+
+`make equiv` uses Yosys, the SKY130 high-density Liberty models and ABC.
+It compares a generic synthesis of the same RTL with the final unpowered
+netlist. Override `UNPOWERED` to check another stage's `.nl.v`. Both sides
+must retain the same state encoding. The script checks that all flops use
+the project clock and pairs them by signal name and inferred ROM bit order.
+Every register output becomes a common arbitrary input. ABC compares all
+24 output bits and every next-state bit, including synchronous reset logic.
+It must prove the proposed correspondence. A missing cell model, unmatched
+register, counterexample or inconclusive comparison fails the test. See
+`build/equiv/state-map.tsv` and `build/equiv/abc.log` for the mapping and
+result. This checks logic after generic synthesis. It does not model
+power, delay, analog behavior or unknown values.

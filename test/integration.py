@@ -116,6 +116,27 @@ class Integration(unittest.TestCase):
         self.assertEqual(self.sim.invoke(m, "calc", [6]), 19)
         self.assertEqual(imports["env"]["g"].value, 8)
 
+    def test_table_growth_by_host(self):
+        # A host is allowed to grow a table in Wasm 1.0, even though the
+        # instruction set has no table.grow opcode. Observe the installed
+        # function and the extra page during the very same invocation.
+        def grow():
+            m.table.size = 1
+            m.table.elements[0] = m.exports["value"]
+            m.memory.size = 1
+
+        imports = {"env": {"grow": Function((b"", b""), callback=grow)}}
+        m = self.sim.instantiate(assemble('''(module
+          (type $t (func (result i32)))
+          (import "env" "grow" (func $grow))
+          (table (export "table") 0 1 funcref)
+          (memory (export "memory") 0 1)
+          (func (export "value") (type $t) i32.const 41)
+          (func (export "run") (result i32)
+            call $grow i32.const 0 call_indirect (type $t)
+            memory.size i32.add))'''), imports)
+        self.assertEqual(self.sim.invoke(m, "run"), 42)
+
     def test_oversized_memory_report(self):
         # Inject corrupt boot metadata after validation. Wasm32's address
         # ceiling still applies even if the host advertises more pages.
