@@ -42,6 +42,11 @@ The second uses a start function, unaligned loads, a table and f64 arithmetic
 to compute the length of (3, 4). The returned double is 5.0, printed as
 `0x4014000000000000`.
 
+With Clang and its Wasm linker installed, `make demo-c CLANG=clang-19`
+compiles [a CRC-32 checksum](examples/checksum.c) for `wasm32 -mcpu=mvp`
+and executes the binary with both the Python and FPGA stores. Both check
+that the input `123456789` produces `0xcbf43926`.
+
 To run a different closed module, supply a function export and its arguments
 as integer bit patterns. The model prints result bits and elapsed clocks.
 

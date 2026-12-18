@@ -126,10 +126,30 @@ class Integration(unittest.TestCase):
         self.assertEqual(self.sim.invoke(m, "max"), (1 << 31)-1)
         self.assertEqual(self.sim.invoke(m, "pad"), 1 << 56)
 
+    def test_long_branch_table(self):
+        # Both the vector length and the depth of the outer label require
+        # multibyte LEBs. Each choice skips a different number of entries.
+        targets = " ".join("$outer" if i == 130 else "$inner" for i in range(132))
+        source = f"""(module
+          (func (export "choose") (param i32) (result i32)
+            block $outer (result i32)
+              {"block (result i32) " * 128}
+                block $inner (result i32)
+                  i32.const 39 local.get 0 br_table {targets} $outer
+                end
+                i32.const 3 i32.add
+              {"end " * 128}
+            end))"""
+        m = Module(assemble(source))
+        for i in (0, 127, 128, 129, 130, 131, 132, 0xffffffff):
+            with self.subTest(index=i):
+                answer = self.sim.invoke(m, "choose", [i])
+                self.assertEqual(answer, 39 if i == 130 or i >= 132 else 42)
+
     def test_reserved_bytes_at_pins(self):
         # Negative hardware test. Corrupt the opcode *after* validation so
         # that the silicon decoder, not the host validator, sees each byte.
-        m = Module(assemble('(module (func (export "bad") unreachable nop nop))'))
+        m = Module(assemble('(module (func (export "bad") unreachable ' + 'nop '*10 + '))'))
         pc = m.exports["bad"].entry
         original = m.code
         reserved = [*range(6, 11), *range(18, 26), *range(28, 32),
@@ -138,6 +158,7 @@ class Integration(unittest.TestCase):
         malformed = [bytes([b]) for b in reserved]
         malformed += [bytes.fromhex(s) for s in (
             "11 00 01", "3f 01", "40 01", "02 00", "03 70", "04 7b")]
+        malformed.extend([b"\x41" + b"\x80"*5, b"\x42" + b"\x80"*10])
         for raw in malformed:
             with self.subTest(encoding=raw.hex()):
                 m.code = original[:pc] + raw + original[pc+len(raw):]
@@ -154,9 +175,18 @@ class Integration(unittest.TestCase):
             "(func (param v128))",
             "(func ref.null func drop)",
             "(func (result i32) i32.const 1 i32.const 2 i32.const 0 select (result i32))",
+            "(memory i64 1)",
+            "(memory 1 1 shared)",
+            "(memory 1) (memory 2)",
+            "(memory 1) (data \"passive\")",
+            "(table 1 funcref) (table 2 funcref)",
+            "(func $f) (func return_call $f)",
+            "(global i32 i32.const 1 i32.const 2 i32.add)",
+            "(tag (param i32))",
+            "(func v128.const i32x4 0 1 2 3 drop)",
         ]:
             with self.subTest(module=module):
-                binary = assemble(f"(module {module})")
+                binary = assemble(f"(module {module})", "--enable-all")
                 with self.assertRaises(ValidationError):
                     Module(binary)
 

@@ -1,5 +1,6 @@
 .DEFAULT_GOAL := check
 SHELL := /bin/bash
+CLANG ?= clang
 RTL = src/integer.v src/float.v src/numeric.v
 .PHONY: numeric
 numeric: build/num/Vwasm_numeric
@@ -33,7 +34,7 @@ spec: sim
 	test -d "$(CORE)"
 	PYTHONPATH=tools python3 test/spec.py "$(CORE)"
 
-.PHONY: integration smoke check demo demo-hdl companion companion-synth companion-gates
+.PHONY: integration smoke check demo demo-hdl demo-c companion companion-synth companion-gates
 integration: sim
 	PYTHONPATH=tools:board python3 test/integration.py -v
 smoke:
@@ -44,6 +45,13 @@ demo-hdl:
 	mkdir -p build
 	iverilog -g2012 -Iexamples/rom -s store_tb -o build/demo-hdl $(SOURCES) fpga/sable_store.v test/store_tb.v
 	cd examples/rom && vvp ../../build/demo-hdl +result=375f00 +status=0
+
+demo-c: sim
+	$(CLANG) --target=wasm32 -mcpu=mvp -Oz -nostdlib -Wl,--no-entry,--strip-all,-z,stack-size=2048,--initial-memory=65536 examples/checksum.c -o build/checksum.wasm
+	PYTHONPATH=tools python3 -c 'from run import Simulator; s = Simulator(seed=5); n = s.invoke(s.instantiate("build/checksum.wasm"), "checksum"); print(hex(n), s.cycles, "clocks"); assert n == 0xcbf43926'
+	python3 tools/fpga.py build/checksum.wasm checksum --out build/checkapp
+	iverilog -g2012 -s store_tb -Ibuild/checkapp -o build/checkapp/sim $(SOURCES) fpga/sable_store.v test/store_tb.v
+	cd build/checkapp && vvp sim +result=cbf43926 +status=0
 
 companion:
 	PYTHONPATH=tools python3 test/companion.py

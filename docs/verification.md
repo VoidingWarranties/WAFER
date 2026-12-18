@@ -18,6 +18,7 @@ in a virtual environment.
 | `make replay` | Icarus four-state RTL compared at every clock to a deterministic Verilator trace with all 172 opcodes |
 | `make companion` | Chip plus FPGA RTL, initial and mid-transfer resets, memory, indirect calls, faults and start functions |
 | `make companion-synth` | iCE40 synthesis of the FPGA backing store and simulation with the chip RTL |
+| `make demo-c CLANG=clang-19` | Freestanding C compiled with Clang and LLD 19, run on the RTL using both reference stores |
 | `make sim && micropython test/micropython.py` | Optional MicroPython Unix port with ffi, demo board API connected to Verilator |
 | `make check` | Lint, shorter numeric run, integration, smoke and replay |
 

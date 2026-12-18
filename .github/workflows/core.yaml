@@ -11,12 +11,14 @@ jobs:
       - name: Install the HDL toolchain and WABT
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends ca-certificates git g++ make python3 iverilog verilator yosys wabt
+          apt-get install -y --no-install-recommends ca-certificates git g++ make python3 iverilog verilator yosys wabt clang-19 lld-19
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: Lint, check handshake properties and compare numeric results
         run: make lint formal numeric integration replay companion companion-synth
+      - name: Execute a freestanding C program with both external stores
+        run: make demo-c CLANG=clang-19
       - name: Fetch the WG 1.0 tests
         run: |
           git clone --depth=1 --branch wg-1.0 https://github.com/WebAssembly/spec.git build/wg
