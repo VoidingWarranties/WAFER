@@ -22,16 +22,29 @@
   "GRT_ANTENNA_REPAIR_MARGIN": 18,
   "DRT_ANTENNA_REPAIR_ITERS": 6,
 
+  "//": "Allow for coupling during sizing. The final STA uses the extracted SPEFs.",
+  "//": "Planning values use kohm per um and pF per um. See docs/implementation.md.",
+  "LAYERS_RC": {
+    "*": {
+      "met1": {"res": 0.001036, "cap": 0.00023},
+      "met2": {"res": 0.001036, "cap": 0.00023},
+      "met3": {"res": 0.000187, "cap": 0.00027},
+      "met4": {"res": 0.000187, "cap": 0.00024}
+    }
+  },
+  "PNR_SDC_FILE": "dir::pnr.sdc",
+  "SIGNOFF_SDC_FILE": "dir::signoff.sdc",
+
   "//": "Keep clock branches short and reserve capacitance for extracted wiring.",
   "CTS_DISTANCE_BETWEEN_BUFFERS": 125,
   "CTS_SINK_CLUSTERING_SIZE": 7,
   "CTS_CLK_MAX_WIRE_LENGTH": 200,
   "DESIGN_REPAIR_MAX_WIRE_LENGTH": 200,
-  "DESIGN_REPAIR_MAX_SLEW_PCT": 50,
+  "DESIGN_REPAIR_MAX_SLEW_PCT": 30,
   "DESIGN_REPAIR_MAX_CAP_PCT": 35,
   "RUN_POST_GRT_DESIGN_REPAIR": true,
   "GRT_DESIGN_REPAIR_MAX_WIRE_LENGTH": 200,
-  "GRT_DESIGN_REPAIR_MAX_SLEW_PCT": 45,
+  "GRT_DESIGN_REPAIR_MAX_SLEW_PCT": 28,
   "GRT_DESIGN_REPAIR_MAX_CAP_PCT": 35,
 
   "//": "Keep weak and delay buffers off long, high-fanout data nets.",
