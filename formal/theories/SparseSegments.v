@@ -23,7 +23,11 @@ Module SparseSegments.
   Definition bytes d:=map Linear.octet (Segments.buffer d).
   Definition data (b:IndexRam.bank) n d:=IndexRam.fill b (N_of_int n) (bytes d).
   Definition entries i (f:funcelem->N) e:=map f (Segments.functions i e).
-  Definition table i f b n e:=IndexRam.fill b (N.of_nat (nat_of_int n)) (entries i f e).
+  (* Keep addresses binary even in the kernel. Converting the last
+     table slot to Peano form would allocate over four billion nodes. *)
+  Definition table i f b n e:=IndexRam.fill b (N_of_int n) (entries i f e).
+  Lemma offset n:N_of_int n=N.of_nat (nat_of_int n).
+  Proof. unfold N_of_int,nat_of_int. lia. Qed.
   Section Application.
     Context {hf:eqtype.Equality.type} (i:instance).
     Local Notation store:=(store_record (eqtype.Equality.sort hf)).
@@ -94,6 +98,7 @@ Module SparseSegments.
       SparseBank.holds (table i f b n e) (f None) (map f (table_data (Segments.copy i t n e))).
     Proof.
       intros H L. cbn [Segments.copy table_data]. rewrite mapped.
+      unfold table. rewrite offset.
       apply SparseBank.overwrite;[exact H|]. now rewrite !map_length.
     Qed.
     Lemma heap_unchanged (s:store) n e:heap (tab_step s n e)=heap s.
