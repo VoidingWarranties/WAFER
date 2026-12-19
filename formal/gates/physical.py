@@ -3,7 +3,7 @@
 """Propose a lossless encoding of the powered structural Verilog."""
 from catalog import forms
 from embed import pack
-from evidence import header, include, payload
+from evidence import blocks, header, payload
 from netlist import PORTS, POWER, DECL, ROW, insist
 
 
@@ -43,7 +43,7 @@ def encode(args, nets, devices, graph):
     payload(root, "placements", rows)
     payload(root, "indices", sorted(qmap) + graph.sequence)
     with (root / "PowerData.v").open("w") as f:
-        header(f)
-        include(f, root, ["bytes", "dictionary", "signals", "placements", "indices"])
+        header(f, arrays=False)
+        blocks(f, root, ["bytes", "dictionary", "signals", "placements", "indices"])
         print(f"Definition extent := {len(data)}%uint63.", file=f)
     print(f"{len(data)} bytes, {len(nets)} nets and {len(devices)} statements, {len(qmap)} D inputs")

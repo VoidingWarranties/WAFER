@@ -265,4 +265,27 @@ macro-report: macro-inventory $(V)/Faults.vo $(V)/RoutedAudit.v
 	coqc $(FLAGS) $(LOAD) $(V)/RoutedAudit.v >$(B)/routed-assumptions.log
 	python3 formal/scripts/assumptions.py formal/gates/axioms.txt $(B)/routed-assumptions.log 8
 macro-audit: macro-report
-	coqchk -bytecode-compiler yes -silent $(LOAD) Sable.Faults
+	coqchk -bytecode-compiler yes $(LOAD) Sable.Faults >$(B)/routed-replay.log 2>&1 || { tail -20 $(B)/routed-replay.log; exit 1; }
+	tail -1 $(B)/routed-replay.log
+$(V)/Trajectory.vo: $(V)/Switch.vo
+$(V)/Settled.vo: $(V)/Trajectory.vo
+$(V)/StaticCell.vo: $(V)/Settled.vo $(V)/Format.vo
+$(V)/BlockData.vo: $(V)/Format.vo
+$(V)/PowerData.vo: $(V)/BlockData.vo
+$(V)/Latch.vo: $(V)/StaticCell.vo
+$(V)/Capture.vo: $(V)/Latch.vo
+$(V)/Spice.vo: $(V)/Capture.vo $(V)/BlockData.vo $(V)/Exact.vo
+SPICE_HD := $(PDK_ROOT)/sky130A/libs.ref/sky130_fd_sc_hd/spice/sky130_fd_sc_hd.spice
+$(V)/DeviceData.v: formal/devices/embed_spice.py formal/gates/evidence.py $(SPICE_HD) | $(V)
+	PYTHONPATH=formal/gates python3 $< $(SPICE_HD) $(B)/devices >$@
+$(V)/DeviceData.vo: $(PLUG)/sable_data.cmxs $(V)/BlockData.vo
+$(V)/DeviceContracts.vo: $(V)/Spice.vo
+$(V)/DeviceInstance.vo: $(V)/DeviceContracts.vo $(V)/SkyCells.vo $(V)/DeviceData.vo
+$(V)/DeviceFaults.vo: $(V)/DeviceInstance.vo
+.PHONY: device-report device-audit
+device-report: $(V)/DeviceFaults.vo $(V)/DeviceAudit.v
+	coqc $(FLAGS) $(LOAD) $(V)/DeviceAudit.v >$(B)/device-assumptions.log
+	python3 formal/scripts/assumptions.py formal/devices/axioms.txt $(B)/device-assumptions.log 14
+device-audit: device-report
+	coqchk -bytecode-compiler yes $(LOAD) Sable.DeviceFaults >$(B)/device-replay.log 2>&1 || { tail -20 $(B)/device-replay.log; exit 1; }
+	tail -1 $(B)/device-replay.log

@@ -19,8 +19,10 @@ def payload(root, name, values):
     save(root / (name + ".bin"), values)
 
 
-def header(f):
-    print('From Coq Require Import Uint63 PArray List. Import ListNotations.\nDeclare ML Module "sable_data.words".', file=f)
+def header(f, arrays=True):
+    prefix = "Uint63 PArray " if arrays else ""
+    print(f"From Coq Require Import {prefix}List. Import ListNotations.", file=f)
+    print('Declare ML Module "sable_data.words".', file=f)
 
 
 def include(f, root, names):
@@ -51,3 +53,22 @@ def solver(root, f):
     include(f, root, names)
     print("Definition resolution := " + " :: ".join(names + ["nil"]) + ".", file=f)
     print(f"Definition conflict := {conflict}%uint63.", file=f)
+
+
+def blocks(f, root, names):
+    """Load large primitive arrays as smaller literals for coqchk."""
+    print("From Sable Require Import BlockData.", file=f)
+    for name in names:
+        path = root / (name + ".bin")
+        chunk = 16384 * 8
+        if path.stat().st_size <= chunk:
+            include(f, root, [name])
+            continue
+        parts = []
+        with path.open("rb") as stream:
+            while data := stream.read(chunk):
+                label = f"{name}_block{len(parts)}"
+                (root / (label + ".bin")).write_bytes(data)
+                parts.append(label)
+        include(f, root, parts)
+        print(f"Definition {name} := BlockData.join [" + ";".join(parts) + "].", file=f)

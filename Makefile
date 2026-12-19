@@ -281,3 +281,7 @@ rocq-reference:
 .PHONY: rocq-macro
 rocq-macro:
 	$(MAKE) -f formal/Makefile macro-audit
+
+.PHONY: rocq-devices
+rocq-devices:
+	$(MAKE) -f formal/Makefile device-audit
