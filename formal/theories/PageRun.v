@@ -46,7 +46,7 @@ Module PageRun.
         MemoryStep.step h hs st f [AI_basic BI_current_memory] st [MemoryStep.const v] /\
         Path.moves io snap Idle s 14 [event s v] (stack s v) Idle t /\
         ordinary t /\ t State=number Fetch /\ t SP=s SP+1 /\
-        Linear.represents (stack s v) m.
+        Linear.represents (stack s v) m /\ t=StackPort.result s.
     Proof.
       intros O S A D L P.
       destruct (MemoryStep.size_step h hs st f i m snap index entry image
@@ -54,7 +54,7 @@ Module PageRun.
       destruct (StackPort.push rom mut snap s Reserved _ O S ltac:(discriminate)
         eq_refl ltac:(discriminate) L V) as [G [T [H R]]].
       exists v,(StackPort.result s). split;[exact J|]. split;[exact G|].
-      split;[exact T|]. split;[exact H|]. split;[exact R|now apply StackPort.memory].
+      split;[exact T|]. split;[exact H|]. split;[exact R|]. split;[now apply StackPort.memory|reflexivity].
     Qed.
 
     Theorem grow_run s k :
@@ -70,7 +70,11 @@ Module PageRun.
           t Pages=n /\ Snapshot.pages snap'=n /\
           Linear.represents snap' m' /\
           (forall j, Snapshot.data snap' 4 j=Snapshot.data snap 4 j) /\
-          (forall j, Snapshot.pages snap*65536<=j -> Snapshot.data snap' 4 j=0)
+          (forall j, Snapshot.pages snap*65536<=j -> Snapshot.data snap' 4 j=0) /\
+          ordinary (StackPort.result s) /\ StackPort.result s State=number Grown /\
+          t=StackPort.result (StackPort.result s) /\
+          exists interim, Snapshot.change [] snap Linear.growth n=Some interim /\
+            snap'=StackPort.added interim (s SP) (Linear.raw v)
       else
         let v:=VAL_int32 int32_minus_one in
         exists t,
@@ -78,7 +82,7 @@ Module PageRun.
           mem_grow m (MemoryPort.target k)=None /\
           Path.moves io snap Idle s 14 [event s v] (stack s v) Idle t /\
           ordinary t /\ t State=number Fetch /\ t SP=s SP+1 /\ t Pages=s Pages /\
-          Linear.represents (stack s v) m.
+          Linear.represents (stack s v) m /\ t=StackPort.result s.
     Proof.
       intros O S B P M F n.
       pose proof (MemoryStep.grow_step h hs st f i m snap index entry image
@@ -108,13 +112,14 @@ Module PageRun.
         split;[exact US|]. split;[exact UP|]. split.
         + change (step t Pages=n). rewrite <-JP. apply (keep t Grown);try assumption;try discriminate;reflexivity.
         + split;[exact (proj1 (Snapshot.growth _ _ _ Q))|]. split;[now apply StackPort.memory|].
-          split;[exact G|exact U].
+          split;[exact G|]. split;[exact U|]. split;[exact OT|]. split;[exact ST|].
+          split;[reflexivity|]. exists snap'. now split.
       - destruct Z as [J [X [P0 W]]].
         destruct (StackPort.push rom mut snap s Grow _ O S ltac:(discriminate)
           eq_refl ltac:(discriminate) F W) as [T [A [D R]]].
         exists (StackPort.result s). split;[exact J|]. split;[exact X|].
         split;[exact T|]. split;[exact A|]. split;[exact D|]. split;[exact R|].
-        split;[|now apply StackPort.memory]. change (step s Pages=s Pages). now rewrite read_step.
+        split;[|split;[now apply StackPort.memory|reflexivity]]. change (step s Pages=s Pages). now rewrite read_step.
     Qed.
   End Abstract.
 End PageRun.

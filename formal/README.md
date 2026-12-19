@@ -288,6 +288,13 @@ the halted state. They exclude the terminal status sample.
 | Load | 14k + 80 | 14k + 53 |
 | Store of *n* bytes | 14k + 72 + n | 14k + 67 |
 
+`make rocq-pages` checks both page instructions from fetch. A literal
+reserved zero byte is required. With available stack space, size takes
+42 clocks. Growth takes 66 on success and 56 on refusal, including the
+amount read and the result writeback. The successful path preserves all
+existing bytes, exposes only zeros and updates the page count in both
+the snapshot and the machine.
+
 These theorems are universal over the indicated operands, code bytes,
 host, frame and represented memory in the closed snapshot profile.
 The store represents a single active linear memory. Theorems about

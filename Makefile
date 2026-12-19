@@ -344,3 +344,7 @@ rocq-leb:
 .PHONY: rocq-instruction
 rocq-instruction:
 	$(MAKE) -f formal/Makefile instruction-audit
+
+.PHONY: rocq-pages
+rocq-pages:
+	$(MAKE) -f formal/Makefile pages-audit

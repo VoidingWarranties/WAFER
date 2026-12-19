@@ -501,3 +501,12 @@ instruction-report: $(V)/MemoryInstruction.vo $(V)/InstructionAudit.v
 instruction-audit: instruction-report
 	coqchk -bytecode-compiler yes $(LOAD) Sable.MemoryInstruction >$(B)/instruction-replay.log 2>&1 || { tail -20 $(B)/instruction-replay.log; exit 1; }
 	tail -1 $(B)/instruction-replay.log
+$(V)/PageEntry.vo: $(V)/MemoryEntry.vo
+$(V)/PageInstruction.vo: $(V)/PageEntry.vo $(V)/PageRun.vo
+.PHONY: pages-report pages-audit
+pages-report: $(V)/PageInstruction.vo $(V)/PageAudit.v
+	coqc $(FLAGS) $(LOAD) $(V)/PageAudit.v >$(B)/pages-assumptions.log
+	python3 formal/scripts/assumptions.py formal/boot-assumptions.txt $(B)/pages-assumptions.log 4
+pages-audit: pages-report
+	coqchk -bytecode-compiler yes $(LOAD) Sable.PageInstruction >$(B)/pages-replay.log 2>&1 || { tail -20 $(B)/pages-replay.log; exit 1; }
+	tail -1 $(B)/pages-replay.log
