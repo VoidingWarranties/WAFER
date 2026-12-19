@@ -119,7 +119,8 @@ Module MemoryRun.
             snap' Idle t /\
           ordinary t /\ t State=number Fetch /\ t SP=s SP+1 /\
           snap'=StackPort.added snap (s SP) (Linear.raw v) /\
-          Linear.represents snap' m
+          Linear.represents snap' m /\ t=StackPort.result (StackPort.loaded s w) /\
+          ordinary (StackPort.loaded s w) /\ StackPort.loaded s w State=number Load
       else MemoryStep.step h hs st f (MemoryStep.load_code k l a off) st [AI_trap] /\
            fault io snap s.
     Proof.
@@ -140,7 +141,7 @@ Module MemoryRun.
         rewrite L in W,Q.
         exists v,w,(StackPort.result z),(StackPort.added snap (s SP) (Linear.raw v)).
         split;[exact J|]. split;[exact (Path.compose P W)|]. split;[exact Y|].
-        split;[exact X|]. split;[exact Q|]. split;[reflexivity|now apply StackPort.memory].
+        split;[exact X|]. split;[exact Q|]. split;[reflexivity|]. split;[now apply StackPort.memory|]. split;[reflexivity|now split].
       - destruct Z as [J Q]. exact (conj J (failed rom mut snap s S Q)).
     Qed.
 
@@ -155,7 +156,8 @@ Module MemoryRun.
           Path.moves io snap Idle s (6+n)
             [Write (command addr n) (Linear.raw v mod Octets.radix n)]
             snap' Idle t /\
-          ordinary t /\ t State=number Fetch /\ t SP=s SP /\ Linear.represents snap' m'
+          ordinary t /\ t State=number Fetch /\ t SP=s SP /\ Linear.represents snap' m' /\
+          snap'=Snapshot.scatter snap addr n (Linear.raw v) /\ t=StackPort.result s
       else MemoryStep.step h hs st f (MemoryStep.store_code k v op a off) st [AI_trap] /\
            fault io snap s.
     Proof.
@@ -164,12 +166,19 @@ Module MemoryRun.
         s pins k op a off v A T V) as Z.
       cbv zeta in Z. fold addr n in Z. unfold Snapshot.memory_ok.
       pose proof (state _ _ _ _ _ _ A) as S.
-      destruct (_ <=? _).
+      destruct (_ <=? _) eqn:M.
       - destruct Z as [m' [snap' [J [D [G U]]]]].
         destruct (stored rom mut snap s op addr snap' (conj B (normal _ _ _ _ _ _ A)) S D (G mut))
           as [P [Y [H L]]]. rewrite V in P.
         exists m',snap',(StackPort.result s). split;[exact J|].
-        split;[exact P|]. split;[exact Y|]. split;[exact H|now split].
+        split;[exact P|]. split;[exact Y|]. split;[exact H|]. split;[exact L|].
+        split;[exact U|]. split;[|reflexivity]. specialize (G mut).
+        destruct D as [_ [_ [_ [_ Q]]]]. rewrite (Q eq_refl),V in G.
+        cbn [Snapshot.change command Peripheral.region Peripheral.address Peripheral.size] in G.
+        rewrite MemoryStep.scatter_low in G.
+        change ((if Snapshot.memory_ok snap addr n
+                 then Some (Snapshot.scatter snap addr n (Linear.raw v)) else None)=Some snap') in G.
+        unfold Snapshot.memory_ok in G. rewrite M in G. now inversion G.
       - destruct Z as [J Q]. exact (conj J (failed rom mut snap s S Q)).
     Qed.
   End Machine.

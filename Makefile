@@ -340,3 +340,7 @@ rocq-memory-run:
 .PHONY: rocq-leb
 rocq-leb:
 	$(MAKE) -f formal/Makefile leb-audit
+
+.PHONY: rocq-instruction
+rocq-instruction:
+	$(MAKE) -f formal/Makefile instruction-audit

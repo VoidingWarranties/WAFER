@@ -486,3 +486,18 @@ leb-audit: leb-report
 	coqchk -bytecode-compiler yes $(LOAD) Sable.LebRun >$(B)/leb-replay.log 2>&1 || { tail -20 $(B)/leb-replay.log; exit 1; }
 	tail -1 $(B)/leb-replay.log
 $(V)/Choice.vo: $(V)/LebRun.vo
+$(V)/Prefix.vo: $(V)/Choice.vo
+$(V)/Dispatch.vo: $(V)/Prefix.vo
+$(V)/Pop.vo: $(V)/Dispatch.vo $(V)/StackPort.vo
+$(V)/Operands.vo: $(V)/Pop.vo
+$(V)/MemoryOperands.vo: $(V)/Operands.vo
+$(V)/Retire.vo: $(V)/Operands.vo
+$(V)/MemoryEntry.vo: $(V)/MemoryOperands.vo $(V)/Retire.vo $(V)/MemoryRun.vo
+$(V)/MemoryInstruction.vo: $(V)/MemoryEntry.vo
+.PHONY: instruction-report instruction-audit
+instruction-report: $(V)/MemoryInstruction.vo $(V)/InstructionAudit.v
+	coqc $(FLAGS) $(LOAD) $(V)/InstructionAudit.v >$(B)/instruction-assumptions.log
+	python3 formal/scripts/assumptions.py formal/boot-assumptions.txt $(B)/instruction-assumptions.log 12
+instruction-audit: instruction-report
+	coqchk -bytecode-compiler yes $(LOAD) Sable.MemoryInstruction >$(B)/instruction-replay.log 2>&1 || { tail -20 $(B)/instruction-replay.log; exit 1; }
+	tail -1 $(B)/instruction-replay.log

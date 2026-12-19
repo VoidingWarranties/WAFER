@@ -250,6 +250,52 @@ They establish the next request, result and trap cases at those boundaries.
 They do not alone prove that every fetch, intervening bus cycle and
 continuation reaches those states.
 
+## Instruction boundaries and the physical bus
+
+`make rocq-packet` checks complete transfers, including failed commands.
+[Path](theories/Path.v) counts accepted or internal clocks. Each edge
+checks the concrete pin response, link state, event list, and full
+projected Kôika state. [Packet](theories/Packet.v) reconstructs a command
+from the header and four address beats. [ReadPacket](theories/ReadPacket.v)
+takes a single snapshot and reconstructs the low bytes after eight shift
+clocks, including padding. [WritePacket](theories/WritePacket.v) proves
+that every proper prefix leaves the store unchanged. The last byte issues
+the only change. A rejected transaction halts with status 10.
+
+`make rocq-leb` checks instruction fetch and every LEB accepted by
+[Reader](theories/Reader.v). The cursor denotes a suffix of the original
+binary and the link sees one transaction per byte. [LebRun.decode](theories/LebRun.v)
+proves both the decoded value and the resumption PC, including signed
+values, all valid lengths, redundant padding and the special branch-table
+index path. It takes 14 clocks per encoded byte plus 11 from the LEB state.
+
+`make rocq-memory-run` checks the complete transactions after the access
+decision and both page operations. `make rocq-instruction` additionally
+checks the full decoder whitelist, both immediates, operand reads and
+instruction-boundary theorems [MemoryInstruction.load and store](theories/MemoryInstruction.v)
+for all 14 loads and 9 stores. [Retire.at_pc](theories/Retire.v) connects
+a cursor, an operand suffix, its height, and a live physical fetch state.
+The conclusion pairs a WasmCert reduction with the actual pin trace and
+either an updated boundary or a trap. The frame, lower slots and linear
+memory relation are preserved. A trap leaves the input snapshot intact.
+
+Given a valid encoding with a total of *k* bytes of alignment and offset,
+the following are exact no-stall costs from fetch to fetch or entry into
+the halted state. They exclude the terminal status sample.
+
+| Instruction | Success | Bounds trap |
+|---|---:|---:|
+| Load | 14k + 80 | 14k + 53 |
+| Store of *n* bytes | 14k + 72 + n | 14k + 67 |
+
+These theorems are universal over the indicated operands, code bytes,
+host, frame and represented memory in the closed snapshot profile.
+The store represents a single active linear memory. Theorems about
+multiple linked instances need a relation for shared storage. The
+preconditions include a live frame, valid stack height and an intact
+byte cursor. The instruction lemmas alone do not establish that every
+boot or guest program maintains all of these conditions.
+
 ## Physical implementation
 
 * [Powered netlist and clock traces](gates/README.md)
