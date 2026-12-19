@@ -289,3 +289,24 @@ device-report: $(V)/DeviceFaults.vo $(V)/DeviceAudit.v
 device-audit: device-report
 	coqchk -bytecode-compiler yes $(LOAD) Sable.DeviceFaults >$(B)/device-replay.log 2>&1 || { tail -20 $(B)/device-replay.log; exit 1; }
 	tail -1 $(B)/device-replay.log
+$(V)/Contact.vo: $(V)/Format.vo
+$(V)/Connectivity.vo: $(V)/Contact.vo
+$(V)/BlockFile.vo: $(V)/Format.vo
+$(V)/GdsStream.vo: $(V)/BlockFile.vo
+
+GEO := $(B)/geometry
+GDS ?= runs/wokwi/final/gds/$(TOP).gds
+GDS_HD := $(PDK_ROOT)/sky130A/libs.ref/sky130_fd_sc_hd/gds/sky130_fd_sc_hd.gds
+$(GEO)/chip.gds: FORCE
+	mkdir -p $(GEO)
+	test -f "$(GDS)"
+	cmp -s "$(GDS)" $@ || cp "$(GDS)" $@
+$(V)/GdsChip.v: $(GEO)/chip.gds formal/layout/embed_gds.py formal/gates/evidence.py | $(V)
+	PYTHONPATH=formal/gates python3 formal/layout/embed_gds.py $< $(GEO) chip >$@
+$(V)/GdsCells.v: $(GDS_HD) formal/layout/embed_gds.py formal/gates/evidence.py | $(V)
+	PYTHONPATH=formal/gates python3 formal/layout/embed_gds.py $< $(GEO) pdk >$@
+$(V)/GdsCells.vo $(V)/GdsChip.vo: $(V)/BlockFile.vo $(PLUG)/sable_data.cmxs
+$(V)/GdsElement.vo: $(V)/GdsStream.vo
+$(V)/Manhattan.vo: $(V)/GdsElement.vo $(V)/Contact.vo
+$(V)/Clip.vo: $(V)/Manhattan.vo
+$(V)/LeafGeometry.vo: $(V)/Clip.vo
