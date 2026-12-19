@@ -75,8 +75,6 @@ def read_delays(sdf):
             raise ValueError("Clock path fails to reach the clock input")
         flop = sink.split(".")[0]
         expected[flop] = (up, down, *cell_arcs[flop, "CLK", "Q"])
-    if len(expected) != 641:
-        raise ValueError(f"Expected 641 register clocks, got {len(expected)}")
     return pairs, expected, wires, cell_arcs, count - len(cell_arcs)
 
 
@@ -132,9 +130,16 @@ def generate_netlist(wires, arcs):
     alias = re.compile(r"^ assign (\S+) = (\S+);", re.M)
     aliases = dict(alias.findall(text))
     nets = {}
-    for _, inst, ports in cell.findall(text):
+    registers = set()
+    for kind, inst, ports in cell.findall(text):
+        if kind.startswith("sky130_fd_sc_hd__dfxtp_"):
+            registers.add(inst + ".CLK")
         for name, net in pin.findall(ports):
             nets[inst + "." + name] = net.strip()
+    clocks = {p for p in nets if p.endswith(".CLK")}
+    annotated = {p for p in wires if p.endswith(".CLK")}
+    if not registers or clocks != registers or annotated != registers:
+        raise ValueError("SDF and routed netlist disagree on the set of register clocks")
     delays = defaultdict(list)
     for (inst, src, dst), (rise, fall) in arcs.items():
         # Balancing cells on the clock tree intentionally have no output net.
@@ -272,7 +277,7 @@ def main():
         generate_netlist(wires, arcs)
         compile_model(paths, expected)
         lo, hi = replay(file, expected)
-        print(f"PASS 31233 clocks, 641 register rise/fall and first Q events, clock arrival {lo}..{hi} ps",
+        print(f"PASS 31233 clocks, {len(expected)} register rise/fall and first Q events, clock arrival {lo}..{hi} ps",
               flush=True)
     print("PASS", len(files), "SDF corners")
 
