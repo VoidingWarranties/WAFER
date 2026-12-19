@@ -400,3 +400,7 @@ rocq-round:
 .PHONY: rocq-float-convert
 rocq-float-convert:
 	$(MAKE) -f formal/Makefile float-convert-audit
+
+.PHONY: rocq-integral
+rocq-integral:
+	$(MAKE) -f formal/Makefile integral-audit

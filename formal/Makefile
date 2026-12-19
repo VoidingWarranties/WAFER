@@ -680,3 +680,15 @@ float-convert-report: $(V)/FromInteger.vo $(V)/Resize.vo $(V)/FloatConvertAudit.
 float-convert-audit: float-convert-report
 	coqchk -bytecode-compiler yes $(LOAD) Sable.FromInteger Sable.Resize >$(B)/float-convert-replay.log 2>&1 || { tail -20 $(B)/float-convert-replay.log; exit 1; }
 	tail -1 $(B)/float-convert-replay.log
+$(V)/IntegralReal.vo: $(V)/FloatReal.vo
+$(V)/IntegralSpec.vo: $(V)/IntegralReal.vo
+$(V)/IntegralGrid.vo: $(V)/IntegralReal.vo
+$(V)/IntegralClock.vo: $(V)/IntegralGrid.vo
+$(V)/IntegralOp.vo: $(V)/IntegralClock.vo $(V)/IntegralSpec.vo
+.PHONY: integral-report integral-audit
+integral-report: $(V)/IntegralOp.vo $(V)/IntegralAudit.v
+	coqc $(FLAGS) $(LOAD) $(V)/IntegralAudit.v >$(B)/integral-assumptions.log
+	python3 formal/scripts/assumptions.py formal/boot-assumptions.txt $(B)/integral-assumptions.log 13
+integral-audit: integral-report
+	coqchk -bytecode-compiler yes $(LOAD) Sable.IntegralOp >$(B)/integral-replay.log 2>&1 || { tail -20 $(B)/integral-replay.log; exit 1; }
+	tail -1 $(B)/integral-replay.log
