@@ -163,6 +163,10 @@ to the same instance. A trapping start prevents publication.
   reproduce these measurements. Use `make tree-station-sweep` with the same
   `CORE` setting to check the exact move count and every output word
   independently with the extracted service. Both sweeps skip the pin clocks.
+  The [finite-run certificates](../corpus/arena.md) check these counts
+  by kernel computation and connect the timing and guest replies to
+  traces on the digital macro. Use `make rocq-profiles` with the same
+  `CORE` setting for that proof.
 * The [addition example](../pilot/add.wat) requires 2,030,540 storage
   operations and 1,429,500,402 active boot clocks, about 143 seconds at
   10 MHz. Its guest invocation takes 286 active clocks. The controller

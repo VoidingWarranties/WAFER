@@ -1,9 +1,10 @@
 # Sable external store protocol
 
-Sable is a single-clock execution core. The environment supplies a trusted,
-validated module instance. An FPGA, microcontroller or simulator can provide
-the backing store. It does not need a Wasm interpreter. Addresses and data
-use little-endian byte order.
+Sable is a single-clock execution core. Use the [verified loader](../formal/compiler/README.md)
+to prepare a guest from untrusted bytes, or enter a guest directly with a
+trusted, validated image. Both modes use the same byte transactions. An
+FPGA, microcontroller or simulator can provide the backing store. Addresses
+and data use little-endian byte order.
 
 ## Wires and clock
 
@@ -105,9 +106,14 @@ last byte, including for unaligned stores.
 
 ## Lifecycle and host responsibilities
 
-1. Validate and instantiate using `tools/sable.py` or an equivalent loader.
-   Bind imports, check segment bounds and install initial globals, data and
-   table entries. Reserve sufficient external stack space.
+1. For verified boot, freeze the candidate and import catalog. Run the
+   [evaluator](../boot/eval.wat) with its private pair store on tag 10.
+   The [guard and station](../formal/station/README.md) select the
+   permitted image and the meaning of the host operation. Apply the
+   complete preparation result and revoke boot privileges before running
+   a guest. For direct entry, the caller supplies the same validated
+   guest records, including checked segments and initialized objects.
+   The Python loader in `tools/sable.py` illustrates direct entry.
 2. If the module declares a start function, boot it once with no arguments
    and wait for successful halt. A trap fails instantiation.
 3. Set the entry index and preload argument slots in declaration order.
@@ -151,7 +157,15 @@ live on a backward branch. A branch to the implicit function label returns.
 | 9 | Value or control stack exhaustion or detected stack error |
 | 10 | External bus or host fault |
 
-These are diagnostic distinctions within the ordinary Wasm trap outcome.
-Code 8 does not replace validation. The core relies on type safety, valid
-indices and metadata, well-formed LEBs, and immutable code. It is not a
-security boundary against a corrupted store.
+Statuses 1–7 distinguish Wasm traps. Code 9 indicates an embedding
+limit for a validated guest. Code 10 requires the controller's record
+of the failed transaction to distinguish a host trap from a transport
+fault. [The standalone service theorem](../formal/theories/BoardScope.v)
+excludes 8 and 10 on its completed guest calls. It assumes the specified
+store, including immutable code, valid metadata and a total host service.
+A corrupted store can violate these assumptions.
+
+Boot has its own phase and decision codes. For example, the evaluator
+can return normally after detecting invalid guest bytes. Check the
+controller's verdict before issuing the start or a call. The
+[opcode and error index](opcodes.md) links the pin codes to proofs.

@@ -6,11 +6,16 @@ hand-written reference files remain available alongside generated RTL.
 
 ## Which theorem to replay
 
-* [`ReleaseProof.sable`](theories/ReleaseProof.v) is the top-level result.
+* [`SableRelease.sable`](theories/SableRelease.v) is the top-level result.
   `make rocq-sable` uses the pinned GDS and a single recursive kernel replay
   for the physical and functional proofs. [The statement and its premises](release/theorem.md)
   cover both clients. [`PanelExamples.transactions`](theories/PanelExamples.v)
   exhibits physical runs with exact input bytes and observations.
+* [`HostedSystem.sable`](theories/HostedSystem.v) extends that result to a
+  monitored mailbox with imported starts and re-exported hosts.
+  [`HostedScope.any`](theories/HostedScope.v) includes pending requests
+  at arbitrary pulses. Run `make rocq-mailbox` to check these separately.
+  [`HostedDemo.callbacks`](theories/HostedDemo.v) gives a concrete witness.
 * [`RelayExamples.routed`](theories/RelayExamples.v) gives continuous
   physical runs of four [linked scripts](corpus/shared.md), including
   the trapping start in `linking.wast`. Use `make rocq-relay CORE=...`.
@@ -407,6 +412,10 @@ are listed in the corresponding `*Audit.v` file.
 | `rocq-host-service` | Lifting closed transactions to an extended port, call and reply packets, reloading page limits, host success and refusal |
 | `rocq-host-sessions` | Typed stateful callbacks and guarded multi-call sessions. `rocq-host` runs both host audits. |
 | `rocq-tree` | Exact evaluator and ROM, universal boot, finite indexed storage, external firewall, host contracts and pinned digital macro. Includes the [concrete examples](theories/TreeExamples.v). |
+| `rocq-board` | [Pin-by-pin board replay](../docs/opcodes.md), 172 fetched opcodes, halt codes and final value write |
+| `rocq-tree-attest` | [User module](corpus/arena.md), exact active clocks, guarded admission or refusal and calls on the same physical macro |
+| `rocq-profiles` | [Indexed storage and execution](corpus/arena.md) with independent WG import snapshots |
+| `rocq-relay` | [Persistent shared objects](corpus/shared.md), starts, registrations and cross-instance effects |
 
 [FloatWord.v](theories/FloatWord.v) proves the raw encoding directly
 from Flocq. In a finite nonzero number with mantissa *m* and exponent

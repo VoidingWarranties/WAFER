@@ -1,0 +1,298 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+"""Bind the reviewed inputs to logs from a particular Sable release.
+
+This checks provenance and internal consistency. The kernel replay in a
+fresh checkout is the check of the theorems. Never execute archived data.
+"""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tarfile
+import tempfile
+
+HERE = Path("formal/release")
+CORPUS = Path("formal/corpus")
+INDEX = "evidence.json"
+ARCHIVE = "evidence.tar.xz"
+VERSION = "sable-1"
+ROOTS = ("Makefile", "info.yaml", "src", "boot", "board", "fpga", "examples", "formal",
+         "test", "tools", "docs/opcodes.md")
+ASSUMPTIONS = {
+    "sable": 4,
+    "tree": 39, "tree-system": 92, "tree-runner": 65, "metal": 55, "panel": 57,
+    "witness": 15, "board": 99, "hosted": 67, "relay": 44, "profiles": 86, "corpus": 48,
+}
+REPORTS = ("direct", "direct-gates", "receipt", "receipt-gates", "tree", "tree-gates",
+           "station")
+REQUIRED = ("precheck", "physical", "functional", "regression", "fpga", "gate-spec",
+            "tree-pins", "tree-sessions", "mutations", "tools", "resources")
+SUCCESS = b"Modules were successfully checked"
+SABLE = """SableRelease.sable SableRelease.complete SableRelease.denied
+HostedSystem.sable HostedRefusal.trapping_start HostedDemo.callbacks HostedPanel.correct HostedScope.any
+HostedProgress.extends HostedExecute.checked HostedGuard.discipline HostedCalls.physical
+ReleaseProof.sable PanelExamples.transactions PanelStartup.precise PanelSystem.complete
+PanelSystem.partial PanelSystem.sound PanelEnvironment.correct PanelClient.correct
+MetalProof.routed MacroRun.join RouteScene.extracted ClockPhases.sample
+LayoutInstance.hierarchical_lvs Routed.powered_macro SableProof.sable
+TreeEnvironment.correct TreeExamples.addition TreeExamples.callbacks TreeRunner.sealed
+BoardScope.release BoardImage.routed BoardImage.observed BoardScope.classified
+Faults.mapping Faults.gate_input Faults.output_enable Faults.polarity DeviceFaults.wrong_well
+LayoutFaults.without_via LayoutFaults.added_bridge
+ArenaProof.bounded ArenaPanel.route""".split()
+
+
+def demand(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def encode(value):
+    return (json.dumps(value, indent=2, sort_keys=True) + "\n").encode()
+
+
+def read(path):
+    return json.loads(path.read_bytes())
+
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def checksum(path):
+    with path.open("rb") as f:
+        return hashlib.file_digest(f, "sha256").hexdigest()
+
+
+def tracked():
+    result = subprocess.check_output(["git", "ls-files", "-z", "--", *ROOTS])
+    names = (n.decode() for n in result.split(b"\0") if n)
+    return sorted(n for n in names if (not n.endswith(".md") or n == "docs/opcodes.md")
+                  and n not in (str(HERE / INDEX), str(HERE / ARCHIVE)))
+
+
+def inventory(names):
+    result = {}
+    for name in names:
+        path = Path(name)
+        demand(not path.is_absolute() and ".." not in path.parts
+               and not path.is_symlink() and path.is_file(), f"missing or unsafe input {name}")
+        result[name] = checksum(path)
+    return result
+
+
+def verify_inputs(expected):
+    if Path(".git").exists():
+        diff = set(expected).symmetric_difference(tracked())
+        demand(not diff, f"changed source inventory {sorted(diff)}")
+    actual = inventory(expected)
+    changed = [k for k in expected if expected[k] != actual[k]]
+    demand(not changed, f"review and rebuild after changes to {changed}")
+    route = read(HERE / "route.json")
+    demand(actual[str(HERE / "route.zip")] == route["archive"], "route archive mismatch")
+    for k, v in route["inputs"].items():
+        demand(actual[k] == v, f"route input mismatch {k}")
+    return digest(encode(actual))
+
+
+def name_of(t):
+    return "Sable." + t.split(".")[0] + "." + t
+
+
+def targets():
+    groups = set(read(CORPUS / "manifest.json")["shards"])
+    hosted = set(read(CORPUS / "hosted-manifest.json")["shards"])
+    demand(groups == set(read(CORPUS / "arena.json")["groups"]), "different profile partition")
+    core = {name_of(t) for t in SABLE}
+    wg = {"Corpus.WG"+k+".checked" for k in groups}
+    wg.update("Corpus.Calls"+k+".conversations" for k in groups)
+    wg.update("Corpus.Host"+k+".hosted" for k in hosted)
+    prof = {"Profile.Time"+k+".checked" for k in groups}
+    prof.update("Profile.Visit"+k+".verified" for k in groups)
+    prof.update(f"Profile.{m}.{t}" for m in ("Verdicts", "Scenario")
+                for t in ("inventory", "verified", "routed"))
+    prof.update(map(name_of, ("ReleaseProof.sable", "ArenaPanel.route", "ArenaProof.bounded")))
+    return {"sable": core, "corpus": wg, "profiles": prof, "relay": {name_of("RelayExamples.routed")}}
+
+
+def reports(blobs):
+    reports = {k: json.loads(blobs["tests/"+k+".json"]) for k in REPORTS}
+    direct = reports["direct"]
+    manifest = read(CORPUS / "manifest.json")
+    totals = manifest["totals"]
+    files = direct["files"]
+    mvp = [*range(6), *range(11, 18), 26, 27, *range(32, 37), *range(40, 192)]
+    demand(direct["opcodes"] == mvp, "guest opcode coverage changed")
+    demand(set(files) == {name+".wast" for name in manifest["files"]} and
+           all(f["commands"] > 0 and f["failed"] == 0 for f in files.values()),
+           "missing or failing WG script")
+    demand(sum(direct["passed"].values()) == totals["commands"] ==
+           sum(f["commands"] for f in files.values()), "WG command count changed")
+    expected = [totals[f"code_{i}"] for i in range(1, 6)] + [0]
+    for k in ("direct", "receipt", "tree"):
+        report = reports[k]
+        demand(report == reports[k+"-gates"], f"RTL and gate reports differ for {k}")
+        demand(report["failures"] == 0, f"failures in {k}")
+        for field in ("files", "passed", "opcodes"):
+            demand(report[field] == direct[field], f"different {field} for {k}")
+        if k != "direct":
+            demand(report["checked_reports"] == expected, f"outcomes changed for {k}")
+            demand(report["guest_clocks"] == direct["clocks"], f"guest clocks changed for {k}")
+    receipt, tree = reports["receipt"], reports["tree"]
+    demand(receipt["clocks"] == direct["clocks"] + receipt["boot_clocks"]
+           and receipt["boot_clocks"] > 0, "inconsistent receipt clocks")
+    demand(tree["clocks"] == direct["clocks"] and
+           tree["boot_store"]["inputs"] == totals["binaries"], "incomplete live catalog run")
+    measurements = read(CORPUS / "tree.json")
+    indexed = blobs["tests/indexed.jsonl"]
+    demand(len(indexed.splitlines()) == totals["binaries"] and
+           digest(indexed) == measurements["measurements"] == checksum(CORPUS / "tree.jsonl"),
+           "extracted controller differs from the frozen store measurements")
+    station = reports["station"]
+    demand(not station["failures"], "extracted station failure")
+    demand(station["counts"] == dict(commands=totals["commands"],
+                                   binaries=totals["binaries"] - totals["with_catalog"],
+                                   actions=totals["invoke"] + totals["global_reads"]) and
+           station["skipped"] == {k: totals[k] for k in
+                                  ("imports", "registration", "shared", "wast_text")},
+           "closed station coverage changed")
+    return {"commands": totals["commands"], "guest_clocks": direct["clocks"],
+            "binaries": sum(expected), "verdicts": expected,
+            "receipt_boot_clocks": reports["receipt"]["boot_clocks"],
+            "tree_service": reports["tree"]["boot_store"]}
+
+
+def summaries(blobs):
+    markers = {
+        "precheck": [b"Precheck passed"],
+        "physical": [b"111521 reference ANDs", b"25258 implementation ANDs", SUCCESS],
+        "functional": [b"PASS 31233 clock pin trace, all 172", b"PASS exact stack bounds",
+                       b"PASS 100 stateful exports"],
+        "regression": [b"PASS 792612 differential numeric cases",
+                       b"PASS 1316640 Berkeley TestFloat vectors"],
+        "fpga": [b"PASS FPGA store result=", b"PASS at 10.00 MHz"],
+        "gate-spec": [b"172 opcodes, missing []", b"Matched 24 gate and RTL output bits"],
+        "tree-pins": [b"test_guarded_rejection", b"test_revocation", b"\nOK\n"],
+        "tree-sessions": [b"test_publication", b"test_trapping_start", b"test_callback",
+                          b"test_shared_start", b"\nOK\n"],
+        "mutations": [b"interior rejected", b"pin rejected", b"via rejected",
+                      b"bridge rejected", SUCCESS],
+    }
+    for k, phrases in markers.items():
+        for phrase in phrases:
+            demand(phrase in blobs[f"results/{k}.txt"], f"missing {phrase!r} in {k} log")
+    run = json.loads(blobs["results/resources.txt"])
+    demand(run["status"] == 0 and "rocq-sable" in run["command"] and
+           min(run["peak_child_bytes"], run["elapsed_seconds"], run["user_seconds"]) > 0,
+           "incomplete build measurements")
+
+
+def verify_logs(path):
+    remaining = targets()
+    originals = {k: len(v) for k, v in remaining.items()}
+    fixed = {f"assumptions/{k}.log" for k in ASSUMPTIONS}
+    fixed.update(f"tests/{k}.json" for k in REPORTS)
+    fixed.add("tests/indexed.jsonl")
+    fixed.update(f"results/{k}.txt" for k in REQUIRED)
+    seen, blobs = {}, {}
+    with tarfile.open(path, "r|xz") as contents:
+        for item in contents:
+            key = item.name
+            p = Path(key)
+            demand(item.isfile() and 0 < item.size <= 256*1024**2 and key not in seen,
+                   f"invalid log entry {key}")
+            demand(len(p.parts) == 2 and p.as_posix() == key, f"unsafe log name {key}")
+            stream = contents.extractfile(item)
+            if key in fixed:
+                demand(item.size <= 8*1024**2, f"oversized report {key}")
+                data = stream.read()
+                blobs[key] = data
+                seen[key] = digest(data)
+                continue
+            kind = p.stem.split("-")[0]
+            demand(p.parent == Path("replay") and p.suffix == ".log" and kind in remaining,
+                   f"unrecognized entry {key}")
+            h = hashlib.sha256()
+            count = len(remaining[kind])
+            last = b""
+            for line in stream:
+                h.update(line)
+                if line.startswith(b"  checking cst:"):
+                    remaining[kind].discard(line.split(b":", 1)[1].strip().decode())
+                if line.strip():
+                    last = line.strip()
+            demand(last == SUCCESS and len(remaining[kind]) < count, f"incomplete replay {key}")
+            seen[key] = h.hexdigest()
+    for kind, missing in remaining.items():
+        demand(not missing, f"{kind} missing {sorted(missing)}")
+    demand(not (fixed - blobs.keys()), f"missing reports {sorted(fixed - blobs.keys())}")
+    with tempfile.TemporaryDirectory() as tmp:
+        for k, count in ASSUMPTIONS.items():
+            file = Path(tmp) / "audit.log"
+            file.write_bytes(blobs[f"assumptions/{k}.log"])
+            inventory = Path("formal/layout" if k == "metal" else "formal/corpus") / "assumptions.txt"
+            subprocess.run([sys.executable, "formal/scripts/assumptions.py", str(inventory),
+                            str(file), str(count)], check=True, stdout=subprocess.DEVNULL)
+    summaries(blobs)
+    return {"logs": seen, "required_declarations": originals, "assumption_reports": ASSUMPTIONS,
+            "archive": checksum(path), "regressions": reports(blobs)}
+
+
+def pack(folder, output):
+    source = read(folder / "inputs.json")
+    verify_inputs(source)
+    output.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=output) as tmp:
+        target = Path(tmp) / ARCHIVE
+        with tarfile.open(target, "w:xz", preset=3) as bundle:
+            for item in sorted(folder.glob("*/*")):
+                demand(not item.is_symlink() and item.is_file(), f"unsafe log {item}")
+                header = tarfile.TarInfo(item.relative_to(folder).as_posix())
+                header.size = item.stat().st_size
+                with item.open("rb") as f:
+                    bundle.addfile(header, f)
+        manifest = {"release": VERSION, "sources": source, "input_digest": digest(encode(source)),
+                    **verify_logs(target)}
+        target.replace(output / ARCHIVE)
+        (output / INDEX).write_bytes(encode(manifest))
+
+
+def check(output):
+    pinned = read(output / INDEX)
+    demand(pinned["release"] == VERSION, "unknown version")
+    stamp = verify_inputs(pinned["sources"])
+    demand(checksum(output / ARCHIVE) == pinned["archive"], "damaged evidence archive")
+    expected = {"release": VERSION, "sources": pinned["sources"], "input_digest": stamp,
+                **verify_logs(output / ARCHIVE)}
+    demand(expected == pinned, "evidence index disagrees with the logs")
+    print(f"{VERSION} input SHA-256 {stamp}")
+    print(len(pinned["sources"]), "inputs,", len(pinned["logs"]), "logs,",
+          sum(ASSUMPTIONS.values()), "assumption reports")
+    print("Required declarations", pinned["required_declarations"])
+    print("Matched all three WG RTL and gate reports")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", type=Path, default=HERE)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--lock", type=Path, help="write a source inventory before the clean build")
+    mode.add_argument("--pack", type=Path, help="record a completed release log directory")
+    args = parser.parse_args()
+    if args.lock:
+        inputs = inventory(tracked())
+        print(verify_inputs(inputs))
+        args.lock.parent.mkdir(parents=True, exist_ok=True)
+        with args.lock.open("xb") as f:
+            f.write(encode(inputs))
+        return
+    if args.pack:
+        pack(args.pack, args.output)
+    check(args.output)
+
+
+if __name__ == "__main__":
+    main()

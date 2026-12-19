@@ -17,6 +17,7 @@ succeeds. Direct entry into a guest requires a trusted, validated image.
 [Datasheet](docs/info.md) · [Architecture](docs/architecture.md) ·
 [Bus and module ABI](docs/bus.md) · [FPGA controller](fpga/README.md) ·
 [Demo board](board/README.md) ·
+[Results by milestone](docs/results.md) ·
 [Verification](docs/verification.md) ·
 [Physical results and electrical limits](docs/implementation.md)
 
@@ -29,7 +30,7 @@ pin trace. The [proof build](formal/README.md) follows the
 
 ## Verification and boot
 
-[`ReleaseProof.sable`](formal/theories/ReleaseProof.v) links the
+[`SableRelease.sable`](formal/theories/SableRelease.v) links the
 [layout and the two clients](formal/release/theorem.md). It covers the source bytes,
 finite loader storage, guarded handoff, optional start, and completed
 and in-progress guest calls on the digital macro. It uses the
@@ -37,7 +38,9 @@ and in-progress guest calls on the digital macro. It uses the
 semantic corrections to the upstream release. One profile implements a
 typed host service. A [second profile](formal/theories/TreeEnvironment.v)
 accepts existing objects under a catalog agreement and an external
-service contract. Both assume conforming storage and electrical
+service contract. [`HostedSystem.sable`](formal/theories/HostedSystem.v)
+adds directly imported start functions and re-exported imports to
+that profile. Both assume conforming storage and electrical
 conditions. The [hierarchical layout checks](formal/layout/README.md)
 and [transistor contracts](formal/devices/README.md) cover the pinned
 SKY130 geometry and a digital switch model. Fabrication, analog behavior,
@@ -46,10 +49,15 @@ the surrounding shuttle and board hardware require separate evidence.
 | Goal | Command after [toolchain setup](formal/README.md) |
 |---|---|
 | Replay the pilot and its mutation check | `make rocq-pilot rocq-audit` |
+| Check the [input digests and recorded proof logs](formal/release/evidence.md) | `make release-evidence` |
 | Check the full result from candidate bytes through metal and device traces | `make rocq-sable` |
 | Replay the pinned physical proof and addition guest | `make rocq-release` |
 | Check [switch traces and physical pad dialogues](formal/layout/waveforms.md) | `make rocq-metal` |
 | Regenerate the verified boot program and replay the integrated proof | `make rocq-tree` |
+| Check the exact demo trace, [opcode and error coverage](docs/opcodes.md) | `make rocq-board` |
+| Replay the imported-start and re-export proofs with a monitored host | `make rocq-mailbox` |
+| Check a candidate with the verified evaluator, time limits and calls | [Single-module proof](formal/corpus/arena.md) |
+| Check the WG binaries with the evaluator and the shared scripts | `make rocq-profiles rocq-relay CORE=…` |
 | Exercise the extracted services with the simulated processor and firewall | `make station-test tree-station-test` |
 | Check one candidate on the faster boot path | [Certificate instructions](formal/corpus/README.md) |
 

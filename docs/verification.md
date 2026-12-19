@@ -22,6 +22,12 @@ state inputs and 24 output bits at the cycle boundary and tests a
 deliberately changed pairing. The separate [SMTCoq proof](../formal/theories/Routed.v)
 connects Kôika's circuit to the powered implementation after reset.
 
+The [instruction and error index](opcodes.md) maps each of the 172
+recognized bytes and each of the 11 halt statuses to proof statements.
+`make rocq-board` checks the [board samples](../board/README.md) against
+the digital macro, including output enables, both wait states in the
+final write of 42, four reset clocks and a deliberate trap.
+
 ## Reproducing the tests
 
 The local test toolchain used Linux x86-64, Python 3.12, cocotb 2.1.0,
@@ -34,7 +40,7 @@ in a virtual environment.
 |---|---|
 | `make lint` | Verilator warnings and Icarus elaboration of the complete design |
 | `make standalone` | Combine the chip into one Verilog-2005 file, build a separate self-contained simulation, then run the factorial test |
-| `make smoke` | Icarus and cocotb, public interface only, including randomized stalls, table growth during a host call and all ten trap codes |
+| `make smoke` | Icarus and cocotb, public interface only, including randomized stalls, table growth during a host call and all ten nonzero halt codes |
 | `make integration` | Host bindings, live table growth, board driver, start, LEB boundaries, 4 GiB memory edge, atomic trapping stores and extension rejection |
 | `make limits` | Valid Wasm functions that fill each external stack exactly and then exceed it by one slot |
 | `make differential` | 100 generated exports that share memory and a mutable global, compared with WABT's independent interpreter |
@@ -309,6 +315,15 @@ The target checks the file count, total command count and opcode coverage.
 It writes a breakdown to `build/spec-report.json`. To isolate one file, use
 `PYTHONPATH=tools python3 test/spec.py build/wg/test/core/if.wast` after
 `make sim`. Use Python without -O, since this test code uses assertions.
+
+The WG targets accept `WG_JOBS=4` to run up to four independent scripts
+at once. The default is one worker. Each script gets its own registry,
+imports and instances. Commands in the same script run in order and share
+state. Each invocation starts with the same stall seed. Reports retain
+the original file order, including when long scripts finish last.
+Use `make boot-cert-gate-spec` for the receipt checker with gate simulation.
+Select the pinned routed views as described in the
+[release instructions](../formal/release/README.md).
 
 The harness adapts the 1.0 WAST spelling of NaN assertions and named
 element-section table indices to the WABT command-line tools. It runs

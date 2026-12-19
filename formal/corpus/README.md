@@ -1,5 +1,10 @@
 # Certificates for concrete binaries
 
+For the boot path with a universal proof, use [the evaluator
+certificates](arena.md). Those checks run through the physical macro
+and include exact bounds for the indexed heap. The commands below
+target the faster C loader with a verified receipt check.
+
 An individual proof starts at the frozen loader's public input. It specifies the original bytes, catalog bytes and count, loader clock count, and decision. For a prepared module with an empty catalog, it also specifies an ordered conversation. Each observation contains the export name as bytes and the argument bits, or the mandatory start action, the active clock count, the status byte and the exact optional result bits.
 
 ## One candidate

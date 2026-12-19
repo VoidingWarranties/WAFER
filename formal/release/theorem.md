@@ -1,11 +1,19 @@
 # From an untrusted binary to metal and back
 
-[`ReleaseProof.sable`](../theories/ReleaseProof.v) gives a floorplan
+[`SableRelease.sable`](../theories/SableRelease.v) gives a floorplan
 read from the [release GDS](route.json). On that floor, under any
 admitted interpretation of contacts, the theorem connects two input
 streams to the observable behavior of the digital processor and its
 external controller. One stream contains the candidate Wasm binary. The
 other contains the import catalog, accompanied by its entry count.
+
+The [contract](../theories/SableRelease.v) uses one floor for the
+general results, the board pin sequence and concrete runs. It covers
+every contact relation within the verified bounds, and exhibits the
+conservative interpretation. The linked guest that succeeds with the
+echo service also boots with a trapping imported start on that floor.
+The theorem identifies the installed guest by its candidate and
+catalog, before considering either outcome of the call.
 
 Use the [proof environment](../README.md) and [pinned PDK](README.md).
 From a clean checkout, run
@@ -14,11 +22,13 @@ From a clean checkout, run
 make rocq-sable
 ```
 
-The final command rechecks `Sable.PanelExamples` and all its transitive
-dependencies with `coqchk -bytecode-compiler yes`. Check the end of
+The final command rechecks `Sable.SableRelease`, three fault suites
+and their transitive dependencies
+with `coqchk -bytecode-compiler yes`. Check the end of
 `build/rocq/sable-replay.log` for success. The build also searches for
 individual declarations in that log and checks the assumption reports
-under `build/rocq`. [PanelAudit](../theories/PanelAudit.v) and
+under `build/rocq`. [SableReleaseAudit](../theories/SableReleaseAudit.v),
+[PanelAudit](../theories/PanelAudit.v) and
 [PanelWitness](../theories/PanelWitness.v) list the declarations checked
 at the top. The union of each of these sets uses the
 [integrated assumption inventory](../corpus/assumptions.txt).
@@ -61,7 +71,7 @@ that loops after admission can continue indefinitely.
    individual witnesses. The sampled log and boundary register values
    must agree.
 
-## Two clients
+## Standalone and linked guests
 
 **Standalone service.** [`PanelSystem.sound`](../theories/PanelSystem.v)
 gives the observations, permitted status codes, effects, and a matching
@@ -83,6 +93,45 @@ completed conversations to Wasm behavior, the number of starts and the
 actual publication signals. It also realizes finite reference runs with
 fair service. A trapping start hides the exports. Commit precedes
 start, so permitted changes to shared objects can survive that trap.
+
+**Starts and exports that name imports.** The service above enters
+locally defined functions. [`HostedSystem.sable`](../theories/HostedSystem.v)
+also covers an entry that directly names a host function. The same
+module can mix local entries and imports. [`HostedEntry`](../theories/HostedEntry.v)
+resolves the name in the original module, checks its signature using
+the full type context and follows the binding in the installed store.
+The import list remains part of the machine image.
+
+For this client the host supplies a handler satisfying
+[`External.contract`](../theories/External.v) for every valid entry.
+On success its changes to host state and shared objects must agree
+with a WasmCert host application. It must preserve the required
+descriptors, private ranges and representation of the guest.
+[`HostedGuard`](../theories/HostedGuard.v) uses the memory bounds
+monitor and requires the handler to respect the slot ranges.
+The processor does not enforce the semantic honesty of that handler.
+
+[`HostedExecute.direct`](../theories/HostedExecute.v) accounts for 117
+active clocks for a void reply, 130 for a scalar and 72 for refusal,
+excluding stalls. Status 10 records the failed service. A claim that
+the host trapped requires evidence for that trap. Without it the
+theorem gives a prefix ending at the host call.
+[`HostedPanel.correct`](../theories/HostedPanel.v) covers completed
+legal histories, including the publication decision and a physical
+realization for every fair schedule of a finite reference sequence.
+[`HostedScope.any`](../theories/HostedScope.v) covers the next call
+stopped at an arbitrary pulse, even before the serializer has assembled
+a record. It retains the earlier effects and both physical states.
+For a pending call, [`HostedProgress.extends`](../theories/HostedProgress.v)
+gives the continuation property from that prefix.
+[`HostedDemo.callbacks`](../theories/HostedDemo.v) instantiates the
+contract with the ten-turn callback fixture, starting with a direct
+import and exercising an exported import and indirect calls.
+[`HostedRefusal.trapping_start`](../theories/HostedRefusal.v) changes
+the service for the same binary. A trapping imported start takes 72
+active clocks and prevents publication. The `unavailable` lemma also
+models a handler that reports no progress and makes no claim of a
+Wasm trap. Run `make rocq-mailbox` for these proofs in isolation.
 
 ## Concrete witnesses and limits
 

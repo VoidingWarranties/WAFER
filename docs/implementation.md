@@ -25,6 +25,18 @@ python3 formal/release/plot.py
 The renderer checks the input digest and writes `build/wiring.png`.
 For the older floorplan, see the [reference build](reference-implementation.md).
 
+### Template and shuttle space
+
+The [Sky130 template workflow](https://github.com/TinyTapeout/ttsky-verilog-template/blob/main/.github/workflows/gds.yaml)
+uses `ttsky27a`, as does this repository. The example `info.yaml` comment
+lists only some of the valid sizes. The [project validator](https://github.com/TinyTapeout/tt-support-tools/blob/main/project_info.py)
+checks the [technology size table](https://github.com/TinyTapeout/tt-support-tools/blob/main/tech/sky130A/tile_sizes.yaml),
+which includes `3x4` with exactly this outline. These links were checked
+on 19 December 2026. See the [pinned tools revision](../formal/release/route.json)
+for the local build. The flow can use this template. Space on a particular
+shuttle still needs confirmation before ordering. Changing the outline
+requires another layout, signoff and verification run.
+
 ## Electrical review
 
 Worst setup slack is **+68.6625 ns**. Worst hold slack is **+0.0730 ns**.

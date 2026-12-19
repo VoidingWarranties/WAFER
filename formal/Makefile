@@ -1489,15 +1489,29 @@ $(V)/PanelExamples.vo: $(V)/ReleaseProof.vo $(V)/TreeExamples.vo
 panel-witness: $(V)/PanelExamples.vo $(V)/PanelWitness.v
 	coqc $(FLAGS) $(LOAD) $(V)/PanelWitness.v >$(B)/witness-assumptions.log
 	python3 formal/scripts/assumptions.py formal/corpus/assumptions.txt $(B)/witness-assumptions.log 15
-sable-replay: $(V)/PanelExamples.vo
-	ulimit -s 262144 && coqchk -bytecode-compiler yes $(LOAD) Sable.PanelExamples >$(B)/sable-replay.log 2>&1 || { tail -20 $(B)/sable-replay.log; exit 1; }
+.PHONY: sable-report
+$(V)/SableRelease.vo: $(V)/HostedRefusal.vo $(V)/PanelExamples.vo $(V)/BoardScope.vo $(V)/ArenaPanel.vo
+sable-report: $(V)/SableRelease.vo $(V)/SableReleaseAudit.v
+	coqc $(FLAGS) $(LOAD) $(V)/SableReleaseAudit.v >$(B)/sable-assumptions.log
+	python3 formal/scripts/assumptions.py formal/corpus/assumptions.txt $(B)/sable-assumptions.log 4
+sable-replay: $(V)/SableRelease.vo $(V)/Faults.vo $(V)/DeviceFaults.vo $(V)/LayoutFaults.vo
+	ulimit -s 262144 && coqchk -bytecode-compiler yes $(LOAD) Sable.SableRelease \
+	  Sable.Faults Sable.DeviceFaults Sable.LayoutFaults \
+	  >$(B)/sable-replay.log 2>&1 || { tail -20 $(B)/sable-replay.log; exit 1; }
 	for t in PanelExamples.transactions ReleaseProof.sable PanelStartup.precise PanelSystem.complete PanelSystem.partial PanelSystem.sound \
+	  SableRelease.sable SableRelease.complete SableRelease.denied \
+	  HostedDemo.callbacks HostedRefusal.trapping_start HostedSystem.sable HostedScope.any HostedProgress.extends HostedCalls.physical HostedPanel.correct HostedExecute.checked \
+	  BoardScope.release BoardImage.observed BoardImage.routed ArenaPanel.route ArenaProof.bounded \
+	  Faults.mapping Faults.gate_input Faults.output_enable Faults.polarity DeviceFaults.wrong_well \
+	  LayoutFaults.without_via LayoutFaults.added_bridge \
 	  PanelEnvironment.correct PanelClient.correct MetalProof.routed MacroRun.join RouteScene.extracted \
 	  ClockPhases.sample LayoutInstance.hierarchical_lvs Routed.powered_macro SableProof.sable \
 	  TreeEnvironment.correct TreeExamples.addition TreeExamples.callbacks TreeRunner.sealed; do \
 	  grep -Fx "  checking cst:Sable.$${t%.*}.$$t" $(B)/sable-replay.log || exit 1; done
 	tail -1 $(B)/sable-replay.log
-sable-audit: tree-report tree-system-report tree-runner-report metal-report panel-report panel-witness sable-replay
+sable-audit: rtl-check silicon-report layout-negative \
+             tree-report tree-system-report tree-runner-report metal-report panel-report panel-witness \
+             hosted-report board-report sable-report sable-replay
 $(V)/RelaySteps.vo: $(V)/EchoHost.vo $(V)/Install.vo
 $(V)/RelayWorld.vo: $(V)/RelayFixed.vo $(V)/HostCatalog.vo $(V)/Entry.vo
 $(V)/RelayCases.vo: $(V)/RelayWorld.vo
@@ -1534,3 +1548,26 @@ relay-replay: $(V)/RelayExamples.vo
 	  grep -Fx "  checking cst:Sable.$${t%.*}.$$t" $(B)/relay-replay.log || exit 1; done
 	tail -1 $(B)/relay-replay.log
 relay-audit: relay-report relay-replay
+
+include formal/arena.mk
+include formal/hosted.mk
+
+$(B)/board.words: board/sable.bin formal/release/board.py | $(V)
+	python3 formal/release/board.py $< $@
+$(V)/BoardReplay.vo: $(V)/PulseRun.vo $(V)/MetalProof.vo $(V)/Choice.vo
+$(V)/BoardImage.vo: $(V)/BoardReplay.vo $(B)/board.words $(PLUG)/sable_data.cmxs
+$(V)/BoardScope.vo: $(V)/BoardImage.vo $(V)/ReleaseProof.vo
+
+.PHONY: board-report board-replay board-audit
+board-report: $(V)/BoardScope.vo $(V)/BoardAudit.v
+	python3 formal/release/opcodes.py
+	coqc $(FLAGS) $(LOAD) $(V)/BoardAudit.v >$(B)/board-assumptions.log
+	python3 formal/scripts/assumptions.py formal/corpus/assumptions.txt $(B)/board-assumptions.log 99
+board-replay: $(V)/BoardScope.vo
+	ulimit -s 262144 && coqchk -bytecode-compiler yes $(LOAD) Sable.BoardScope >$(B)/board-replay.log 2>&1 || { tail -20 $(B)/board-replay.log; exit 1; }
+	for t in BoardScope.release BoardScope.arithmetic BoardScope.classified BoardScope.admitted BoardImage.routed \
+	  BoardImage.outputs BoardImage.fetched BoardImage.observed BoardImage.inverted BoardReplay.powered BoardReplay.metal \
+	  ReleaseProof.sable MetalProof.routed LayoutInstance.hierarchical_lvs Routed.powered_macro; do \
+	  grep -Fx "  checking cst:Sable.$${t%.*}.$$t" $(B)/board-replay.log || exit 1; done
+	tail -1 $(B)/board-replay.log
+board-audit: board-report board-replay

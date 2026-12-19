@@ -34,10 +34,11 @@ build/rtl/libsable.so: $(SOURCES) test/pins.cpp
 	mkdir -p build
 	verilator -cc --exe --build -j 4 -CFLAGS "-fPIC" -LDFLAGS "-shared" --Mdir build/rtl --top-module $(TOP) $(SOURCES) $(abspath test/pins.cpp) -o libsable.so
 
+WG_JOBS ?= 1
 .PHONY: spec differential
 spec: sim
 	test -d "$(CORE)"
-	PYTHONPATH=tools python3 test/spec.py "$(CORE)"
+	PYTHONPATH=tools python3 test/spec.py --jobs "$(WG_JOBS)" "$(CORE)"
 
 differential: sim
 	PYTHONPATH=tools python3 test/differential.py
@@ -123,7 +124,7 @@ gate-sim: equiv sim
 
 gate-spec: gate-sim
 	test -d "$(CORE)"
-	PYTHONPATH=tools python3 test/spec.py --gates "$(CORE)"
+	PYTHONPATH=tools python3 test/spec.py --jobs "$(WG_JOBS)" --gates "$(CORE)"
 
 io-timing:
 	python3 test/io_timing.py
@@ -234,7 +235,7 @@ boot-check: boot-build
 .PHONY: boot-spec boot-test
 boot-spec: sim
 	test -d "$(CORE)"
-	PYTHONPATH=tools python3 test/spec.py --boot "$(CORE)"
+	PYTHONPATH=tools python3 test/spec.py --jobs "$(WG_JOBS)" --boot "$(CORE)"
 
 boot-test: sim
 	PYTHONPATH=tools:board python3 test/boot_test.py -v
@@ -331,7 +332,11 @@ rocq-memory:
 # Pinned Kôika route. This does not use or overwrite runs/wokwi.
 RELEASE := build/rocq/release
 PINNED := $(RELEASE)/tt_submission/$(TOP)
-.PHONY: release-files release-signoff rocq-release rocq-metal rocq-sable
+.PHONY: release-files release-signoff release-evidence rocq-release rocq-metal rocq-sable
+release-evidence:
+	python3 formal/release/evidence.py
+	python3 -m unittest discover -s test -p release_evidence.py
+
 release-files:
 	python3 formal/release/bundle.py --full
 
@@ -363,6 +368,22 @@ relay-cases:
 rocq-relay: relay-cases
 	python3 formal/release/bundle.py --pdk
 	$(MAKE) -f formal/Makefile PNL="$(PINNED).v" GDS="$(PINNED).gds" relay-audit
+
+.PHONY: rocq-profiles
+rocq-profiles:
+	test -d "$(CORE)"
+	python3 formal/release/bundle.py --pdk
+	$(MAKE) -f formal/Makefile PNL="$(PINNED).v" GDS="$(PINNED).gds" arena-audit
+
+.PHONY: rocq-mailbox
+rocq-mailbox:
+	python3 formal/release/bundle.py --pdk
+	$(MAKE) -f formal/Makefile PNL="$(PINNED).v" GDS="$(PINNED).gds" hosted-audit
+
+.PHONY: rocq-board
+rocq-board:
+	python3 formal/release/bundle.py --pdk
+	$(MAKE) -f formal/Makefile PNL="$(PINNED).v" GDS="$(PINNED).gds" board-audit
 
 .PHONY: rocq-packet
 rocq-packet:
@@ -498,7 +519,7 @@ rocq-source:
 rocq-receipt:
 	$(MAKE) -f formal/Makefile receipt-audit
 
-.PHONY: boot-checker boot-cert-test boot-cert-spec
+.PHONY: boot-checker boot-cert-test boot-cert-spec boot-cert-gate-spec
 boot-checker:
 	$(MAKE) -f formal/Makefile certify
 
@@ -507,7 +528,11 @@ boot-cert-test: sim boot-checker
 
 boot-cert-spec: sim boot-checker
 	test -d "$(CORE)"
-	PYTHONPATH=tools python3 test/spec.py --checked-boot "$(CORE)"
+	PYTHONPATH=tools python3 test/spec.py --jobs "$(WG_JOBS)" --checked-boot "$(CORE)"
+
+boot-cert-gate-spec: gate-sim boot-checker
+	test -d "$(CORE)"
+	PYTHONPATH=tools python3 test/spec.py --jobs "$(WG_JOBS)" --gates --checked-boot "$(CORE)"
 
 .PHONY: rocq-handover
 rocq-handover:
@@ -560,13 +585,16 @@ rocq-host-sessions:
 	python3 formal/release/bundle.py --pdk
 	$(MAKE) -f formal/Makefile PNL="$(PINNED).v" GDS="$(PINNED).gds" echo-audit
 
-.PHONY: rocq-attest rocq-host-attest
+.PHONY: rocq-attest rocq-host-attest rocq-tree-attest
 rocq-attest: sim boot-checker
 	python3 formal/release/bundle.py --pdk
 	$(MAKE) -f formal/Makefile PNL="$(PINNED).v" GDS="$(PINNED).gds" attest
 
 rocq-host-attest: station
 	$(MAKE) -f formal/Makefile PNL="$(PINNED).v" GDS="$(PINNED).gds" host-attest
+
+rocq-tree-attest: station tree-store
+	$(MAKE) -f formal/Makefile PNL="$(PINNED).v" GDS="$(PINNED).gds" tree-attest
 
 .PHONY: rocq-corpus corpus-capture
 rocq-corpus:
@@ -608,10 +636,10 @@ tree-sweep: tree-lint tree-store boot-checker
 .PHONY: tree-spec tree-gate-spec
 tree-spec: sim tree-lint tree-store boot-checker
 	test -d "$(CORE)"
-	PYTHONPATH=tools python3 test/spec.py --tree-profile "$(CORE)"
+	PYTHONPATH=tools python3 test/spec.py --jobs "$(WG_JOBS)" --tree-profile "$(CORE)"
 tree-gate-spec: gate-sim tree-lint tree-store boot-checker
 	test -d "$(CORE)"
-	PYTHONPATH=tools python3 test/spec.py --tree-profile --gates "$(CORE)"
+	PYTHONPATH=tools python3 test/spec.py --jobs "$(WG_JOBS)" --tree-profile --gates "$(CORE)"
 
 .PHONY: tree-station tree-station-test tree-station-long tree-station-sweep rocq-tree
 tree-station: tree-guard

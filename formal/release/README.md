@@ -9,6 +9,10 @@ neither been submitted nor tested in silicon.
 
 ## Reproduction
 
+For the source inventory and archived build logs, see the
+[release record](evidence.md). Run `make release-evidence` to check
+the digests, the declaration lists and agreement of the reports.
+
 From a fresh checkout, set `PDK_ROOT` to the parent of the pinned
 `sky130A` PDK and follow [the switch instructions](../README.md).
 Use Python 3.11 or later. No reroute or access to the original run

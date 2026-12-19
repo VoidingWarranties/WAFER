@@ -1,0 +1,82 @@
+# SPDX-License-Identifier: Apache-2.0
+"""The lightweight evidence check must reject stale inputs and truncated logs."""
+from io import BytesIO
+import json
+from pathlib import Path
+import tarfile
+import tempfile
+import unittest
+
+from formal.release import evidence as review
+
+
+class ReleaseEvidence(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.source = review.read(review.HERE / review.INDEX)["sources"]
+        cls.reports = {}
+        with tarfile.open(review.HERE / review.ARCHIVE, "r|xz") as archive:
+            for item in archive:
+                if item.isfile() and item.size <= 8*1024**2 and item.name.startswith("tests/"):
+                    cls.reports[item.name] = archive.extractfile(item).read()
+
+    def test_rtl_stamp(self):
+        stale = self.source.copy()
+        stale["src/sable.v"] = "0" * 64
+        with self.assertRaisesRegex(ValueError, r"src/sable\.v"):
+            review.verify_inputs(stale)
+
+    def test_omitted_board(self):
+        if not Path(".git").exists():
+            self.skipTest("requires a Git inventory")
+        stale = self.source.copy()
+        del stale["board/sable.bin"]
+        with self.assertRaisesRegex(ValueError, r"board/sable\.bin"):
+            review.verify_inputs(stale)
+
+    def invalid(self, member, data, issue):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "negative.tar.xz"
+            with tarfile.open(path, "w:xz", preset=0) as f:
+                header = tarfile.TarInfo(member)
+                header.size = len(data)
+                f.addfile(header, BytesIO(data))
+            with self.assertRaisesRegex(ValueError, issue):
+                review.verify_logs(path)
+
+    def test_no_declarations(self):
+        self.invalid("replay/sable.log", review.SUCCESS + b"\n", "incomplete replay")
+
+    def test_unfinished(self):
+        self.invalid("replay/sable.log", b"  checking cst:Sable.ReleaseProof.ReleaseProof.sable\n",
+                     "incomplete replay")
+
+    def test_unexpected_path(self):
+        self.invalid("../escape", b"example", "unrecognized entry")
+
+    def test_omitted_measurement(self):
+        bad = self.reports.copy()
+        key = "tests/indexed.jsonl"
+        bad[key] = bad[key].split(b"\n", 1)[1]
+        with self.assertRaisesRegex(ValueError, "extracted controller"):
+            review.reports(bad)
+
+    def test_unassigned_opcode(self):
+        bad = self.reports.copy()
+        data = json.loads(bad["tests/direct.json"])
+        data["opcodes"][-1] = 0xc0
+        bad["tests/direct.json"] = review.encode(data)
+        with self.assertRaisesRegex(ValueError, "opcode coverage"):
+            review.reports(bad)
+
+    def test_one_gate_cycle(self):
+        bad = self.reports.copy()
+        data = json.loads(bad["tests/tree-gates.json"])
+        data["clocks"] += 1
+        bad["tests/tree-gates.json"] = review.encode(data)
+        with self.assertRaisesRegex(ValueError, "RTL and gate reports differ"):
+            review.reports(bad)
+
+
+if __name__ == "__main__":
+    unittest.main()

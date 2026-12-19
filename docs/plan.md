@@ -23,7 +23,11 @@ Start from the working Sable core (`tt_um_wasm1_sable`). Keep its byte bus, sing
 
 > **First decision point.** Check one small example across WasmCert, Kôika and SMTCoq before committing to the full rewrite. Milestone A defines the test.
 
-Plan dated 19 December 2026 • Reference design `b776644` • Implementation pending
+Plan dated 19 December 2026 • Reference design `b776644` • [Implementation and evidence](results.md)
+
+The following sections preserve the original goals and estimates. The
+[results](results.md) describe the implemented scope, including milestone H,
+the remaining trust assumptions and the steps to replay the proofs.
 
 ## 02. Delivery order
 

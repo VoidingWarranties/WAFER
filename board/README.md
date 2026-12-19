@@ -59,6 +59,15 @@ When intentionally revising the program or its timing, regenerate the file
 with `PYTHONPATH=tools:board python3 test/sweep.py --update-board` after
 `make sim` and review the clock counts.
 
+The [Rocq proof](../formal/theories/BoardImage.v) under `make rocq-board`
+checks this file against the digital model of the archived layout. The
+board samples outputs after each rising edge. The formal gate trace
+samples them before each edge, so its proof discards the initial sample
+and appends a final observation with arbitrary next inputs. The processor
+writes 42 into slot zero in the final transfer of the first run. Its halt
+byte on that run is 0. The [opcode index](../docs/opcodes.md) links the
+fetch monitor and the proofs of the individual operations.
+
 ## Run another module
 
 To generate an image on the development machine with WABT installed, run
