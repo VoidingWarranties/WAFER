@@ -906,3 +906,16 @@ receipt-report: $(V)/CaptureLog.vo $(V)/ReceiptAudit.v
 receipt-audit: receipt-report
 	coqchk -bytecode-compiler yes $(LOAD) Sable.CaptureLog >$(B)/receipt-replay.log 2>&1 || { tail -20 $(B)/receipt-replay.log; exit 1; }
 	tail -1 $(B)/receipt-replay.log
+$(V)/Publication.vo: $(V)/CaptureLog.vo $(V)/BootLaunch.vo $(V)/Behavior.vo
+$(V)/Restriction.vo: $(V)/Behavior.vo $(V)/PortExtension.vo
+$(V)/Protection.vo: $(V)/Restriction.vo
+$(V)/GateBoot.vo: $(V)/Publication.vo $(V)/Protection.vo $(V)/SiliconSource.vo
+.PHONY: handover-report handover-audit
+handover-report: $(V)/GateBoot.vo $(V)/GateBootAudit.v
+	cmp "$(PNL)" $(EQ)/input.pnl.v
+	cmp "$(GDS)" $(GEO)/chip.gds
+	coqc $(FLAGS) $(LOAD) $(V)/GateBootAudit.v >$(B)/handover-assumptions.log
+	python3 formal/scripts/assumptions.py formal/release/assumptions.txt $(B)/handover-assumptions.log 18
+handover-audit: handover-report
+	coqchk -bytecode-compiler yes $(LOAD) Sable.GateBoot >$(B)/handover-replay.log 2>&1 || { tail -20 $(B)/handover-replay.log; exit 1; }
+	tail -1 $(B)/handover-replay.log

@@ -472,3 +472,7 @@ boot-cert-test: sim boot-checker
 boot-cert-spec: sim boot-checker
 	test -d "$(CORE)"
 	PYTHONPATH=tools python3 test/spec.py --checked-boot "$(CORE)"
+
+.PHONY: rocq-handover
+rocq-handover:
+	$(MAKE) -f formal/Makefile handover-audit
