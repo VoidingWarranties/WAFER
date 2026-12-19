@@ -758,3 +758,23 @@ progress-report: $(V)/Primitive.vo $(V)/ProgressAudit.v
 progress-audit: progress-report
 	coqchk -bytecode-compiler yes $(LOAD) Sable.Primitive >$(B)/progress-replay.log 2>&1 || { tail -20 $(B)/progress-replay.log; exit 1; }
 	tail -1 $(B)/progress-replay.log
+$(V)/Zones.vo: $(V)/Primitive.vo $(V)/OpenLabel.vo $(V)/BranchTable.vo
+$(V)/Display.vo: $(V)/Zones.vo $(V)/MoveTop.vo
+$(V)/History.vo: $(V)/Display.vo
+$(V)/Enclose.vo: $(V)/Display.vo
+$(V)/Focus.vo: $(V)/Enclose.vo $(V)/History.vo
+$(V)/Within.vo: $(V)/Focus.vo
+$(V)/Delimiter.vo: $(V)/Within.vo
+$(V)/Opening.vo: $(V)/Within.vo
+$(V)/Jump.vo: $(V)/Within.vo
+$(V)/Depth.vo: $(V)/Jump.vo
+$(V)/Links.vo: $(V)/Within.vo $(V)/Signatures.vo
+$(V)/CallSite.vo: $(V)/Links.vo
+$(V)/Activation.vo: $(V)/CallSite.vo $(V)/Opening.vo $(V)/Delimiter.vo $(V)/Depth.vo
+.PHONY: activation-report activation-audit
+activation-report: $(V)/Activation.vo $(V)/ActivationAudit.v
+	coqc $(FLAGS) $(LOAD) $(V)/ActivationAudit.v >$(B)/activation-assumptions.log
+	python3 formal/scripts/assumptions.py formal/boot-assumptions.txt $(B)/activation-assumptions.log 20
+activation-audit: activation-report
+	coqchk -bytecode-compiler yes $(LOAD) Sable.Activation >$(B)/activation-replay.log 2>&1 || { tail -20 $(B)/activation-replay.log; exit 1; }
+	tail -1 $(B)/activation-replay.log

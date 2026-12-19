@@ -68,7 +68,9 @@ Module Signatures.
          trapped rom mut snap s (m+14+14+1) 7)) \/
       (exists t addr,step (code n j) [AI_invoke addr] /\
         P.pending rom mut snap s base vs (m+14+14+1) t d Call /\
-        nth_error (inst_funcs (f_inst f)) (N.to_nat (t Aux))=Some addr).
+        nth_error (inst_funcs (f_inst f)) (N.to_nat (t Aux))=Some addr /\
+        exists cl,nth_error (s_funcs st) addr=Some cl /\
+          nth_error (inst_types (f_inst f)) j=Some (@cl_type hf cl)).
 
     Theorem call_indirect rom mut snap s a base vs n j b c d dict tab ty :
       at_pc rom snap s a base (VAL_int32 n::vs) ->
@@ -108,7 +110,7 @@ Module Signatures.
       - destruct B1 as [t [O0 N]]. right. exists t,addr. split.
         + apply r_call_indirect_success with cl;[exact Z|exact C0|].
           unfold stypes. now rewrite Y0,(proj1 EQ Y1).
-        + split;[exact O0|now rewrite N].
+        + split;[exact O0|]. split;[now rewrite N|]. exists cl. split;[exact C0|now rewrite (proj1 EQ Y1)].
       - left. split;[|right;now right].
         apply r_call_indirect_failure1 with addr cl;[exact Z|exact C0|].
         unfold stypes. rewrite Y0. intro BAD. inversion BAD;subst. tauto.

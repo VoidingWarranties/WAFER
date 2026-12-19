@@ -80,12 +80,17 @@ Module BranchTable.
     - split;rewrite T by (try discriminate;reflexivity);[|reflexivity].
       exact (Records.dec 32 _ 1 (bound _ (proj1 O) Aux) ltac:(lia)).
   Qed.
+  Lemma nonzero a x b : Reader.u32 a=Some (x,b) -> Reader.pc b<>0.
+  Proof.
+    intro E. destruct (Prefix.u32 _ _ _ E) as [H _].
+    pose proof (Reader.leb_width _ _ _ _ _ H). lia.
+  Qed.
   Definition targets (js:list nat) := Reader.many (length js) Reader.u32.
   Lemma run js i j rom mut snap s base vs n u a b :
     P.pending rom mut snap s base vs n u a Pick -> u Op=14 -> u Aux=N.of_nat i ->
     targets js a=Some (map N.of_nat js,b) -> nth_error js i=Some j ->
     exists k t c,(27*S i<=k<=83*S i)%nat /\
-      P.pending rom mut snap s base vs (n+k) t c Branch /\ t Aux=N.of_nat j.
+      P.pending rom mut snap s base vs (n+k) t c Branch /\ t Aux=N.of_nat j /\ Reader.pc c<>0.
   Proof.
     revert n u a js. induction i as [|i IH];intros n u a [|z js] Q E L X H;
       try discriminate.
@@ -97,7 +102,7 @@ Module BranchTable.
       destruct (choose _ _ _ _ _ _ _ _ _ _ V Y0) as [P0 [J K]];
       rewrite A0,L in P0,J.
     - inversion H;subst. exists (k+1)%nat,(step t),d. split;[lia|].
-      rewrite Nat.add_assoc. exact (conj P0 J).
+      rewrite Nat.add_assoc. exact (conj P0 (conj J (nonzero _ _ _ D))).
     - rewrite Nat2N.inj_succ in J,P0.
       assert (N:N.succ (N.of_nat i) =? 0=false) by (apply N.eqb_neq;lia).
       rewrite N in J,P0.
@@ -138,7 +143,7 @@ Module BranchTable.
     reduce_simple [MemoryStep.const (VAL_int32 n);AI_basic (BI_br_table js d)]
       [AI_basic (BI_br (pick js n d))] /\
     exists m t z,(55+27*S (index js n)<=m<=111+83*S (index js n))%nat /\
-      P.pending rom mut snap s base vs m t z Branch /\ t Aux=N.of_nat (pick js n d).
+      P.pending rom mut snap s base vs m t z Branch /\ t Aux=N.of_nat (pick js n d) /\ Reader.pc z<>0.
   Proof.
     intros A E X U. destruct (select js n d) as [D R]. split;[exact R|].
     destruct (table rom mut snap _ _ _ _ _ _ _ _ A E X) as [es [u [K [Q [F H]]]]].
