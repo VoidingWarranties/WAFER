@@ -474,3 +474,15 @@ memory-run-audit: memory-run-report
 	coqchk -bytecode-compiler yes $(LOAD) Sable.PageRun >$(B)/memory-run-replay.log 2>&1 || { tail -20 $(B)/memory-run-replay.log; exit 1; }
 	tail -1 $(B)/memory-run-replay.log
 $(V)/CodePort.vo: $(V)/Machine.vo $(V)/Reader.vo
+$(V)/LebDigits.vo: $(V)/CodePort.vo
+$(V)/LebStep.vo: $(V)/LebDigits.vo
+$(V)/LebExtend.vo: $(V)/LebStep.vo
+$(V)/LebRun.vo: $(V)/LebExtend.vo
+.PHONY: leb-report leb-audit
+leb-report: $(V)/LebRun.vo $(V)/LebAudit.v
+	coqc $(FLAGS) $(LOAD) $(V)/LebAudit.v >$(B)/leb-assumptions.log
+	python3 formal/scripts/assumptions.py /dev/null $(B)/leb-assumptions.log 8
+leb-audit: leb-report
+	coqchk -bytecode-compiler yes $(LOAD) Sable.LebRun >$(B)/leb-replay.log 2>&1 || { tail -20 $(B)/leb-replay.log; exit 1; }
+	tail -1 $(B)/leb-replay.log
+$(V)/Choice.vo: $(V)/LebRun.vo
