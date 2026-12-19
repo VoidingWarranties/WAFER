@@ -19,20 +19,35 @@ from spec import compile_wast, verify_value
 
 
 def imports(path):
-    # Called only for well-formed modules. Do not use the service's
-    # decision to classify a file as outside this interface.
+    # Called only for well-formed modules. Classify dependencies before
+    # observing any verdict from the service.
     r = Reader(path.read_bytes())
     r.take(8)
     while r.pos < len(r.data):
         section = r.byte()
         payload = r.vector()
-        if section == 2 and Reader(payload).leb():
-            return True
-    return False
+        if section == 2:
+            rows = Reader(payload)
+            for _ in range(rows.leb()):
+                yield rows.name()
+                rows.name()
+                kind = rows.byte()
+                if kind == 0:
+                    rows.leb()
+                elif kind in (1, 2):
+                    if kind == 1:
+                        rows.byte()
+                    rows.limits()
+                else:
+                    assert kind == 3
+                    rows.take(2)
+            assert rows.pos == len(payload)
+            return
 
 
 def requests(commands, directory, skip):
     active = {}
+    registered = {}
     batches = []
     for cmd in commands:
         kind = cmd["type"]
@@ -43,23 +58,31 @@ def requests(commands, directory, skip):
             elif kind in ("assert_invalid", "assert_malformed"):
                 batches.append((path, cmd, []))
             else:
-                reason = ("imports" if imports(path) else
-                          "linking" if path.stem.startswith("linking.") else None)
+                dependencies = set(imports(path))
+                # After a second instance has seen an exported object,
+                # the original owner can observe changes. Keep its
+                # independent prefix and count the rest as shared.
+                for name in dependencies.intersection(registered):
+                    registered[name]["shared"] = True
+                reason = "imports" if dependencies else None
                 actions = []
                 if reason:
                     skip[reason] += 1
                 else:
                     batches.append((path, cmd, actions))
                 if kind == "module":
-                    active[None] = active[cmd.get("name")] = (reason, actions)
+                    active[None] = active[cmd.get("name")] = dict(
+                        reason=reason, actions=actions, shared=False)
         elif kind == "register":
+            registered[cmd["as"]] = active[cmd.get("name")]
             skip["registration"] += 1
         else:
-            reason, actions = active[cmd["action"].get("module")]
+            instance = active[cmd["action"].get("module")]
+            reason = instance["reason"] or ("shared" if instance["shared"] else None)
             if reason:
                 skip[reason] += 1
             else:
-                actions.append(cmd)
+                instance["actions"].append(cmd)
     return batches
 
 

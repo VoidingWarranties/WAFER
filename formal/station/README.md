@@ -45,8 +45,9 @@ failed growth, growth across calls, a null indirect target, a start trap,
 a spinning guest and preservation of raw NaN bits. The
 [suite adapter](../../test/station_spec.py) runs the independent binaries
 in fresh processes. It preserves command order per instance and accounts
-separately for text syntax, registration, imports and the multi-instance
-linking script. No WABT validation or Python service runs in the simulator.
+separately for text syntax, registration, imports and calls to instances
+that have shared exports with another module. No WABT validation or
+Python service runs in the simulator.
 
 ## What the theorems check
 
