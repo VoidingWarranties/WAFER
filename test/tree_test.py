@@ -9,7 +9,7 @@ from guard import Rack
 from integration import assemble
 from run import Simulator
 from sable import Function, I32, Memory, Module
-from treeboot import Port, Store, evaluator, journal, profile
+from treeboot import BUDGET, Port, Store, evaluator, journal, profile
 
 HEADER = b"\0asm\1\0\0\0"
 
@@ -23,9 +23,21 @@ class TreeRack(Rack):
     library = Path("build/tree-guard/guard.so")
     rejections = (Malformed, Invalid, Unlinked, SegmentBounds, Capacity, StorageFault)
 
+    def __init__(self, *args, budget=BUDGET, **kwargs):
+        self.budget = budget
+        super().__init__(*args, **kwargs)
+
     def boot_port(self, code, catalog, count):
-        self.store = Store(code, count, catalog)
+        self.store = Store(code, count, catalog, self.budget)
         return Port(evaluator(self.store), 1)
+
+    def serve(self, bank, header, address, value):
+        reply = super().serve(bank, header, address, value)
+        if bank == 0 and reply < 0 and isinstance(self.error, (Capacity, StorageFault)):
+            # Drive the last fault beat before re-raising on the host.
+            self.stats = self.store.stats()
+            return 1
+        return reply
 
     def capture(self):
         if self.boot.result() != 0:
@@ -181,6 +193,21 @@ class TreePins(unittest.TestCase):
         self.assertEqual(rack.run(), 0x10a)
         self.assertIsNone(rack.instance)
         self.assertFalse(rack.events)
+
+    def test_capacity(self):
+        # Keep all 256 byte values live through the first collection.
+        code = bytes(range(256))
+        with Store(code, 0, b"") as s:
+            bound = s.stats().nodes
+        rack = TreeRack(code, budget=bound)
+        with self.assertRaises(Capacity):
+            rack.run()
+        self.assertEqual(rack.status, 0x10a)
+        self.assertEqual(rack.stats.moves, 402)
+        self.assertEqual(rack.stats.nodes, bound)
+        self.assertIsNone(rack.instance)
+        self.assertFalse(rack.events)
+        self.assertFalse(rack.boot.active)
 
 
 class TreeLong(unittest.TestCase):

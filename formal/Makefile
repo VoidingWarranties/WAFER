@@ -1333,3 +1333,33 @@ tree-report: $(V)/TreeDelivery.vo $(V)/TreeAudit.v
 tree-audit: tree-report
 	coqchk -bytecode-compiler yes $(LOAD) Sable.TreeDelivery >$(B)/tree-replay.log 2>&1 || { tail -20 $(B)/tree-replay.log; exit 1; }
 	tail -1 $(B)/tree-replay.log
+
+TREE_SESSION := GuardSystem GuardEnd GuardSession Bench BenchCalls RamLink EchoPort EchoSchedule EchoWire
+$(addsuffix .v,$(addprefix $(V)/Tree,$(TREE_SESSION))): $(V)/Tree%.v: formal/theories/%.v formal/compiler/guard.py formal/compiler/session.py | $(V)
+	python3 formal/compiler/session.py $< $@
+$(V)/TreeGuardSystem.vo: $(V)/TreeGuardTrace.vo $(V)/System.vo
+$(V)/TreeGuardEnd.vo: $(V)/TreeGuardEvents.vo $(V)/TreeGuardSystem.vo
+$(V)/TreeGuardSession.vo: $(V)/TreeGuardEnd.vo
+$(V)/TreeBench.vo: $(V)/TreeGuardSession.vo
+$(V)/TreeBenchCalls.vo: $(V)/TreeBench.vo
+$(V)/TreeRamLink.vo: $(V)/TreeGuardLink.vo $(V)/RamPort.vo
+$(V)/TreeEchoPort.vo: $(V)/EchoGuest.vo $(V)/TreeRamLink.vo
+$(V)/TreeEchoSchedule.vo: $(V)/EchoHistory.vo $(V)/TreeGuardSession.vo
+$(V)/TreeEchoWire.vo: $(V)/TreeEchoSchedule.vo $(V)/TreeBenchCalls.vo $(V)/TreeEchoPort.vo
+$(V)/TreeReset.vo: $(V)/TreeDelivery.vo
+$(V)/TreeStage.vo: $(V)/TreeDelivery.vo $(V)/EchoGuest.vo
+$(V)/TreeHeap.vo: $(V)/TreeStore.vo
+$(V)/TreeArena.vo: $(V)/TreeHeap.vo $(V)/TreeBus.vo
+$(V)/TreeSeed.vo: $(V)/TreeHeap.vo $(V)/TreeImage.vo
+$(V)/TreeBuild.vo: $(V)/TreeHeap.vo $(V)/TreeTypes.vo
+$(V)/TreeInit.vo: $(V)/TreeSeed.vo $(V)/TreeBuild.vo $(V)/TreeArena.vo
+$(V)/TreeBudget.vo: $(V)/TreeInit.vo $(V)/TreeDelivery.vo
+$(V)/TreeCircuit.vo: $(V)/TreeReset.vo $(V)/TreeStage.vo $(V)/TreeGuardEvents.vo
+$(V)/TreeRead.vo: $(V)/TreeArena.vo $(V)/TreeStage.vo
+$(V)/TreeBoard.vo: $(V)/TreeRead.vo $(V)/TreeCircuit.vo $(V)/TreeRamLink.vo $(V)/TreeInit.vo
+$(V)/TreeRoute.vo: $(V)/TreeReset.vo
+$(V)/TreeFault.vo: $(V)/Protection.vo
+$(V)/TreeQuota.vo: $(V)/TreeBudget.vo $(V)/TreeFault.vo $(V)/TreeRoute.vo
+$(V)/TreeTerminal.vo: $(V)/TreeQuota.vo $(V)/TreeBoard.vo
+$(V)/TreeHandoff.vo: $(V)/TreeTerminal.vo $(V)/TreeBench.vo
+$(V)/TreeTurns.vo: $(V)/TreeBenchCalls.vo $(V)/TreeEchoPort.vo
