@@ -1,0 +1,36 @@
+(* SPDX-License-Identifier: Apache-2.0 *)
+(* Read-only elaborator for large primitive arrays. The resulting constant
+   contains only kernel integer literals and an ordinary array. No tactics,
+   external computation rules, axioms or proof terms are installed. *)
+DECLARE PLUGIN "sable_data.words"
+{
+open Stdarg
+
+let load_data name path =
+  let env = Global.env () in
+  let ty = match env.Environ.retroknowledge.Retroknowledge.retro_int63 with
+    | Some c -> Constr.UnsafeMonomorphic.mkConst c
+    | None -> CErrors.user_err (Pp.str "Import Uint63 before SableWords")
+  in
+  let read ic =
+    let size = in_channel_length ic in
+    if size mod 8 <> 0 then CErrors.user_err (Pp.str "truncated word array");
+    let buf = Bytes.create 8 in
+    Array.init (size / 8) (fun _ ->
+      really_input ic buf 0 8;
+      let n = Bytes.get_int64_le buf 0 in
+      if n < 0L then CErrors.user_err (Pp.str "word exceeds 63 bits");
+      Constr.mkInt (Uint63.of_int64 n))
+  in
+  let ic = open_in_bin path in
+  let entries = Fun.protect ~finally:(fun () -> close_in ic) (fun () -> read ic) in
+  let u = Univ.Instance.of_array [|Univ.Level.set|] in
+  let body = EConstr.of_constr
+    (Constr.mkArray (u, entries, Constr.mkInt (Uint63.of_int 0), ty)) in
+  let info = Declare.Info.make () in
+  let cinfo = Declare.CInfo.make ~name ~typ:None () in
+  ignore (Declare.declare_definition ~info ~cinfo ~opaque:false ~body (Evd.from_env env))
+}
+VERNAC COMMAND EXTEND Sable_words CLASSIFIED AS SIDEFF
+| [ "SableWords" ident(name) string(path) ] -> { load_data name path }
+END

@@ -1,0 +1,6 @@
+package "words" (
+version = "1"
+description = "Elaborate data as kernel array literals"
+requires = "coq-core.vernac"
+plugin(native) = "sable_data.cmxs"
+)

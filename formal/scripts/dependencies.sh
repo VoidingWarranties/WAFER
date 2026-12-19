@@ -28,3 +28,6 @@ checkout() {
 }
 checkout wasm WasmCert/WasmCert-Rocq v1.0 1fda06ea0d52caae1ece83af109b48a9838b3869
 checkout koika mit-plv/koika master 8921e30434d9e351c49df84c9aa14e72b0456ad0
+if [[ ${1:-} == gates ]]; then
+    checkout cadical arminbiere/cadical rel-2.1.3 f13d74439a5b5c963ac5b02d05ce93a8098018b8
+fi

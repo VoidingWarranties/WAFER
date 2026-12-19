@@ -277,3 +277,7 @@ rocq-guard:
 .PHONY: rocq-reference
 rocq-reference:
 	$(MAKE) -f formal/Makefile reference-audit
+
+.PHONY: rocq-macro
+rocq-macro:
+	$(MAKE) -f formal/Makefile macro-audit

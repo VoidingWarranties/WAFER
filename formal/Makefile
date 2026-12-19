@@ -202,3 +202,67 @@ reference-audit: $(V)/Reference.vo $(V)/ReferenceAudit.v
 	coqchk -bytecode-compiler yes -silent $(LOAD) Sable.Reference
 $(V)/Resolution.vo: $(V)/Aig.vo
 $(V)/Compare.vo: $(V)/Reference.vo $(V)/Resolution.vo
+
+PLUG := $(B)/plugins/sable_data
+$(PLUG)/sable_data.cmxs: formal/gates/sable_data.mlg formal/gates/META
+	mkdir -p $(PLUG)
+	cp $^ $(PLUG)/
+	cd $(PLUG) && coqpp sable_data.mlg && ocamlfind ocamlopt -thread -rectypes -package coq-core.vernac -shared -o sable_data.cmxs sable_data.ml
+
+$(V)/GateInstance.vo: $(V)/Compare.vo $(V)/GateData.vo
+$(V)/GateData.vo: $(PLUG)/sable_data.cmxs
+export OCAMLPATH := $(abspath $(B)/plugins):$(OCAMLPATH)
+$(V)/CellLogic.vo: $(V)/Cut.vo
+$(V)/Powered.vo: $(V)/CellLogic.vo
+$(V)/Format.vo: $(V)/Powered.vo $(V)/Resolution.vo
+SKY_TT := $(PDK_ROOT)/sky130A/libs.ref/sky130_fd_sc_hd/lib/sky130_fd_sc_hd__tt_025C_1v80.lib
+$(V)/SkyCells.v: formal/gates/catalog.py formal/gates/sky130.json formal/gates/netlist.py $(SKY_TT) | $(V)
+	python3 $< $(SKY_TT) >$@
+$(V)/SkyCells.vo: $(V)/Format.vo
+$(V)/PowerData.vo: $(PLUG)/sable_data.cmxs
+$(V)/PowerModel.vo: $(V)/PowerData.vo $(V)/SkyCells.vo
+$(V)/PowerInstance.vo: $(V)/PowerModel.vo $(V)/GateInstance.vo
+$(V)/Exact.vo: $(V)/Format.vo
+$(V)/ExactInstance.vo: $(V)/PowerModel.vo $(V)/Exact.vo
+$(V)/Structure.vo: $(V)/Exact.vo
+$(V)/StructureInstance.vo: $(V)/PowerModel.vo $(V)/Structure.vo
+$(V)/Boundary.vo: $(V)/Powered.vo
+$(V)/Sequential.vo: $(V)/Boundary.vo
+$(V)/Routed.vo: $(V)/PowerInstance.vo $(V)/StructureInstance.vo $(V)/ExactInstance.vo $(V)/Sequential.vo
+
+EQ := $(B)/equiv
+CADICAL ?= $(D)/cadical
+PNL ?= runs/wokwi/final/pnl/$(TOP).pnl.v
+.PHONY: macro-inventory cadical-source FORCE macro-audit
+cadical-source:
+	formal/scripts/dependencies.sh gates
+
+$(CADICAL)/build/libcadical.a:
+	$(MAKE) -f formal/Makefile cadical-source
+	cd $(CADICAL) && ./configure --quiet && $(MAKE) -j$(JOBS)
+
+$(B)/sweep: formal/gates/sweep.cpp $(CADICAL)/build/libcadical.a
+	test "$$(git -C $(CADICAL) rev-parse HEAD)" = f13d74439a5b5c963ac5b02d05ce93a8098018b8
+	$(CXX) -std=c++17 -O3 -Wall -Wextra -I$(CADICAL)/src $< $(CADICAL)/build/libcadical.a -o $@
+
+# Compare bytes even if a file at a different path has an older timestamp.
+$(EQ)/input.pnl.v: FORCE
+	mkdir -p $(EQ)
+	test -f "$(PNL)"
+	cmp -s "$(PNL)" $@ || cp "$(PNL)" $@
+
+$(V)/PowerData.v $(V)/GateData.v &: $(EQ)/input.pnl.v $(B)/sweep $(B)/source.aig $(wildcard formal/gates/*.py) formal/gates/sky130.json $(SKY_TT)
+	SWEEP="$(abspath $(B)/sweep)" python3 formal/gates/prepare.py $< $(SKY_TT) --out $(EQ)
+	cp $(EQ)/PowerData.v $(EQ)/GateData.v $(V)/
+
+macro-inventory: $(V)/PowerData.v $(V)/GateData.v
+	cmp "$(PNL)" $(EQ)/input.pnl.v
+	cat $(EQ)/inputs.json
+
+$(V)/Faults.vo: $(V)/Routed.vo
+.PHONY: macro-report
+macro-report: macro-inventory $(V)/Faults.vo $(V)/RoutedAudit.v
+	coqc $(FLAGS) $(LOAD) $(V)/RoutedAudit.v >$(B)/routed-assumptions.log
+	python3 formal/scripts/assumptions.py formal/gates/axioms.txt $(B)/routed-assumptions.log 8
+macro-audit: macro-report
+	coqchk -bytecode-compiler yes -silent $(LOAD) Sable.Faults
