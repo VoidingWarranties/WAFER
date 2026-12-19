@@ -7,7 +7,8 @@ import tempfile
 import unittest
 
 
-def simulate(code, *calls, seed=0, limit=100_000_000, rc=0, catalog=None, events=None, trace=False):
+def simulate(code, *calls, seed=0, limit=100_000_000, rc=0, catalog=None, events=None, trace=False,
+             executable="build/rocq/sable-run", timeout=60):
     with tempfile.TemporaryDirectory() as folder:
         src = Path(folder) / "program.wasm"
         if isinstance(code, str):
@@ -15,7 +16,7 @@ def simulate(code, *calls, seed=0, limit=100_000_000, rc=0, catalog=None, events
         else:
             src.write_bytes(code)
         cmd = ["prlimit", "--as=1073741824", "--stack=268435456", "--",
-               "build/rocq/sable-run", "--seed", str(seed), "--limit", str(limit)]
+               executable, "--seed", str(seed), "--limit", str(limit)]
         if trace:
             cmd.append("--trace")
         if catalog is not None:
@@ -29,7 +30,7 @@ def simulate(code, *calls, seed=0, limit=100_000_000, rc=0, catalog=None, events
                 cmd.extend(["--get-hex", vs[0].encode().hex()])
             else:
                 cmd.extend(["--hex-name", name.encode().hex(), *map(str, vs)])
-        p = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+        p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
         if p.returncode != rc:
             raise AssertionError((p.returncode, p.stdout, p.stderr))
         rows = [json.loads(line) for line in p.stdout.splitlines()]

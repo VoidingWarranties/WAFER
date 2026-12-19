@@ -57,6 +57,10 @@ The same statement includes digital equivalence for **any** input trace
 following reset, and [hierarchical LVS](../layout/README.md) with
 [device contracts](../devices/README.md) on the actual reused cell
 geometry. The Wasm execution clause concerns this single program.
+For a proof from arbitrary input bytes on these same artifacts, use
+`make rocq-tree` and see [the evaluator and its external service](../compiler/README.md).
+Its [top-level theorem](../theories/SableProof.v) includes a finite private
+bank, two host profiles and an external firewall.
 The correspondence between layout layers and devices, the digital
 switch and settling model, and the timing and electrical assumptions
 are explicit limits. There is no analog waveform or fabrication proof.

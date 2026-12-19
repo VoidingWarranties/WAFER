@@ -4,6 +4,37 @@ The [implementation plan](../docs/plan.md) defines the target and its
 acceptance criteria. Development outputs live under `build/rocq`. The
 hand-written reference files remain available alongside generated RTL.
 
+## Which theorem to replay
+
+* [`SableProof.sable`](theories/SableProof.v) joins the digital macro,
+  evaluator, indexed storage, external firewall and a typed host.
+  Use `make rocq-tree` after installing the toolchain below and the
+  [physical prerequisites](release/README.md). Read the
+  [boot compiler guide](compiler/README.md) for the exact program,
+  limits, clock counts and tests.
+  Its [general client clause](theories/TreeEnvironment.v) also permits
+  existing objects supplied by an embedding under explicit contracts.
+* [`TreeProfile.classify`](theories/TreeProfile.v) separates success of
+  the evaluator itself from the candidate verdict. An exhausted private
+  bank raises the service fault. [`TreeStage.decision`](theories/TreeStage.v)
+  distinguishes the guest, its rejection phase, a bad catalog and a full
+  destination. Start traps and subsequent calls appear in the guest trace.
+* [`TreeDock.grant`](theories/TreeDock.v) connects the indexed controller
+  used by `sable-tree` to the same guarded handoff. The [C boot path](../boot)
+  has [per-run checks](corpus/README.md) and a [separate extracted service](station/README.md).
+  The two paths use distinct fixed images and [firewalls](guard/README.md).
+* `make rocq-release` checks a short example against the same
+  [routed artifacts](release/README.md). The [pin-level equivalence](gates/README.md)
+  applies to arbitrary post-reset traces. The [physical proof](layout/README.md)
+  and [device contracts](devices/README.md) use a digital abstraction of
+  SKY130 and assume electrical and timing conditions.
+
+The switch export and proof audit cover several distinct theorem families.
+Use the matching assumptions file for each. See the
+[corpus list](corpus/assumptions.txt) for the integrated results. Kernel
+checking does not verify OCaml extraction, a simulator, physical RAM or an
+arbitrary board controller.
+
 ## Replaying the pilot
 
 Use opam 2.4.1, GNU Make 4.3 or later, Git, a C toolchain with Clang, GMP,
@@ -143,7 +174,7 @@ the stack limits and 19,270 WG commands over 741,217,063 clocks. The
 73-file WG report matched the reference byte for byte and included all
 172 opcodes. These tests use the original loader and store.
 
-## Frozen boot image
+## Frozen C boot image
 
 The [boot guide](../boot/README.md) gives the ABI and regression commands.
 `make rocq-boot` builds the literal byte and descriptor inputs, checks
@@ -366,6 +397,7 @@ are listed in the corresponding `*Audit.v` file.
 | `rocq-calls` | Cold entry, direct and indirect calls, native invocation, local clearing, frame restoration and final result delivery |
 | `rocq-host-service` | Lifting closed transactions to an extended port, call and reply packets, reloading page limits, host success and refusal |
 | `rocq-host-sessions` | Typed stateful callbacks and guarded multi-call sessions. `rocq-host` runs both host audits. |
+| `rocq-tree` | Exact evaluator and ROM, universal boot, finite indexed storage, external firewall, host contracts and pinned digital macro. Includes the [concrete examples](theories/TreeExamples.v). |
 
 [FloatWord.v](theories/FloatWord.v) proves the raw encoding directly
 from Flocq. In a finite nonzero number with mantissa *m* and exponent

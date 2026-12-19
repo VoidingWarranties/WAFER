@@ -4,10 +4,11 @@ Sable fetches and executes all 172 WebAssembly 1.0 opcodes. It supports
 i32, i64, f32 and f64 values, structured control, calls, linear memory and
 traps. It has no post-1.0 instructions.
 
-The host validates the module and supplies code, stacks, metadata, up to
-4 GiB of memory and any imported functions. The chip decodes the original
-bytes and computes the results. Multiply, divide and floating-point
-arithmetic take multiple cycles.
+The host supplies code, stacks, metadata, up to 4 GiB of memory and any
+imported functions. It can supply a validated image or run a fixed Wasm
+loader on the chip before starting the guest. The chip decodes the
+original bytes and computes the results. Multiply, divide and
+floating-point arithmetic take multiple cycles.
 
 The clock is synchronous. Reset is active low. During a transaction, uio[2]
 is valid, uio[3] identifies the header, uio[4] requests a read byte and

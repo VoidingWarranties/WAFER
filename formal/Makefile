@@ -1079,13 +1079,14 @@ $(B)/runtime.ml: formal/station/ExportStation.v $(V)/Runner.vo
 	cd $(B) && coqc $(FLAGS) -R deps/koika/coq Koika -R deps/wasm/theories Wasm -Q Sable Sable ExportStation.v
 
 $(B)/runtime.cmx: $(B)/runtime.ml
+	! grep -n 'AXIOM TO BE REALIZED' $< $(B)/runtime.mli
 	ulimit -s 262144 && cd $(B) && ocamlfind ocamlopt -rectypes -package zarith -w -3 -c runtime.mli runtime.ml
 
-$(B)/sable-run: $(B)/runtime.cmx formal/station/bridge.c formal/station/sable_run.ml build/guard/guard.so
-	cp formal/station/{bridge.c,sable_run.ml} $(B)/
+$(B)/sable-run: $(B)/runtime.cmx formal/station/bridge.c formal/station/sable_run.ml formal/station/driver.ml build/guard/guard.so
+	cp formal/station/{bridge.c,driver.ml,sable_run.ml} $(B)/
 	cd $(B) && ocamlopt -ccopt -Wall -ccopt -Wextra -c bridge.c
 	cd $(B) && ocamlfind ocamlopt -rectypes -package zarith -linkpkg -o sable-run \
-	  runtime.cmx sable_run.ml bridge.o ../guard/guard.o ../guard/Vguard_top__ALL.a \
+	  runtime.cmx driver.ml sable_run.ml bridge.o ../guard/guard.o ../guard/Vguard_top__ALL.a \
 	  ../guard/verilated.o ../guard/verilated_threads.o -cclib -lstdc++ -cclib -latomic -cclib -lpthread
 
 .PHONY: station
@@ -1391,3 +1392,46 @@ $(V)/TreeCache.vo: $(V)/TreeHeap.vo $(V)/IndexRam.vo
 $(V)/TreeFast.vo: $(V)/TreeCache.vo $(V)/TreeBudget.vo
 $(V)/TreeFinish.vo: $(V)/TreeFast.vo $(V)/TreeBoard.vo
 $(V)/TreeCompute.vo: $(V)/TreeFinish.vo $(V)/TreeQuota.vo
+$(V)/TreeDock.vo: $(V)/TreeCompute.vo $(V)/TreeHandoff.vo $(V)/TreeEchoPort.vo
+$(V)/TreeRunner.vo: $(V)/TreeDock.vo $(V)/Runner.vo
+
+TR := $(TG)/runner
+$(TR)/runtime.ml: formal/compiler/ExportRunner.v $(V)/TreeRunner.vo
+	mkdir -p $(TR)
+	cp $< $(TR)/
+	ulimit -s 262144 && cd $(TR) && coqc $(FLAGS) -R ../../deps/koika/coq Koika \
+	  -R ../../deps/wasm/theories Wasm -Q ../../Sable Sable ExportRunner.v
+$(TR)/frozen.ml: formal/compiler/freeze.py boot/prepare.rom
+	mkdir -p $(TR)
+	python3 $^ >$@
+$(TR)/runtime.cmx: $(TR)/runtime.ml $(TR)/frozen.ml
+	! grep -n 'AXIOM TO BE REALIZED' $< $(TR)/runtime.mli
+	ulimit -s 262144 && cd $(TR) && $(GEOOPT) -c frozen.ml runtime.mli runtime.ml
+$(B)/sable-tree: $(TR)/runtime.cmx formal/station/bridge.c formal/station/sable_run.ml formal/compiler/driver.ml build/tree-guard/guard.so
+	cp formal/station/{bridge.c,sable_run.ml} formal/compiler/driver.ml $(TR)/
+	cd $(TR) && ocamlopt -ccopt -Wall -ccopt -Wextra -c bridge.c
+	cd $(TR) && $(GEOOPT) -linkpkg -o ../../sable-tree frozen.cmx runtime.cmx driver.ml sable_run.ml bridge.o \
+	  ../../../tree-guard/guard.o ../../../tree-guard/Vguard_top__ALL.a ../../../tree-guard/verilated.o \
+	  ../../../tree-guard/verilated_threads.o -cclib -lstdc++ -cclib -latomic -cclib -lpthread
+.PHONY: tree-station
+tree-station: $(B)/sable-tree
+$(V)/TreeMeter.vo: $(V)/TreeControl.vo
+$(V)/TreeDuration.vo: $(V)/TreeMeter.vo $(V)/TreeProfile.vo $(V)/TreeReserve.vo
+$(V)/TreeReserve.vo: $(V)/TreeBudget.vo
+$(V)/TreePilot.vo: $(V)/TreeDuration.vo
+$(V)/TreeExamples.vo: $(V)/TreePilot.vo $(V)/TagCases.vo $(V)/SampleImage.vo
+$(V)/TreeResult.vo: $(V)/TreeRunner.vo $(V)/EndToEnd.vo
+$(V)/TreeClient.vo: $(V)/TreeResult.vo
+$(V)/TreeClientCalls.vo: $(V)/TreeBenchCalls.vo
+$(V)/TreeEnvironment.vo: $(V)/TreeClient.vo $(V)/TreeClientCalls.vo
+$(V)/SableProof.vo: $(V)/TreeEnvironment.vo
+.PHONY: tree-runner-report tree-release-audit tree-release-replay
+tree-runner-report: $(V)/SableProof.vo $(V)/TreeExamples.vo $(V)/TreeRunnerAudit.v
+	coqc $(FLAGS) $(LOAD) $(V)/TreeRunnerAudit.v >$(B)/tree-runner-assumptions.log
+	python3 formal/scripts/assumptions.py formal/corpus/assumptions.txt $(B)/tree-runner-assumptions.log 65
+tree-release-replay: $(V)/SableProof.vo $(V)/TreeExamples.vo
+	ulimit -s 262144 && coqchk -bytecode-compiler yes $(LOAD) Sable.SableProof Sable.TreeExamples >$(B)/tree-release-replay.log 2>&1 || { tail -20 $(B)/tree-release-replay.log; exit 1; }
+	for t in SableProof.sable TreeEnvironment.correct TreeExamples.addition TreeExamples.callbacks TreeRunner.sealed Routed.powered_macro; do \
+	  grep -Fx "  checking cst:Sable.$${t%.*}.$$t" $(B)/tree-release-replay.log || exit 1; done
+	tail -1 $(B)/tree-release-replay.log
+tree-release-audit: tree-report tree-system-report tree-runner-report tree-release-replay

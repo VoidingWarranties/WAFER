@@ -20,11 +20,20 @@ from boot import confirm
 from treeboot import BUDGET, EVALUATOR, PROGRAM, profile, proposal
 
 
-def certificate(row):
+def certificate(row, indexed=False):
     code = bytes.fromhex(row["module"])
     catalog = bytes.fromhex(row["catalog"])
     count = row["count"]
     output, stats = profile(code, count, catalog)
+    if indexed:
+        # A separate executable starts at the frozen bytes, using the
+        # extracted data structures and its own collector. Give it the
+        # exact budget. A single extra operation must fail.
+        from tree_station import measure
+        actual = measure(code, (count, catalog), fuel=stats.moves, timeout=None)
+        if actual != dict(event="measure", moves=stats.moves, words=output,
+                          active=704 * stats.moves + 242):
+            raise ValueError("indexed service disagreed on operation count or words")
     proposed = proposal(code, output)
     checked = confirm(code, count, catalog, *proposed)
     if checked != row["code"] or checked != 1 + output[0]:
@@ -37,7 +46,9 @@ def certificate(row):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("core", type=Path)
-    parser.add_argument("--record", action="store_true", help="refresh reviewed storage measurements")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--record", action="store_true", help="refresh reviewed storage measurements")
+    mode.add_argument("--indexed", action="store_true", help="compare with the extracted controller too")
     args = parser.parse_args()
     if not __debug__:
         parser.error("enable Python assertions")
@@ -50,7 +61,7 @@ def main():
     stats, results, largest = Counter(), Counter(), {}
     digest = hashlib.sha256()
     per_file = {}
-    samples = suite.BUILD / "tree.jsonl"
+    samples = suite.BUILD / ("indexed.jsonl" if args.indexed else "tree.jsonl")
     samples.parent.mkdir(parents=True, exist_ok=True)
     with samples.open("wb") as stream:
         for key, info in manifest["files"].items():
@@ -61,7 +72,7 @@ def main():
             moves = 0
             for name, row in rows.items():
                 try:
-                    values = certificate(row)
+                    values = certificate(row, indexed=args.indexed)
                 except Exception as exc:
                     raise RuntimeError(f"{key}:{row['line']} ({name})") from exc
                 encoded = suite.encode([name, values])

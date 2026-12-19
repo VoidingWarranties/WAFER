@@ -1,4 +1,9 @@
-# Sable boot ROM
+# Sable C boot ROM
+
+For the loader whose compilation and execution are proved for arbitrary
+candidate bytes, see the [verified evaluator](../formal/compiler/README.md).
+It uses `eval.wasm`, `prepare.rom` and a private pair store. This page
+describes the faster C path and its independent checks.
 
 The same processor first runs [prepare.wasm](prepare.wasm) and then fetches
 instructions from the original guest bytes. The boot module has no imports,

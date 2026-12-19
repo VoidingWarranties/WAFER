@@ -2,14 +2,16 @@
 
 Sable is a synthesizable Verilog execution core targeting **SkyWater 130 nm,
 3×4 Tiny Tapeout tiles, 10 MHz**. It fetches unmodified Wasm instruction
-bytes and implements all 172 WebAssembly 1.0 opcodes. There is no embedded
-software interpreter or host arithmetic fallback.
+bytes and implements all 172 WebAssembly 1.0 opcodes. Integer and
+floating-point arithmetic run in hardware.
 
 The design trades speed for silicon area. The chip holds its control and
 arithmetic registers. A synchronous external store supplies code, stack
 slots, globals, a function table and linear memory over the standard Tiny
-Tapeout pins. A loader validates and instantiates the binary, locates block
-boundaries and binds imports. Only use trusted, validated store images.
+Tapeout pins. The processor can run a fixed Wasm program first to validate
+a guest module, locate block boundaries and bind imports. The external
+controller builds and protects the instance and publishes it after start
+succeeds. Direct entry into a guest requires a trusted, validated image.
 **The chip needs this external hardware to run.**
 
 [Datasheet](docs/info.md) · [Architecture](docs/architecture.md) ·
@@ -19,13 +21,43 @@ boundaries and binds imports. Only use trusted, validated store images.
 [Physical results and electrical limits](docs/implementation.md)
 
 The [Kôika processor](formal/rtl/Processor.v) generates
-[the synthesizable Verilog](src/sable.v). The [proof build](formal/README.md)
-tracks the [implementation and verification plan](docs/plan.md) ([PDF](docs/plan.pdf)).
-The [routed Kôika build](formal/release/README.md) includes the exact
-[layout and gate files](formal/release/route.zip). Run `make rocq-release`
-to replay the physical proofs and the end-to-end addition example.
-The compiled circuit and netlist agree for all post-reset pin traces.
-The general Wasm refinement and validator correctness proofs remain open.
+[the synthesizable Verilog](src/sable.v). The [routed build](formal/release/README.md)
+includes the exact [layout and gate files](formal/release/route.zip).
+Its compiled circuit and powered gate netlist agree for every post-reset
+pin trace. The [proof build](formal/README.md) follows the
+[implementation and verification plan](docs/plan.md) ([original PDF](docs/plan.pdf)).
+
+## Verification and boot
+
+[`SableProof.sable`](formal/theories/SableProof.v) covers the source bytes,
+finite loader storage, guarded handoff, optional start, and completed
+and in-progress guest calls on the digital macro. It uses the
+[reviewed WasmCert v1.0 model](formal/model/README.md), which contains
+semantic corrections to the upstream release. One profile implements a
+typed host service. A [second profile](formal/theories/TreeEnvironment.v)
+accepts existing objects under a catalog agreement and an external
+service contract. Both assume conforming storage and electrical
+conditions. The [hierarchical layout checks](formal/layout/README.md)
+and [transistor contracts](formal/devices/README.md) cover the pinned
+SKY130 geometry and a digital switch model. Fabrication, analog behavior,
+the surrounding shuttle and board hardware require separate evidence.
+
+| Goal | Command after [toolchain setup](formal/README.md) |
+|---|---|
+| Replay the pilot and its mutation check | `make rocq-pilot rocq-audit` |
+| Replay the pinned physical proof and addition guest | `make rocq-release` |
+| Regenerate the verified boot program and replay the integrated proof | `make rocq-tree` |
+| Exercise the extracted services with the simulated processor and firewall | `make station-test tree-station-test` |
+| Check one candidate on the faster boot path | [Certificate instructions](formal/corpus/README.md) |
+
+The [verified evaluator](formal/compiler/README.md) has a proof for
+arbitrary inputs within its transport bounds, including rejection and
+capacity outcomes. It costs about 143 seconds of active clocks at 10 MHz
+to prepare the 39-byte addition module. Running the guest takes 286
+clocks. The [C loader](boot/README.md) takes 470,822 active clocks to
+prepare that module. It uses a separate checked receipt mechanism and
+concrete run certificates. Both loaders execute Wasm 1.0 on the same
+processor.
 
 ## Kôika build
 
@@ -51,11 +83,12 @@ cell placement, wiring layers and reference package. To highlight individual
 parts of the processor, download the [placement explorer](docs/sable-explorer.svg)
 and open it in a browser.
 
-The [boot ROM](boot/README.md) now runs on the processor. Enable it with
+For a quick C-loader simulation use
 `python3 tools/run.py --boot module.wasm export` after `make sim`.
-`make rocq-boot` checks the exact loader image, WasmCert typing,
-instantiation and entry point. This is separate from proving every
-possible guest validation decision.
+Use `--checked-boot` after `make sim boot-checker` to check each receipt.
+For the evaluator use `--tree-boot` after `make sim tree-store`.
+These simulations use Python backing stores. The [standalone services](formal/station/README.md)
+use controllers extracted from Rocq and the external Verilog firewall.
 
 ## Reference results
 
@@ -169,7 +202,8 @@ in `board/`.
 
 | Implemented on the chip | Supplied by the environment |
 |---|---|
-| Opcode decode, signed and unsigned LEB, little-endian float immediates | Binary section decoding, validation, import resolution and instantiation |
+| Opcode decode, signed and unsigned LEB, little-endian float immediates | Immutable module source, boot image and import catalog |
+| Validation, linking and preparation when running a Wasm loader | Private workspace, record staging, instance storage and handoff |
 | Operand and control stack management, branches, calls and return | Storage for records, raw code and block boundary map |
 | i32, i64, f32, f64, comparisons and conversions | Initial globals, function descriptors, structural signature IDs and table data |
 | Memory bounds, access width, sign extension, size and grow decisions | Zero-filled storage and host functions |
@@ -181,11 +215,13 @@ multi-value, reference-types instructions, tail calls, saturating truncation,
 sign-extension opcodes or other proposal instructions. WASI is not part of
 the core. The implementation has these finite resource limits.
 
-- A module binary up to 4,294,967,295 bytes. PC zero is reserved for imports.
+- The execution ABI can address a module up to 4,294,967,295 bytes. PC
+  zero is reserved for imports. Both fixed boot profiles limit candidate
+  and catalog inputs to 1 MiB each and apply additional workspace bounds.
 - 65,535 live 64-bit value slots, shared by locals, parameters and operands.
 - 32,767 live control slots shared by calls and labels. A descriptor holds
-  up to 65,535 parameters and 32,767 additional locals. Execution traps
-  on stack exhaustion. The loader rejects oversize descriptors.
+  up to 65,535 parameters and 32,767 additional locals. Stack exhaustion
+  reports resource status 9. The loader rejects oversize descriptors.
 - One linear memory of up to 65,536 pages (4 GiB) and one function table.
   Practical capacity depends on the backing store. One active invocation
   per core. No interrupts or operating system.
@@ -196,7 +232,9 @@ the core. The implementation has these finite resource limits.
 |---|---|
 | [formal/rtl](formal/rtl) | Kôika processor, schedule, compiler proof and Verilog generator |
 | [src/sable.v](src/sable.v) | Generated Tiny Tapeout synthesis input |
-| [formal/theories](formal/theories) | WasmCert, Kôika and SMTCoq pilot |
+| [formal/theories](formal/theories) | Rocq proofs from binary decoding through execution and physical implementation |
+| [formal/compiler](formal/compiler) | Verified evaluator, image generation and indexed storage |
+| [formal/corpus](formal/corpus) | Reproducible inputs and concrete execution certificates |
 | [src/project.v](src/project.v), [numeric.v](src/numeric.v), [integer.v](src/integer.v), [float.v](src/float.v) | Hand-written reference RTL for equivalence and SAT harnesses |
 | [tools/sable.py](tools/sable.py) | Module loader, linker and reference backing store |
 | [fpga/sable_store.v](fpga/sable_store.v) | Optional external hardware backing store |

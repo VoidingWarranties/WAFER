@@ -585,7 +585,17 @@ tree-sweep: tree-lint tree-store boot-checker
 	test -d "$(CORE)"
 	PYTHONPATH=tools:test python3 formal/corpus/tree_profile.py "$(CORE)"
 
-.PHONY: rocq-tree
+.PHONY: tree-station tree-station-test tree-station-long tree-station-sweep rocq-tree
+tree-station: tree-guard
+	python3 formal/release/bundle.py --pdk
+	$(MAKE) -f formal/Makefile PNL="$(PINNED).v" GDS="$(PINNED).gds" tree-station
+tree-station-test: tree-station tree-store tree-lint
+	PYTHONPATH=tools:board python3 test/tree_station.py Measure Pins -v
+tree-station-long: tree-station tree-lint
+	PYTHONPATH=tools:board python3 test/tree_station.py Session -v
+tree-station-sweep: tree-station tree-store boot-checker tree-lint
+	test -d "$(CORE)"
+	PYTHONPATH=tools:test:board python3 formal/corpus/tree_profile.py "$(CORE)" --indexed
 rocq-tree:
 	python3 formal/release/bundle.py --pdk
-	$(MAKE) -f formal/Makefile PNL="$(PINNED).v" GDS="$(PINNED).gds" tree-system-audit
+	$(MAKE) -f formal/Makefile PNL="$(PINNED).v" GDS="$(PINNED).gds" tree-release-audit
