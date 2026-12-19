@@ -1029,3 +1029,21 @@ producer-report: $(V)/BootAddition.vo $(V)/BootMalformed.vo $(V)/BootValidation.
 producer-audit: producer-report
 	coqchk -bytecode-compiler yes $(LOAD) Sable.BootAddition Sable.BootMalformed Sable.BootValidation Sable.BootLinkage Sable.BootSegments Sable.BootEncoding Sable.BootStart Sable.BootTrap Sable.PayloadCheck Sable.PayloadMemory >$(B)/producer-replay.log 2>&1 || { tail -20 $(B)/producer-replay.log; exit 1; }
 	tail -1 $(B)/producer-replay.log
+$(V)/Bench.vo: $(V)/GuardSession.vo $(V)/BootReplay.vo
+$(V)/BenchBoot.vo: $(V)/Bench.vo
+$(V)/BenchCalls.vo: $(V)/BenchBoot.vo
+$(V)/BenchDemo.vo: $(V)/BenchCalls.vo
+$(V)/BootPaths.vo: $(V)/BenchDemo.vo $(V)/BootAddition.vo $(V)/BootMalformed.vo $(V)/BootValidation.vo $(V)/BootLinkage.vo $(V)/BootSegments.vo $(V)/BootEncoding.vo $(V)/BootStart.vo $(V)/BootTrap.vo $(V)/PayloadCheck.vo $(V)/PayloadMemory.vo
+$(V)/BootCounter.vo: $(V)/BootReplay.vo
+$(V)/BenchMeaning.vo: $(V)/BenchDemo.vo
+$(V)/BenchAdd.vo: $(V)/BenchMeaning.vo $(V)/BootPaths.vo
+$(V)/BenchCounter.vo: $(V)/BenchMeaning.vo $(V)/BootCounter.vo
+.PHONY: continuous-report continuous-audit
+continuous-report: $(V)/BenchAdd.vo $(V)/BenchCounter.vo $(V)/ContinuousAudit.v
+	cmp "$(PNL)" $(EQ)/input.pnl.v
+	cmp "$(GDS)" $(GEO)/chip.gds
+	coqc $(FLAGS) $(LOAD) $(V)/ContinuousAudit.v >$(B)/continuous-assumptions.log
+	python3 formal/scripts/assumptions.py formal/release/assumptions.txt $(B)/continuous-assumptions.log 28
+continuous-audit: continuous-report
+	coqchk -bytecode-compiler yes $(LOAD) Sable.BenchAdd Sable.BenchCounter >$(B)/continuous-replay.log 2>&1 || { tail -20 $(B)/continuous-replay.log; exit 1; }
+	tail -1 $(B)/continuous-replay.log

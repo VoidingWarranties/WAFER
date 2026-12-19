@@ -497,3 +497,8 @@ rocq-fpga:
 .PHONY: rocq-producer
 rocq-producer:
 	$(MAKE) -f formal/Makefile producer-audit
+
+.PHONY: rocq-continuous
+rocq-continuous:
+	python3 formal/release/bundle.py --pdk
+	$(MAKE) -f formal/Makefile PNL="$(PINNED).v" GDS="$(PINNED).gds" continuous-audit

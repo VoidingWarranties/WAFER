@@ -1,0 +1,30 @@
+(* SPDX-License-Identifier: Apache-2.0 *)
+From Sable Require Import BenchAdd BenchCounter.
+Print Assumptions Bench.linked.
+Print Assumptions Bench.boot.
+Print Assumptions Bench.available.
+Print Assumptions Bench.run.
+Print Assumptions Bench.loader.
+Print Assumptions Bench.denial.
+Print Assumptions Bench.semantics.
+Print Assumptions BenchBoot.grant.
+Print Assumptions BenchBoot.reject.
+Print Assumptions BenchCalls.physical.
+Print Assumptions BenchCalls.continue.
+Print Assumptions BenchDemo.end_to_end.
+Print Assumptions BootPaths.addition.
+Print Assumptions BootPaths.after_start.
+Print Assumptions BootPaths.no_exports.
+Print Assumptions BootPaths.denied.
+Print Assumptions BootPaths.nonminimal.
+Print Assumptions BootPaths.resolved.
+Print Assumptions BootPaths.data.
+Print Assumptions BenchMeaning.invert.
+Print Assumptions BenchMeaning.observed.
+Print Assumptions BenchMeaning.reductions.
+Print Assumptions BenchAdd.full.
+Print Assumptions BenchAdd.started.
+Print Assumptions BenchAdd.aborted.
+Print Assumptions BootCounter.prepared.
+Print Assumptions BenchCounter.complete.
+Print Assumptions BenchCounter.values.
