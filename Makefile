@@ -396,3 +396,7 @@ rocq-trunc:
 .PHONY: rocq-round
 rocq-round:
 	$(MAKE) -f formal/Makefile round-audit
+
+.PHONY: rocq-float-convert
+rocq-float-convert:
+	$(MAKE) -f formal/Makefile float-convert-audit

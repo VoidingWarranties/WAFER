@@ -671,3 +671,12 @@ round-audit: round-report
 	coqchk -bytecode-compiler yes $(LOAD) Sable.Normalize >$(B)/round-replay.log 2>&1 || { tail -20 $(B)/round-replay.log; exit 1; }
 	tail -1 $(B)/round-replay.log
 $(V)/FloatReal.vo: $(V)/Normalize.vo
+$(V)/FromInteger.vo: $(V)/DivSpec.vo $(V)/FloatReal.vo $(V)/IntRange.vo
+$(V)/Resize.vo: $(V)/FloatReal.vo
+.PHONY: float-convert-report float-convert-audit
+float-convert-report: $(V)/FromInteger.vo $(V)/Resize.vo $(V)/FloatConvertAudit.v
+	coqc $(FLAGS) $(LOAD) $(V)/FloatConvertAudit.v >$(B)/float-convert-assumptions.log
+	python3 formal/scripts/assumptions.py formal/boot-assumptions.txt $(B)/float-convert-assumptions.log 12
+float-convert-audit: float-convert-report
+	coqchk -bytecode-compiler yes $(LOAD) Sable.FromInteger Sable.Resize >$(B)/float-convert-replay.log 2>&1 || { tail -20 $(B)/float-convert-replay.log; exit 1; }
+	tail -1 $(B)/float-convert-replay.log
