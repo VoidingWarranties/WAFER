@@ -16,6 +16,7 @@ extern int drive(service_fn, uint64_t *, uint64_t, uint32_t);
 // callback updates these values. Exceptions cross C++ only after return.
 static value *service_root;
 static value *exception_root;
+static const uint64_t *counters;
 
 static int transfer(int bank, int header, uint32_t address, uint64_t *data) {
     CAMLparam0();
@@ -23,6 +24,10 @@ static int transfer(int bank, int header, uint32_t address, uint64_t *data) {
     CAMLlocalN(args, 4);
     int64_t bits = 0;
     if (data) memcpy(&bits, data, sizeof bits);
+    // The supervisor events have no record payload. Attach the cumulative
+    // number of active clocks at this boundary for optional proof hints.
+    else if (bank == 3 || bank == 4)
+        bits = (int64_t)(counters[1] + counters[2] + counters[3] - counters[4]);
     args[0] = Val_int(bank);
     args[1] = Val_int(header);
     args[2] = Val_long(address);
@@ -45,9 +50,11 @@ CAMLprim value sable_drive(value fn, value limit, value seed) {
     exn = Val_unit;
     service_root = &fn;
     exception_root = &exn;
+    counters = clocks;
     int code = drive(transfer, clocks, (uint64_t) Long_val(limit),
                      (uint32_t) Long_val(seed));
     service_root = exception_root = NULL;
+    counters = NULL;
     if (exn != Val_unit) caml_raise(exn);
     counts = caml_alloc_tuple(6);
     for (int j = 0; j < 6; ++j) Store_field(counts, j, Val_long(clocks[j]));

@@ -7,7 +7,7 @@ import tempfile
 import unittest
 
 
-def simulate(code, *calls, seed=0, limit=100_000_000, rc=0, catalog=None, events=None):
+def simulate(code, *calls, seed=0, limit=100_000_000, rc=0, catalog=None, events=None, trace=False):
     with tempfile.TemporaryDirectory() as folder:
         src = Path(folder) / "program.wasm"
         if isinstance(code, str):
@@ -16,6 +16,8 @@ def simulate(code, *calls, seed=0, limit=100_000_000, rc=0, catalog=None, events
             src.write_bytes(code)
         cmd = ["prlimit", "--as=1073741824", "--stack=268435456", "--",
                "build/rocq/sable-run", "--seed", str(seed), "--limit", str(limit)]
+        if trace:
+            cmd.append("--trace")
         if catalog is not None:
             count, blob = catalog
             path = src.with_suffix(".catalog")
@@ -33,6 +35,7 @@ def simulate(code, *calls, seed=0, limit=100_000_000, rc=0, catalog=None, events
         rows = [json.loads(line) for line in p.stdout.splitlines()]
         if events is not None:
             events.extend(rows)
+        rows = [row for row in rows if row["event"] != "phase"]
     if rc == 2:
         return p.stderr
     results = [(e.get("status"), None if e["bits"] is None else int(e["bits"], 16))

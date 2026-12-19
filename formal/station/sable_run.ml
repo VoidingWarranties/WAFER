@@ -28,6 +28,7 @@ let source label path =
 type operation = Get of Z.t list | Call of Z.t list * Z.t list
 
 let parse () =
+  let trace = ref false in
   let rec invocations acc = function
     | [] -> List.rev acc
     | ("--get" | "--get-hex" as flag)::name::tail ->
@@ -45,6 +46,7 @@ let parse () =
     | _ -> failwith "expected --call, --hex-name, --get or --get-hex"
   in
   let rec options seed limit catalog = function
+    | "--trace"::tail -> trace := true; options seed limit catalog tail
     | "--seed"::n::tail -> options (int_of_string n) limit catalog tail
     | "--limit"::n::tail -> options seed (int_of_string n) catalog tail
     | "--catalog"::n::file::tail ->
@@ -55,8 +57,8 @@ let parse () =
     | "--catalog"::_ -> failwith "expected --catalog COUNT FILE"
     | path::rest ->
       if seed<0 || seed>0xffffffff || limit<0 then failwith "bad seed or limit";
-      (seed, limit, catalog, source "candidate" path, invocations [] rest)
-    | [] -> failwith "usage: sable-run [--seed N] [--limit N] [--catalog COUNT FILE] FILE [--get NAME | --call NAME [BITS ...]] ..."
+      (!trace, seed, limit, catalog, source "candidate" path, invocations [] rest)
+    | [] -> failwith "usage: sable-run [--trace] [--seed N] [--limit N] [--catalog COUNT FILE] FILE [--get NAME | --call NAME [BITS ...]] ..."
   in options 0 100_000_000 None (List.tl (Array.to_list Sys.argv))
 
 let require why = function Some x -> x | None -> failwith why
@@ -74,8 +76,17 @@ let callback args =
     (String.concat "," (List.map scalar args))
 
 let main () =
-  let seed,limit,catalog,code,requests = parse () in
+  let trace,seed,limit,catalog,code,requests = parse () in
   let state = ref (S.initial code catalog) in
+  let previous = ref 0 in
+  let phase kind tick =
+    if trace then begin
+      let n = Int64.to_int tick in
+      Printf.printf "{\"event\":\"phase\",\"phase\":\"%s\",\"active\":%d,\"callbacks\":%d}\n%!"
+        kind (n - !previous) (List.length (S.history !state));
+      previous := n
+    end
+  in
   let pending = ref requests in
   let rec issue () =
     match !pending with
@@ -100,15 +111,18 @@ let main () =
       state := updated;
       (Bool.to_int fault, Z.to_int64_unsigned bits)
     | 3 ->
+      phase "boot" data;
       let next,answer = require "replayed handoff" (S.prepare !state) in
       state := next;
       (Z.to_int answer, 0L)
     | 4 ->
       (if event=0 then begin
          if address<>0 then failwith "fault at publication";
+         if S.current !state=S.Start then phase "start" data;
          state := require "premature publication" (S.publish !state);
          print_endline "{\"event\":\"publish\"}"
        end else begin
+         phase "call" data;
          let next,answer = require "spurious completion" (S.returned !state (z address)) in
          state := next;
          let bits = match answer with

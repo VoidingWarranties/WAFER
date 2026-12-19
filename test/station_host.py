@@ -55,7 +55,7 @@ class Hosted(unittest.TestCase):
         clocks = []
         for seed in (0, 0xabcde):
             events = []
-            results, counts = simulate(src, *calls, seed=seed, catalog=hosted(), events=events)
+            results, counts = simulate(src, *calls, seed=seed, catalog=hosted(), events=events, trace=True)
             self.assertEqual(results, [(None, MASK - 1), (0, 90), (0, None), (0, sig_nan),
                                        (0, 1 << 63), (6, None), (6, None), (1, None),
                                        (0, 33), (0, sig_nan)])
@@ -65,7 +65,13 @@ class Hosted(unittest.TestCase):
                 [], [("i32", 33), ("f64", sig_nan), ("i64", 2**64-1), ("f32", 1 << 31)]])
             if not seed:
                 self.assertEqual(counts["start"], 117)
+            phases = [e for e in events if e["event"] == "phase"]
+            self.assertEqual([p["phase"] for p in phases], ["boot", "start"] + ["call"] * 9)
+            self.assertEqual([p["active"] for p in phases],
+                             [2912033, 117, 280, 117, 130, 722, 551, 537, 411, 280, 722])
+            self.assertEqual([p["callbacks"] for p in phases], [0, 1, 1, 2, 3, 4, 4, 4, 5, 5, 6])
             clocks.append(counts["start"] + counts["guest"] + counts["boot"] - counts["stalls"])
+            self.assertEqual(sum(p["active"] for p in phases), clocks[-1])
         self.assertEqual(*clocks)
 
     def test_scalar_and_empty(self):

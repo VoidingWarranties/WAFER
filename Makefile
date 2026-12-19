@@ -538,10 +538,13 @@ rocq-host:
 	python3 formal/release/bundle.py --pdk
 	$(MAKE) -f formal/Makefile PNL="$(PINNED).v" GDS="$(PINNED).gds" echo-audit
 
-.PHONY: rocq-attest
+.PHONY: rocq-attest rocq-host-attest
 rocq-attest: sim boot-checker
 	python3 formal/release/bundle.py --pdk
 	$(MAKE) -f formal/Makefile PNL="$(PINNED).v" GDS="$(PINNED).gds" attest
+
+rocq-host-attest: station
+	$(MAKE) -f formal/Makefile PNL="$(PINNED).v" GDS="$(PINNED).gds" host-attest
 
 .PHONY: rocq-corpus corpus-capture
 rocq-corpus:

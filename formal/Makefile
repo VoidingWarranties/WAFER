@@ -1129,12 +1129,14 @@ rapid-audit: rapid-report
 	tail -1 $(B)/rapid-replay.log
 $(V)/RapidEdges.vo: $(V)/RapidCalls.vo
 
-.PHONY: attest
-export CERT_INPUT CERT_CALLS
-attest: $(V)/RapidCalls.vo $(V)/RapidReject.vo $(PLUG)/sable_data.cmxs
+.PHONY: attest host-attest
+export CERT_INPUT CERT_CALLS CERT_COUNT CERT_CATALOG
+host-attest: $(V)/TagCases.vo $(B)/sable-run
+attest: $(V)/RapidCalls.vo
+attest host-attest: $(V)/RapidReject.vo $(PLUG)/sable_data.cmxs
 	cmp "$(PNL)" $(EQ)/input.pnl.v
 	cmp "$(GDS)" $(GEO)/chip.gds
-	PYTHONPATH=tools:test python3 formal/corpus/attest.py
+	PYTHONPATH=tools:test python3 formal/corpus/$(if $(filter host-attest,$@),hosted,attest).py
 	coqc -noglob $(FLAGS) $(LOAD) -Q build/certificate Attest build/certificate/LocalProof.v
 	coqchk -bytecode-compiler yes $(LOAD) -Q build/certificate Attest Attest.LocalProof >build/certificate/replay.log 2>&1 || { tail -20 build/certificate/replay.log; exit 1; }
 	tail -1 build/certificate/replay.log
@@ -1187,6 +1189,22 @@ echo-report: $(V)/EchoEdges.vo $(V)/EchoAudit.v
 	PYTHONPATH=tools:test:formal/corpus python3 formal/station/fixtures.py
 	coqc $(FLAGS) $(LOAD) $(V)/EchoAudit.v >$(B)/echo-assumptions.log
 	python3 formal/scripts/assumptions.py formal/corpus/assumptions.txt $(B)/echo-assumptions.log 151
-echo-audit: echo-report
-	coqchk -bytecode-compiler yes $(LOAD) Sable.EchoEdges >$(B)/echo-replay.log 2>&1 || { tail -20 $(B)/echo-replay.log; exit 1; }
+echo-audit: echo-report tag-report
+	coqchk -bytecode-compiler yes $(LOAD) Sable.TagCases >$(B)/echo-replay.log 2>&1 || { tail -20 $(B)/echo-replay.log; exit 1; }
 	tail -1 $(B)/echo-replay.log
+$(V)/Tagged.vo: $(V)/EchoCheck.vo $(V)/StationWire.vo
+$(V)/TagCount.vo: $(V)/Tagged.vo
+$(V)/TagProof.vo: $(V)/TagCount.vo
+$(V)/TagChoice.vo: $(V)/TagProof.vo
+$(V)/TagSession.vo: $(V)/TagChoice.vo
+$(V)/TagBoot.vo: $(V)/TagSession.vo
+$(V)/TagSystem.vo: $(V)/TagBoot.vo
+$(V)/TagReject.vo: $(V)/TagBoot.vo
+$(V)/TagCases.vo: $(V)/TagSystem.vo $(V)/TagReject.vo $(V)/EchoEdges.vo $(V)/BootCases.vo
+
+.PHONY: tag-report
+tag-report: $(V)/TagCases.vo $(V)/TagAudit.v
+	cmp "$(PNL)" $(EQ)/input.pnl.v
+	cmp "$(GDS)" $(GEO)/chip.gds
+	coqc $(FLAGS) $(LOAD) $(V)/TagAudit.v >$(B)/tag-assumptions.log
+	python3 formal/scripts/assumptions.py formal/corpus/assumptions.txt $(B)/tag-assumptions.log 44
