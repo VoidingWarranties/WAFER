@@ -1,6 +1,7 @@
 """Run the WebAssembly/spec wg-1.0 core suite through the external pins."""
 # SPDX-License-Identifier: Apache-2.0
 from collections import Counter
+from concurrent.futures import ProcessPoolExecutor
 import argparse
 import json
 from pathlib import Path
@@ -143,19 +144,11 @@ class ProfiledTree(Simulator):
         return self.controller.instantiate(binary, imports)
 
 
-def suite(files, full, gates=False, boot=False, checked=False, tree_profile=False):
-    if not __debug__:
-        raise RuntimeError("the conformance suite requires Python assertions")
-    name = ("gate-" if gates else "") + "spec"
+def measure(files, name, gates, boot, checked, tree_profile):
+    """All commands in a script share the registry, instances and host objects."""
     if tree_profile:
-        name = "tree-" + name
         sim = ProfiledTree(gates)
-        checked = True
     else:
-        boot = boot or checked
-        name = ("boot-" if boot else "") + name
-        if checked:
-            name = "checked-"+name
         sim = Simulator(seed=0x51a7, limit=2_000_000_000 if boot else 500_000_000,
                         gates=gates, boot=boot, checked_boot=checked)
     counts = Counter()
@@ -179,32 +172,87 @@ def suite(files, full, gates=False, boot=False, checked=False, tree_profile=Fals
                     break
         summary[path.name] = {"commands": len(commands), "failed": failed}
         print(f"{path.name}: {len(commands)} commands, {failed} failures", flush=True)
-    opcodes = {0, 1, 2, 3, 4, 5, *range(11, 18), 26, 27, *range(32, 37), *range(40, 192)}
-    print(counts, "cycles", sim.cycles, "failures", failures)
-    print(len(sim.executed), "opcodes, missing", [hex(x) for x in sorted(opcodes-sim.executed)])
+    report = dict(files=summary, passed=dict(counts), failures=failures,
+                  clocks=sim.cycles, opcodes=sorted(sim.executed))
     if tree_profile:
-        print("Accelerated boot", sim.storage, "guest pin clocks", sim.cycles)
+        report.update(boot_store=sim.storage, guest_clocks=sim.cycles)
         if sim.storage["inputs"] != sum(sim.checked_reports):
-            print("Missing receipt for a profiled boot")
-            return 1
+            raise RuntimeError("Missing receipt for a profiled boot")
     elif boot:
-        print(sim.boot_cycles, "loader clocks,", sim.cycles - sim.boot_cycles, "guest clocks")
+        report.update(boot_clocks=sim.boot_cycles, boot_opcodes=sorted(sim.boot_executed),
+                      guest_clocks=sim.cycles-sim.boot_cycles)
     if checked:
-        print("checked reports", sum(sim.checked_reports), sim.checked_reports[1:])
-    if gates and failures == 0:
-        print("Matched 24 gate and RTL output bits on", sim.cycles, "rising edges")
-    if full:
-        report = dict(files=summary, passed=dict(counts), failures=failures,
-                      clocks=sim.cycles, opcodes=sorted(sim.executed))
-        if tree_profile:
-            report.update(boot_store=sim.storage, guest_clocks=sim.cycles)
-        elif boot:
-            report.update(boot_clocks=sim.boot_cycles, boot_opcodes=sorted(sim.boot_executed),
-                          guest_clocks=sim.cycles-sim.boot_cycles)
+        report.update(checked_reports=sim.checked_reports[1:])
+    return report
+
+
+def combine(parts):
+    """Combine independent scripts in input order, retaining high-water marks."""
+    result = dict(files={}, passed=Counter(), failures=0, clocks=0, opcodes=[])
+    for part in parts:
+        if result["files"].keys() & part["files"].keys():
+            raise ValueError("duplicate WG script")
+        result["files"].update(part["files"])
+        result["passed"].update(part["passed"])
+        for key in ("failures", "clocks", "boot_clocks", "guest_clocks"):
+            if key in part:
+                result[key] = result.get(key, 0) + part[key]
+        for key in ("opcodes", "boot_opcodes"):
+            if key in part:
+                result[key] = sorted(set(result.get(key, [])) | set(part[key]))
+        if "checked_reports" in part:
+            row = result.setdefault("checked_reports", [0] * 6)
+            for i, value in enumerate(part["checked_reports"]):
+                row[i] += value
+        if "boot_store" in part:
+            storage = result.setdefault("boot_store", {})
+            for key, value in part["boot_store"].items():
+                old = storage.get(key, 0)
+                storage[key] = max(old, value) if key.startswith("max_") else old + value
+    return result
+
+
+def suite(files, full, gates=False, boot=False, checked=False, tree_profile=False, jobs=1):
+    if not __debug__:
+        raise RuntimeError("the conformance suite requires Python assertions")
+    if jobs < 1 or len(set(p.stem for p in files)) != len(files):
+        raise ValueError("use a positive worker count and distinct script names")
+    name = ("gate-" if gates else "") + "spec"
+    if tree_profile:
+        name = "tree-" + name
+        checked = True
+    else:
+        boot = boot or checked
+        name = ("boot-" if boot else "") + name
         if checked:
-            report.update(checked_reports=sim.checked_reports[1:])
+            name = "checked-"+name
+    options = name, gates, boot, checked, tree_profile
+    if jobs == 1:
+        report = measure(files, *options)
+    else:
+        # Start the long-running scripts first. Merge in the original order
+        # so the sequential and parallel JSON encodings agree byte for byte.
+        long_runs = {"memory_grow", "names", "br_table", "skip-stack-guard-page"}
+        order = sorted(files, key=lambda path: path.stem not in long_runs)
+        with ProcessPoolExecutor(max_workers=jobs) as workers:
+            futures = {p: workers.submit(measure, [p], *options) for p in order}
+            report = combine(futures[p].result() for p in files)
+    opcodes = {0, 1, 2, 3, 4, 5, *range(11, 18), 26, 27, *range(32, 37), *range(40, 192)}
+    counts = Counter(report["passed"])
+    cycles, failures, executed = report["clocks"], report["failures"], set(report["opcodes"])
+    print(counts, "cycles", cycles, "failures", failures)
+    print(len(executed), "opcodes, missing", [hex(x) for x in sorted(opcodes-executed)])
+    if tree_profile:
+        print("Accelerated boot", report["boot_store"], "guest pin clocks", cycles)
+    elif boot:
+        print(report["boot_clocks"], "loader clocks,", report["guest_clocks"], "guest clocks")
+    if checked:
+        print("checked reports", sum(report["checked_reports"]), report["checked_reports"])
+    if gates and failures == 0:
+        print("Matched 24 gate and RTL output bits on", cycles, "rising edges")
+    if full:
         Path(f"build/{name}-report.json").write_text(json.dumps(report, indent=2) + "\n")
-        if len(files) != 73 or sim.executed != opcodes or sum(counts.values()) != 19270:
+        if len(report["files"]) != 73 or executed != opcodes or sum(counts.values()) != 19270:
             print("Incomplete wg-1.0 coverage. Check the suite revision and WABT version.")
             return 1
     return int(bool(failures))
@@ -212,6 +260,7 @@ def suite(files, full, gates=False, boot=False, checked=False, tree_profile=Fals
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--jobs", type=int, default=1, help="concurrent, independent WG scripts")
     parser.add_argument("--gates", action="store_true", help="use the netlist built by make gate-sim")
     loaders = parser.add_mutually_exclusive_group()
     loaders.add_argument("--boot", action="store_true", help="run Sable's loader through the pins")
@@ -228,4 +277,4 @@ if __name__ == "__main__":
     if not paths:
         sys.exit("supply the wg-1.0 test/core directory or individual .wast files")
     sys.exit(suite(paths, full, options.gates, options.boot, options.checked_boot,
-                   options.tree_profile))
+                   options.tree_profile, options.jobs))

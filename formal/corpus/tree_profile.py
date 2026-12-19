@@ -43,13 +43,30 @@ def certificate(row, indexed=False):
     return dict(code=checked, output=suite.sha(proposed[1] + proposed[2]), **asdict(stats))
 
 
+def collected(paths):
+    values = {}
+    for path in paths:
+        for line in path.read_bytes().splitlines():
+            name, result = json.loads(line)
+            if name in values:
+                raise ValueError(f"duplicate measurement for {name}")
+            values[name] = result
+    return values
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("core", type=Path)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--record", action="store_true", help="refresh reviewed storage measurements")
     mode.add_argument("--indexed", action="store_true", help="compare with the extracted controller too")
+    mode.add_argument("--combine", nargs="+", type=Path, metavar="JSONL",
+                      help="verify the complete union of disjoint recorded batches")
+    parser.add_argument("--span", nargs=2, metavar=("FIRST", "LAST"),
+                        help="compare an inclusive range of WAST filenames without the extension")
     args = parser.parse_args()
+    if args.span and not args.indexed:
+        parser.error("--span requires --indexed")
     if not __debug__:
         parser.error("enable Python assertions")
     table = suite.HERE / "tree.json"
@@ -61,10 +78,23 @@ def main():
     stats, results, largest = Counter(), Counter(), {}
     digest = hashlib.sha256()
     per_file = {}
+    parts = collected(args.combine) if args.combine else None
     samples = suite.BUILD / ("indexed.jsonl" if args.indexed else "tree.jsonl")
+    if args.combine:
+        samples = suite.BUILD / "combined.jsonl"
+    if args.span:
+        first, last = args.span
+        files = list(manifest["files"])
+        if first not in files or last not in files or files.index(first) > files.index(last):
+            parser.error("invalid script range")
+        selected = set(files[files.index(first):files.index(last)+1])
+        samples = suite.BUILD / f"indexed-{first}-{last}.jsonl"
+        expected = collected([suite.HERE / "tree.jsonl"])
     samples.parent.mkdir(parents=True, exist_ok=True)
     with samples.open("wb") as stream:
         for key, info in manifest["files"].items():
+            if args.span and key not in selected:
+                continue
             src = args.core / (key + ".wast")
             assert suite.sha(src.read_bytes()) == info["source"], key
             rows = suite.expand(src, hints[key], stats)
@@ -72,7 +102,9 @@ def main():
             moves = 0
             for name, row in rows.items():
                 try:
-                    values = certificate(row, indexed=args.indexed)
+                    values = parts.pop(name) if parts is not None else certificate(row, indexed=args.indexed)
+                    if args.span and values != expected[name]:
+                        raise ValueError(f"indexed measurement changed for {name}")
                 except Exception as exc:
                     raise RuntimeError(f"{key}:{row['line']} ({name})") from exc
                 encoded = suite.encode([name, values])
@@ -87,6 +119,11 @@ def main():
             per_file[key] = moves
             print(f"{key}.wast verified {len(rows)} binaries, {moves} store operations", flush=True)
             stream.flush()
+    if args.span:
+        print("Finished indexed batch", samples, stats["binaries"], "binaries")
+        return
+    if parts:
+        raise ValueError(f"unexpected measurements for {sorted(parts)}")
     assert stats == Counter(manifest["totals"])
     for k in range(1, 7):
         assert results[f"code_{k}"] == stats[f"code_{k}"]

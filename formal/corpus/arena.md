@@ -134,3 +134,29 @@ interactions. The live-catalog simulation and the [command index](coverage.json)
 separately cover original script ordering, overlap, text-only commands
 and assertions. A WAST parser, shell harness and source-to-byte mapping
 still need independent review. The kernel's input is the binary.
+
+### Splitting the extracted service test
+
+The executable check `make tree-station-sweep CORE=...` compares the
+extracted indexed store to the C++ model and verifies the receipt from
+each binary. It can also be divided into disjoint batches. Build
+`tree-station tree-store boot-checker tree-lint` first. From the root,
+with `CORE` set to the WG tests directory, run
+
+```sh
+export PYTHONPATH=tools:test:board
+python3 formal/corpus/tree_profile.py "$CORE" --indexed --span address if
+python3 formal/corpus/tree_profile.py "$CORE" --indexed --span imports select
+python3 formal/corpus/tree_profile.py "$CORE" --indexed --span skip-stack-guard-page utf8-invalid-encoding
+python3 formal/corpus/tree_profile.py "$CORE" --combine \
+    build/corpus/indexed-address-if.jsonl build/corpus/indexed-imports-select.jsonl \
+    build/corpus/indexed-skip-stack-guard-page-utf8-invalid-encoding.jsonl
+cmp formal/corpus/tree.jsonl build/corpus/combined.jsonl
+```
+
+The endpoints include both named scripts. The batches can run concurrently.
+Each row is compared as it is generated. The final command to `tree_profile.py`
+checks that every binary is represented exactly once, in the reconstructed
+test inventory, with the expected measurements and overall digest. It
+combines recorded observations. It does not re-run the controller or
+replace `coqchk`.
