@@ -559,3 +559,16 @@ mul-div-report: $(V)/Multiply.vo $(V)/DivSpec.vo $(V)/MultiplyDivideAudit.v
 mul-div-audit: mul-div-report
 	coqchk -bytecode-compiler yes $(LOAD) Sable.Multiply Sable.DivSpec >$(B)/mul-div-replay.log 2>&1 || { tail -20 $(B)/mul-div-replay.log; exit 1; }
 	tail -1 $(B)/mul-div-replay.log
+$(V)/PermutationBits.vo: $(V)/WasmWord.vo $(V)/Stages.vo
+$(V)/ShiftBits.vo: $(V)/PermutationBits.vo
+$(V)/ShiftClock.vo: $(V)/ShiftBits.vo $(V)/DivPath.vo
+$(V)/ScanBits.vo: $(V)/ShiftClock.vo
+$(V)/CountClock.vo: $(V)/ScanBits.vo $(V)/Predicate.vo
+.PHONY: shift-count-report shift-count-audit
+shift-count-report: $(V)/CountClock.vo $(V)/ShiftCountAudit.v
+	coqc $(FLAGS) $(LOAD) $(V)/ShiftCountAudit.v >$(B)/shift-count-assumptions.log
+	python3 formal/scripts/assumptions.py formal/boot-assumptions.txt $(B)/shift-count-assumptions.log 12
+shift-count-audit: shift-count-report
+	coqchk -bytecode-compiler yes $(LOAD) Sable.CountClock >$(B)/shift-count-replay.log 2>&1 || { tail -20 $(B)/shift-count-replay.log; exit 1; }
+	tail -1 $(B)/shift-count-replay.log
+$(V)/StackPut.vo: $(V)/Retire.vo $(V)/WasmWord.vo

@@ -364,3 +364,7 @@ rocq-comparison:
 .PHONY: rocq-mul-div
 rocq-mul-div:
 	$(MAKE) -f formal/Makefile mul-div-audit
+
+.PHONY: rocq-shift-count
+rocq-shift-count:
+	$(MAKE) -f formal/Makefile shift-count-audit
