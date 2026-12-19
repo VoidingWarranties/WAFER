@@ -1176,3 +1176,17 @@ $(V)/EchoSchedule.vo: $(V)/EchoHistory.vo $(V)/GuardSession.vo
 $(V)/EchoWire.vo: $(V)/EchoSchedule.vo $(V)/BenchCalls.vo $(V)/EchoPort.vo
 $(V)/EchoStation.vo: $(V)/EchoPort.vo $(V)/EchoChoice.vo $(V)/GlobalRead.vo
 $(V)/Runner.vo: $(V)/EchoStation.vo
+$(V)/EchoProof.vo: $(V)/EchoWire.vo $(V)/RapidBoot.vo $(V)/EchoStation.vo
+$(V)/EchoCheck.vo: $(V)/EchoProof.vo $(V)/Runner.vo
+$(V)/EchoEdges.vo: $(V)/EchoCheck.vo
+
+.PHONY: echo-report echo-audit
+echo-report: $(V)/EchoEdges.vo $(V)/EchoAudit.v
+	cmp "$(PNL)" $(EQ)/input.pnl.v
+	cmp "$(GDS)" $(GEO)/chip.gds
+	PYTHONPATH=tools:test:formal/corpus python3 formal/station/fixtures.py
+	coqc $(FLAGS) $(LOAD) $(V)/EchoAudit.v >$(B)/echo-assumptions.log
+	python3 formal/scripts/assumptions.py formal/corpus/assumptions.txt $(B)/echo-assumptions.log 151
+echo-audit: echo-report
+	coqchk -bytecode-compiler yes $(LOAD) Sable.EchoEdges >$(B)/echo-replay.log 2>&1 || { tail -20 $(B)/echo-replay.log; exit 1; }
+	tail -1 $(B)/echo-replay.log

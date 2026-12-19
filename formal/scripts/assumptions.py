@@ -17,6 +17,10 @@ for line in Path(report).read_text().splitlines():
         # WasmCert also exports an int, so the same built-in is sometimes qualified.
         if name == "PrimInt63.int":
             name = "int"
+        # Importing different Wasm/Kôika modules can qualify the same
+        # Coq.Array.PArray primitives with the enclosing directory.
+        if name.startswith("Array.PArray."):
+            name = name.removeprefix("Array.")
         axioms.add(name)
 if reports != int(count):
     raise SystemExit(f"expected {count} assumption reports, saw {reports}")

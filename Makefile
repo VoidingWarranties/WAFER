@@ -533,6 +533,11 @@ rocq-rapid:
 	python3 formal/release/bundle.py --pdk
 	$(MAKE) -f formal/Makefile PNL="$(PINNED).v" GDS="$(PINNED).gds" rapid-audit
 
+.PHONY: rocq-host
+rocq-host:
+	python3 formal/release/bundle.py --pdk
+	$(MAKE) -f formal/Makefile PNL="$(PINNED).v" GDS="$(PINNED).gds" echo-audit
+
 .PHONY: rocq-attest
 rocq-attest: sim boot-checker
 	python3 formal/release/bundle.py --pdk
