@@ -388,3 +388,7 @@ rocq-host:
 .PHONY: rocq-float-fast
 rocq-float-fast:
 	$(MAKE) -f formal/Makefile float-fast-audit
+
+.PHONY: rocq-trunc
+rocq-trunc:
+	$(MAKE) -f formal/Makefile trunc-audit

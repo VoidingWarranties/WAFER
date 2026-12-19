@@ -642,3 +642,17 @@ float-fast-report: $(V)/FloatMin.vo $(V)/FloatFastAudit.v
 float-fast-audit: float-fast-report
 	coqchk -bytecode-compiler yes $(LOAD) Sable.FloatMin >$(B)/float-fast-replay.log 2>&1 || { tail -20 $(B)/float-fast-replay.log; exit 1; }
 	tail -1 $(B)/float-fast-replay.log
+$(V)/Exponent.vo: $(V)/FloatSpecial.vo $(V)/Stages.vo
+$(V)/FloatSeed.vo: $(V)/Exponent.vo
+$(V)/Truncate.vo: $(V)/FloatSeed.vo
+$(V)/IntRange.vo: $(V)/Truncate.vo $(V)/DivPath.vo
+$(V)/IntLimit.vo: $(V)/IntRange.vo
+$(V)/ToIntClock.vo: $(V)/IntLimit.vo
+$(V)/FloatTrunc.vo: $(V)/ToIntClock.vo
+.PHONY: trunc-report trunc-audit
+trunc-report: $(V)/FloatTrunc.vo $(V)/TruncAudit.v
+	coqc $(FLAGS) $(LOAD) $(V)/TruncAudit.v >$(B)/trunc-assumptions.log
+	python3 formal/scripts/assumptions.py formal/boot-assumptions.txt $(B)/trunc-assumptions.log 14
+trunc-audit: trunc-report
+	coqchk -bytecode-compiler yes $(LOAD) Sable.FloatTrunc >$(B)/trunc-replay.log 2>&1 || { tail -20 $(B)/trunc-replay.log; exit 1; }
+	tail -1 $(B)/trunc-replay.log
