@@ -535,3 +535,15 @@ direct-audit: direct-report
 	tail -1 $(B)/direct-replay.log
 $(V)/Carry.vo: $(V)/NumWords.vo
 $(V)/AddClock.vo: $(V)/Carry.vo $(V)/IntegerIssue.vo
+$(V)/IntegerAdd.vo: $(V)/WordConversion.vo $(V)/AddClock.vo
+$(V)/Predicate.vo: $(V)/IntegerAdd.vo
+$(V)/IntegerCompare.vo: $(V)/Predicate.vo
+.PHONY: comparison-report comparison-audit
+comparison-report: $(V)/IntegerCompare.vo $(V)/ComparisonAudit.v
+	coqc $(FLAGS) $(LOAD) $(V)/ComparisonAudit.v >$(B)/comparison-assumptions.log
+	python3 formal/scripts/assumptions.py formal/boot-assumptions.txt $(B)/comparison-assumptions.log 7
+comparison-audit: comparison-report
+	coqchk -bytecode-compiler yes $(LOAD) Sable.IntegerCompare >$(B)/comparison-replay.log 2>&1 || { tail -20 $(B)/comparison-replay.log; exit 1; }
+	tail -1 $(B)/comparison-replay.log
+$(V)/Stages.vo: $(V)/Carry.vo $(V)/IntegerIssue.vo
+$(V)/Multiply.vo: $(V)/Stages.vo $(V)/IntegerAdd.vo

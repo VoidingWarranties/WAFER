@@ -356,3 +356,7 @@ rocq-numeric-path:
 .PHONY: rocq-direct
 rocq-direct:
 	$(MAKE) -f formal/Makefile direct-audit
+
+.PHONY: rocq-comparison
+rocq-comparison:
+	$(MAKE) -f formal/Makefile comparison-audit
