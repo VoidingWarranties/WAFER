@@ -456,7 +456,8 @@ rocq-deploy:
 
 .PHONY: rocq-source
 rocq-source:
-	$(MAKE) -f formal/Makefile source-audit
+	python3 formal/release/bundle.py --pdk
+	$(MAKE) -f formal/Makefile PNL="$(PINNED).v" GDS="$(PINNED).gds" source-audit
 
 .PHONY: rocq-receipt
 rocq-receipt:
@@ -475,12 +476,20 @@ boot-cert-spec: sim boot-checker
 
 .PHONY: rocq-handover
 rocq-handover:
-	$(MAKE) -f formal/Makefile handover-audit
+	python3 formal/release/bundle.py --pdk
+	$(MAKE) -f formal/Makefile PNL="$(PINNED).v" GDS="$(PINNED).gds" handover-audit
 
 .PHONY: rocq-system
 rocq-system:
-	$(MAKE) -f formal/Makefile system-audit
+	python3 formal/release/bundle.py --pdk
+	$(MAKE) -f formal/Makefile PNL="$(PINNED).v" GDS="$(PINNED).gds" system-audit
 
 .PHONY: rocq-serializer
 rocq-serializer:
-	$(MAKE) -f formal/Makefile serializer-audit
+	python3 formal/release/bundle.py --pdk
+	$(MAKE) -f formal/Makefile PNL="$(PINNED).v" GDS="$(PINNED).gds" serializer-audit
+
+.PHONY: rocq-fpga
+rocq-fpga:
+	python3 formal/release/bundle.py --pdk
+	$(MAKE) -f formal/Makefile PNL="$(PINNED).v" GDS="$(PINNED).gds" fpga-audit

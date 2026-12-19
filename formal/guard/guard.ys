@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: Apache-2.0
+read_verilog -Ifpga fpga/sable_guard.v
+hierarchy -check -top sable_guard
+proc
+opt
+memory
+opt
+techmap
+opt
+abc -g AND
+dffunmap
+aigmap
+opt_clean
+check -assert
+write_aiger -symbols -ascii build/rocq/guard/yosys.aag

@@ -100,3 +100,13 @@ connect these equations to the running macro.
   permitted exports and host effects are contracts of the service.
   A hardware implementation of that service and the FPGA bitstream
   remain outside these proofs.
+
+## Netlist check
+
+Run `make rocq-fpga` to check the [exact AIGER circuit](../formal/guard/README.md),
+the physical ASIC interface and the receipt-driven sequence of invocations.
+In this configuration, bind `prepare_ok` to a successful
+[`--checked-boot` verification](../formal/checker/README.md), and
+`has_start` to the checked module. The supervisor must stop issuing calls
+after status 10 and revoke the seal before reinitialization. The guard
+alone cannot distinguish a mailbox refusal from a transport failure.

@@ -356,6 +356,7 @@ are listed in the corresponding `*Audit.v` file.
 | `rocq-handover` | Prove isolation through partial requests, restricted-port replay, rollback and handoff from the boot macro to every admitted guest |
 | `rocq-system` | Combine a checked boot receipt with start, trap and repeated stateful exports on the exact powered macro |
 | `rocq-serializer` | Prove the register-level record adapter, completion under service, denied accesses and the guarded boot-to-guest session |
+| `rocq-fpga` | [Check the exact AIGER guard](guard/README.md) through reset, publication, faults and repeated routed-ASIC invocations |
 | `rocq-variables` | Constants, unreachable, nop, drop, select, local and global operations, stack slots and object packets |
 | `rocq-labels` | Block, loop and if/else records, end, explicit returns, direct, conditional and table branches |
 | `rocq-calls` | Cold entry, direct and indirect calls, native invocation, local clearing, frame restoration and final result delivery |

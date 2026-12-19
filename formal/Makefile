@@ -949,3 +949,49 @@ serializer-report: $(V)/GuardSystem.vo $(V)/GuardSystemAudit.v
 serializer-audit: serializer-report
 	coqchk -bytecode-compiler yes $(LOAD) Sable.GuardSystem >$(B)/serializer-replay.log 2>&1 || { tail -20 $(B)/serializer-replay.log; exit 1; }
 	tail -1 $(B)/serializer-replay.log
+$(V)/BitNet.vo: $(V)/Cut.vo $(V)/Words.vo
+$(V)/GuardLogic.vo: $(V)/BitNet.vo $(V)/GuardPort.vo $(V)/GuardBits.vo
+$(B)/guardReference.ml: formal/guard/ExtractGuard.v $(V)/GuardLogic.vo
+	cp $< $(B)/
+	cd $(B) && coqc $(FLAGS) -R deps/koika/coq Koika -R deps/wasm/theories Wasm -Q Sable Sable ExtractGuard.v
+$(V)/GuardMode.vo: $(V)/GuardLogic.vo $(V)/Handoff.vo
+$(B)/guardNodes: $(B)/guardReference.ml formal/guard/guardNodes.ml
+	cp formal/guard/guardNodes.ml $(B)/
+	cd $(B) && ocamlfind ocamlopt -package zarith -linkpkg -w -3 -o guardNodes guardReference.mli guardReference.ml guardNodes.ml
+$(B)/guard.aig: $(B)/guardNodes
+	$< >$@
+GU := $(B)/guard
+$(GU)/yosys.aag: fpga/sable_guard.v fpga/guard_table.vh formal/guard/guard.ys | $(V)
+	mkdir -p $(GU)
+	yosys -ql $(GU)/convert.log formal/guard/guard.ys
+$(V)/GuardData.v: $(GU)/yosys.aag $(B)/guard.aig $(B)/sweep formal/guard/propose.py $(wildcard formal/gates/*.py) formal/guard/guard.aag
+	python3 formal/guard/propose.py
+	cmp formal/guard/guard.aag $(GU)/guard.aag
+	cp $(GU)/GuardData.v $@
+$(V)/GuardData.vo: $(PLUG)/sable_data.cmxs
+$(V)/GuardWords.vo: $(V)/GuardMode.vo
+$(V)/GuardNext.vo: $(V)/GuardWords.vo
+$(V)/Aiger.vo: $(V)/Cut.vo
+$(V)/GuardFile.vo: $(V)/Aiger.vo $(V)/GuardData.vo $(V)/Format.vo
+$(V)/GuardCheck.vo: $(V)/GuardFile.vo $(V)/GuardNext.vo $(V)/Compare.vo
+$(V)/GuardRange.vo: $(V)/GuardCheck.vo
+$(V)/GuardRun.vo: $(V)/GuardRange.vo
+$(V)/GuardBus.vo: $(V)/GuardRun.vo
+$(V)/GuardPhase.vo: $(V)/GuardBus.vo
+$(V)/GuardStore.vo: $(V)/GuardPhase.vo $(V)/GuardTrace.vo
+$(V)/GuardLink.vo: $(V)/GuardStore.vo
+$(V)/GuardFabric.vo: $(V)/GuardLink.vo
+$(V)/GuardEvents.vo: $(V)/GuardFabric.vo
+$(V)/GuardEnd.vo: $(V)/GuardEvents.vo $(V)/GuardSystem.vo
+$(V)/GuardSession.vo: $(V)/GuardEnd.vo
+.PHONY: fpga-report fpga-audit
+fpga-report: guard-table $(V)/GuardFaults.vo $(V)/GuardSession.vo $(V)/GuardSessionAudit.v
+	cmp "$(PNL)" $(EQ)/input.pnl.v
+	cmp "$(GDS)" $(GEO)/chip.gds
+	cmp formal/guard/guard.aag $(GU)/guard.aag
+	coqc $(FLAGS) $(LOAD) $(V)/GuardSessionAudit.v >$(B)/fpga-assumptions.log
+	python3 formal/scripts/assumptions.py formal/release/assumptions.txt $(B)/fpga-assumptions.log 34
+fpga-audit: fpga-report
+	coqchk -bytecode-compiler yes $(LOAD) Sable.GuardSession Sable.GuardFaults >$(B)/fpga-replay.log 2>&1 || { tail -20 $(B)/fpga-replay.log; exit 1; }
+	tail -1 $(B)/fpga-replay.log
+$(V)/GuardFaults.vo: $(V)/GuardCheck.vo

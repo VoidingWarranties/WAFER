@@ -1,0 +1,36 @@
+(* SPDX-License-Identifier: Apache-2.0 *)
+From Sable Require Import GuardSession.
+Print Assumptions BitNet.verified.
+Print Assumptions Aiger.implements.
+Print Assumptions GuardMode.history.
+Print Assumptions GuardMode.revoked.
+Print Assumptions GuardWords.permission.
+Print Assumptions GuardWords.handshake.
+Print Assumptions GuardNext.edge.
+Print Assumptions GuardFile.exact.
+Print Assumptions GuardFile.acyclic.
+Print Assumptions GuardCheck.netlist.
+Print Assumptions GuardRange.clock.
+Print Assumptions GuardRun.feedback.
+Print Assumptions GuardRun.stream.
+Print Assumptions GuardRun.publication.
+Print Assumptions GuardRun.revoke.
+Print Assumptions GuardBus.endpoints.
+Print Assumptions GuardPhase.boot.
+Print Assumptions GuardPhase.prepare.
+Print Assumptions GuardPhase.gap.
+Print Assumptions GuardPhase.edge.
+Print Assumptions GuardStore.stable.
+Print Assumptions GuardStore.transfer.
+Print Assumptions GuardLink.deterministic.
+Print Assumptions GuardLink.implement.
+Print Assumptions GuardFabric.behavior.
+Print Assumptions GuardEvents.replay.
+Print Assumptions GuardEnd.exact.
+Print Assumptions GuardEnd.execute.
+Print Assumptions GuardEnd.candidate.
+Print Assumptions GuardEnd.reject.
+Print Assumptions GuardEnd.guest.
+Print Assumptions GuardSession.link.
+Print Assumptions GuardSession.checked.
+Print Assumptions GuardSession.publish.
