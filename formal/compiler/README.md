@@ -63,6 +63,9 @@ universal proof that the bytecode itself implements the decision procedure.
    firewall, powered macro and Wasm observations. See the
    [proof guide](../README.md) for prerequisites. Run `make rocq-tree`
    to regenerate the proofs, audit their assumptions and replay them.
+7. [`ReleaseProof.sable`](../theories/ReleaseProof.v) connects this result
+   to the metal and device traces of the exact layout. Run `make rocq-sable`
+   for [the combined theorem and concrete witnesses](../release/theorem.md).
 
 ## Reading the theorem
 

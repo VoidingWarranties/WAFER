@@ -29,7 +29,8 @@ pin trace. The [proof build](formal/README.md) follows the
 
 ## Verification and boot
 
-[`SableProof.sable`](formal/theories/SableProof.v) covers the source bytes,
+[`ReleaseProof.sable`](formal/theories/ReleaseProof.v) links the
+[layout and the two clients](formal/release/theorem.md). It covers the source bytes,
 finite loader storage, guarded handoff, optional start, and completed
 and in-progress guest calls on the digital macro. It uses the
 [reviewed WasmCert v1.0 model](formal/model/README.md), which contains
@@ -45,6 +46,7 @@ the surrounding shuttle and board hardware require separate evidence.
 | Goal | Command after [toolchain setup](formal/README.md) |
 |---|---|
 | Replay the pilot and its mutation check | `make rocq-pilot rocq-audit` |
+| Check the full result from candidate bytes through metal and device traces | `make rocq-sable` |
 | Replay the pinned physical proof and addition guest | `make rocq-release` |
 | Check [switch traces and physical pad dialogues](formal/layout/waveforms.md) | `make rocq-metal` |
 | Regenerate the verified boot program and replay the integrated proof | `make rocq-tree` |

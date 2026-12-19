@@ -1470,3 +1470,31 @@ metal-replay: $(V)/MetalProof.vo
 	  grep -Fx "  checking cst:Sable.$${t%.*}.$$t" $(B)/metal-replay.log || exit 1; done
 	tail -1 $(B)/metal-replay.log
 metal-audit: metal-report metal-replay
+$(V)/Panel.vo: $(V)/MacroRun.vo $(V)/TreeBenchCalls.vo
+$(V)/PanelBoot.vo: $(V)/Panel.vo $(V)/SableProof.vo
+$(V)/PanelTurn.vo: $(V)/PanelBoot.vo
+$(V)/PanelSeries.vo: $(V)/PanelTurn.vo
+$(V)/PanelSchedule.vo: $(V)/PanelSeries.vo
+$(V)/PanelSystem.vo: $(V)/PanelSchedule.vo
+$(V)/PanelStartup.vo: $(V)/PanelBoot.vo
+$(V)/PanelBus.vo: $(V)/Panel.vo
+$(V)/PanelClient.vo: $(V)/PanelBus.vo $(V)/TreeClientCalls.vo
+$(V)/PanelEnvironment.vo: $(V)/PanelStartup.vo $(V)/PanelClient.vo
+$(V)/ReleaseProof.vo: $(V)/PanelEnvironment.vo $(V)/PanelSystem.vo $(V)/MetalProof.vo
+.PHONY: panel-report panel-witness sable-audit sable-replay
+panel-report: $(V)/ReleaseProof.vo $(V)/PanelAudit.v
+	coqc $(FLAGS) $(LOAD) $(V)/PanelAudit.v >$(B)/panel-assumptions.log
+	python3 formal/scripts/assumptions.py formal/corpus/assumptions.txt $(B)/panel-assumptions.log 57
+$(V)/PanelExamples.vo: $(V)/ReleaseProof.vo $(V)/TreeExamples.vo
+panel-witness: $(V)/PanelExamples.vo $(V)/PanelWitness.v
+	coqc $(FLAGS) $(LOAD) $(V)/PanelWitness.v >$(B)/witness-assumptions.log
+	python3 formal/scripts/assumptions.py formal/corpus/assumptions.txt $(B)/witness-assumptions.log 15
+sable-replay: $(V)/PanelExamples.vo
+	ulimit -s 262144 && coqchk -bytecode-compiler yes $(LOAD) Sable.PanelExamples >$(B)/sable-replay.log 2>&1 || { tail -20 $(B)/sable-replay.log; exit 1; }
+	for t in PanelExamples.transactions ReleaseProof.sable PanelStartup.precise PanelSystem.complete PanelSystem.partial PanelSystem.sound \
+	  PanelEnvironment.correct PanelClient.correct MetalProof.routed MacroRun.join RouteScene.extracted \
+	  ClockPhases.sample LayoutInstance.hierarchical_lvs Routed.powered_macro SableProof.sable \
+	  TreeEnvironment.correct TreeExamples.addition TreeExamples.callbacks TreeRunner.sealed; do \
+	  grep -Fx "  checking cst:Sable.$${t%.*}.$$t" $(B)/sable-replay.log || exit 1; done
+	tail -1 $(B)/sable-replay.log
+sable-audit: tree-report tree-system-report tree-runner-report metal-report panel-report panel-witness sable-replay

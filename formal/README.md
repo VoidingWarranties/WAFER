@@ -6,6 +6,11 @@ hand-written reference files remain available alongside generated RTL.
 
 ## Which theorem to replay
 
+* [`ReleaseProof.sable`](theories/ReleaseProof.v) is the top-level result.
+  `make rocq-sable` uses the pinned GDS and a single recursive kernel replay
+  for the physical and functional proofs. [The statement and its premises](release/theorem.md)
+  cover both clients. [`PanelExamples.transactions`](theories/PanelExamples.v)
+  exhibits physical runs with exact input bytes and observations.
 * [`SableProof.sable`](theories/SableProof.v) joins the digital macro,
   evaluator, indexed storage, external firewall and a typed host.
   Use `make rocq-tree` after installing the toolchain below and the

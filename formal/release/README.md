@@ -14,6 +14,11 @@ From a fresh checkout, set `PDK_ROOT` to the parent of the pinned
 Use Python 3.11 or later. No reroute or access to the original run
 directory is required.
 
+For the [combined release theorem](theorem.md), use `make rocq-sable`.
+This includes the evaluated Wasm loader, indexed storage, firewall and
+the circuit's metal and device traces. For the smaller physical proof
+and its mutation checks, run
+
 ```sh
 make rocq-release
 ```
