@@ -453,3 +453,7 @@ rocq-install:
 .PHONY: rocq-deploy
 rocq-deploy:
 	$(MAKE) -f formal/Makefile deploy-audit
+
+.PHONY: rocq-source
+rocq-source:
+	$(MAKE) -f formal/Makefile source-audit

@@ -875,3 +875,13 @@ deploy-report: $(V)/BootLaunch.vo $(V)/Examples.vo $(V)/DeployAudit.v
 deploy-audit: deploy-report
 	coqchk -bytecode-compiler yes $(LOAD) Sable.BootLaunch Sable.Examples >$(B)/deploy-replay.log 2>&1 || { tail -20 $(B)/deploy-replay.log; exit 1; }
 	tail -1 $(B)/deploy-replay.log
+$(V)/SiliconSource.vo: $(V)/SiliconExecution.vo $(V)/BootLaunch.vo $(V)/Examples.vo
+.PHONY: source-report source-audit
+source-report: $(V)/SiliconSource.vo $(V)/SiliconSourceAudit.v
+	cmp "$(PNL)" $(EQ)/input.pnl.v
+	cmp "$(GDS)" $(GEO)/chip.gds
+	coqc $(FLAGS) $(LOAD) $(V)/SiliconSourceAudit.v >$(B)/source-assumptions.log
+	python3 formal/scripts/assumptions.py formal/release/assumptions.txt $(B)/source-assumptions.log 5
+source-audit: source-report
+	coqchk -bytecode-compiler yes $(LOAD) Sable.SiliconSource >$(B)/source-replay.log 2>&1 || { tail -20 $(B)/source-replay.log; exit 1; }
+	tail -1 $(B)/source-replay.log
