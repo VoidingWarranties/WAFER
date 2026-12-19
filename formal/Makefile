@@ -572,3 +572,16 @@ shift-count-audit: shift-count-report
 	coqchk -bytecode-compiler yes $(LOAD) Sable.CountClock >$(B)/shift-count-replay.log 2>&1 || { tail -20 $(B)/shift-count-replay.log; exit 1; }
 	tail -1 $(B)/shift-count-replay.log
 $(V)/StackPut.vo: $(V)/Retire.vo $(V)/WasmWord.vo
+$(V)/Constants.vo: $(V)/StackPut.vo
+$(V)/BasicControl.vo: $(V)/StackPut.vo
+$(V)/ObjectPort.vo: $(V)/StackPut.vo
+$(V)/VariableClock.vo: $(V)/ObjectPort.vo $(V)/BasicControl.vo
+$(V)/Variables.vo: $(V)/VariableClock.vo
+.PHONY: variables-report variables-audit
+variables-report: $(V)/Variables.vo $(V)/Constants.vo $(V)/VariablesAudit.v
+	coqc $(FLAGS) $(LOAD) $(V)/VariablesAudit.v >$(B)/variables-assumptions.log
+	python3 formal/scripts/assumptions.py formal/boot-assumptions.txt $(B)/variables-assumptions.log 18
+variables-audit: variables-report
+	coqchk -bytecode-compiler yes $(LOAD) Sable.Variables Sable.Constants >$(B)/variables-replay.log 2>&1 || { tail -20 $(B)/variables-replay.log; exit 1; }
+	tail -1 $(B)/variables-replay.log
+$(V)/Records.vo: $(V)/ObjectPort.vo

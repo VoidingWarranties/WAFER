@@ -368,3 +368,7 @@ rocq-mul-div:
 .PHONY: rocq-shift-count
 rocq-shift-count:
 	$(MAKE) -f formal/Makefile shift-count-audit
+
+.PHONY: rocq-variables
+rocq-variables:
+	$(MAKE) -f formal/Makefile variables-audit
