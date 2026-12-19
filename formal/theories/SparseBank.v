@@ -114,28 +114,30 @@ Module SparseBank.
       + apply outside. discriminate.
     - rewrite Rows.skip by exact N0. apply rest. now rewrite Rows.skip by exact N0.
   Qed.
-  Definition prefix idx count current maximum args gs desc sigs :=
+  Definition prefix idx count current maximum args gs keys desc sigs :=
     Snapshot.put (Snapshot.put
       (Rows.vector 2 0 (map Linear.raw args)
-      (Rows.vector 5 0 gs (Rows.vector 6 0 desc (Rows.vector 7 0 sigs []))))
+      (Rows.vector 5 0 gs (Rows.vector 11 0 keys
+      (Rows.vector 6 0 desc (Rows.vector 7 0 sigs [])))))
       0 1 (Records.pair current maximum))
       0 0 (Records.pair idx count).
-  Definition install idx count current maximum args gs desc sigs bs tabs mem :=
+  Definition install idx count current maximum args gs keys desc sigs bs tabs mem :=
     let m:=IndexRam.raw (base tabs count mem (65536*current)) in
     let n:=IndexRam.apply_to m (Rows.labels bs []) in
-    IndexRam.apply_to n (prefix idx count current maximum args gs desc sigs).
-  Theorem pack idx count current maximum args gs desc sigs bs tabs mem ts xs:
+    IndexRam.apply_to n (prefix idx count current maximum args gs keys desc sigs).
+  Theorem pack idx count current maximum args gs keys desc sigs bs tabs mem ts xs:
     count=N.of_nat (length ts) -> 65536*current=N.of_nat (length xs) ->
     holds tabs (Records.pair Records.null 0) ts -> holds mem 0 xs ->
-    IndexRam.models (install idx count current maximum args gs desc sigs bs tabs mem)
-      (Rows.pack (Rows.Bundle idx count current maximum args gs desc sigs ts bs xs)).
+    IndexRam.models (install idx count current maximum args gs keys desc sigs bs tabs mem)
+      (Rows.pack (Rows.Bundle idx count current maximum args gs keys desc sigs ts bs xs)).
   Proof.
     intros -> L T M. unfold install. rewrite L.
     pose proof (attach _ _ _ bs (backing _ _ _ _ T M)) as H.
-    pose proof (IndexRam.append _ _ (prefix idx (N.of_nat (length ts)) current maximum args gs desc sigs) H) as K.
+    pose proof (IndexRam.append _ _ (prefix idx (N.of_nat (length ts)) current maximum args gs keys desc sigs) H) as K.
     unfold prefix in K. cbn [Snapshot.put app] in K.
     rewrite (vector 2 _ 0 _) in K. rewrite <-app_assoc in K.
     rewrite (vector 5 _ 0 _) in K. rewrite <-app_assoc in K.
+    rewrite (vector 11 _ 0 _) in K. rewrite <-app_assoc in K.
     rewrite (vector 6 _ 0 _) in K. rewrite <-app_assoc in K.
     rewrite <-!vector in K. exact K.
   Qed.

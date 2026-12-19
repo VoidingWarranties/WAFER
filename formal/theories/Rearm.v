@@ -104,8 +104,8 @@ Module Rearm.
     - intros r j [[-> ->]|X].
       + rewrite V. now apply entry.
       + rewrite changed by lia. rewrite (rows _ _ E _ _ X). now apply A;right.
-    - rewrite (identity _ _ E). intros j k L. destruct (B _ _ L) as [g [G Y]].
-      exists g. split;[exact G|now rewrite changed by lia].
+    - rewrite (identity _ _ E).
+      apply (Variables.transfer _ _ _ _ B);intro;apply changed;lia.
     - unfold World.globals,global_at. now rewrite (identity _ _ E),(mask _ _ E),(context _ _ E).
     - unfold memory_at. rewrite (identity _ _ E),(context _ _ E). intro X.
       destruct (D X) as [j [js [mem [Y [G L]]]]]. exists j,js,mem.

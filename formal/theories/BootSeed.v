@@ -82,7 +82,9 @@ Module BootSeed.
       0 (BootLaunch.arguments x n y) (desc b) (Binary.maps b))=build b x n y).
     unfold Rows.pack,Materialize.view.
     cbn [Rows.index Rows.count Rows.current Rows.maximum Rows.arguments Rows.globals
-      Rows.descriptors Rows.signatures Rows.table Rows.blocks Rows.bytes].
+      Rows.aliases Rows.descriptors Rows.signatures Rows.table Rows.blocks Rows.bytes].
+    assert (K:Rows.keys (inst_globs (BootSource.inst b))=[]) by apply Rows.direct.
+    rewrite K.
     rewrite (linear b x y Q),S,M.
     cbn [BootLaunch.loaded BootMemory.input s_tables s_globals]. rewrite L,R.
     unfold disp in T. unfold slots in G. rewrite T,G.

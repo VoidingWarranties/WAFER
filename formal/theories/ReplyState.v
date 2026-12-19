@@ -26,7 +26,7 @@ Module ReplyState.
   Proof.
     intros [A0 B0 C0 D0]. constructor.
     - intros r a V. unfold I.reply. rewrite Snapshot.distinct by (unfold static in *;lia). now apply A0.
-    - intros j a Y0'. destruct (B0 _ _ Y0') as [g [K V]]. now exists g.
+    - apply (Variables.transfer _ _ _ _ B0);reflexivity.
     - exact C0.
     - intro T0. destruct (D0 T0) as [j [ids [mem [U0 [V Y]]]]].
       exists j,ids,mem. split;[exact U0|]. split;[exact V|].

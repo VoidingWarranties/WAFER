@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Exercise boot, rejection and handoff through the actual byte pins."""
 from dataclasses import replace
+from pathlib import Path
 import unittest
 from unittest.mock import patch
 
@@ -97,6 +98,21 @@ class Boot(unittest.TestCase):
         self.assertEqual(a.globals[0].value, 14)
         self.assertEqual(self.sim.invoke(a, "inc", [1]), 15)
         self.assertEqual(b.type_id(b.types[0]), b.type_id(b.types[1]))
+
+    def test_mutable_aliases(self):
+        code = assemble(Path("examples/aliases.wat").read_text())
+        g, h = Global(I32, 1, 40), Global(I32, 1, 40)
+        m = self.boot(code, {"env": {"g": g, "h": h}})
+        self.assertIs(m.exports["left"], g)
+        self.assertIs(m.exports["right"], g)
+        self.assertIs(m.exports["other"], h)
+        self.assertEqual(g.value, 41)
+        self.assertEqual(self.sim.invoke(m, "next"), 42)
+        with self.assertRaises(Trap) as fault:
+            self.sim.invoke(m, "stop", [255])
+        self.assertEqual(fault.exception.code, 1)
+        self.assertEqual(self.sim.invoke(m, "read"), 255)
+        self.assertEqual((g.value, h.value), (255, 40))
 
     def test_imported_initializer_and_last_byte(self):
         memory = Memory(65536, 65536)

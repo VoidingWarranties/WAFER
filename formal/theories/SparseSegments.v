@@ -1,6 +1,6 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Refinement of actual WasmCert initialization by two sparse banks.
-   A single table and memory are addressed at zero in a closed module. *)
+   An instance can import the sole table or memory at any store address. *)
 From Sable Require Export Materialize SparseBank.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
@@ -8,11 +8,16 @@ Import ListNotations World Sable.Display.Display.
 Module SparseSegments.
   Local Open Scope N_scope.
   Local Opaque mem_mk.
-  Definition first (xs:list nat):=Forall (fun k=>k=O) xs.
-  Lemma head xs j k:first xs -> nth_error xs j=Some k -> k=O /\ exists tail,xs=O::tail.
+  Definition single (xs:list nat):=(length xs<=1)%nat.
+  Lemma head xs j k:single xs -> nth_error xs j=Some k -> xs=[k].
   Proof.
-    intros V H. apply nth_error_In in H. pose proof (proj1 (Forall_forall _ _) V _ H) as Z.
-    split;[exact Z|]. destruct xs as [|x xs];[contradiction|]. inversion V;subst. eauto.
+    unfold single. destruct xs as [|x [|y ys]],j as [|[|j]];cbn;intros;try lia;congruence.
+  Qed.
+  Lemma replace {A} (xs:list A) d k y z:nth_error xs k=Some y ->
+    Materialize.select d (seq.set_nth z xs k z) [k]=z.
+  Proof.
+    intro E. apply Materialize.selected.
+    rewrite (proj2 (Variables.lookup_set _ _ _ (Variables.present _ _ _ E)) k),Nat.eqb_refl. reflexivity.
   Qed.
   Lemma bound a k j:a+N.of_nat k<=N.of_nat j -> (N.to_nat a+k<=j)%nat.
   Proof. lia. Qed.
@@ -35,37 +40,33 @@ Module SparseSegments.
     Definition vector (s:store):=Materialize.dispatch (s_tables s) i.
     Definition mem_step (s:store) n d:=init_mem hf s i (N_of_int n) d.
     Definition tab_step (s:store) n e:=init_tab hf s i (nat_of_int n) e.
-    Lemma write (s:store) n d:first (inst_memory i) -> Segments.mem_fit i s n d ->
+    Lemma write (s:store) n d:single (inst_memory i) -> Segments.mem_fit i s n d ->
       heap (mem_step s n d)=Segments.write (heap s) n d /\
       (N.to_nat (N_of_int n)+length (bytes d)<=length (memory (heap s)))%nat.
     Proof.
       destruct d as [[j] es bs]. intros F [k [t [J [E B]]]].
-      destruct (head _ _ _ F J) as [-> [tail A]].
+      pose proof (head _ _ _ F J) as A.
       unfold heap,mem_step,Materialize.linear,init_mem. cbn [moddata_data].
-      rewrite (@nth_error_nth datatypes.memaddr _ _ _ 0%nat J),A,MemoryStep.nat_pages.
-      destruct (s_mems s) as [|m ms];[discriminate|]. injection E as <-.
-      split.
-      - cbn [s_mems Materialize.select nth seq.set_nth].
-        rewrite ssrnat.addnE. reflexivity.
+      rewrite (@nth_error_nth datatypes.memaddr _ _ _ 0%nat J),A,
+        (@nth_error_nth _ _ _ _ dummy_mem E),MemoryStep.nat_pages.
+      rewrite (Materialize.selected _ _ _ _ _ E). split.
+      - cbn [s_mems]. rewrite (replace _ _ _ _ _ E),ssrnat.addnE. reflexivity.
       - unfold memory,bytes,Segments.buffer. rewrite !map_length.
-        cbn [Materialize.select nth moddata_init] in *.
-        unfold Declarations.len,memory_list.mem_length in B. apply bound. exact B.
+        cbn [moddata_init] in *. unfold Declarations.len,memory_list.mem_length in B.
+        apply bound. exact B.
     Qed.
-    Lemma element (s:store) n e:first (inst_tab i) -> Segments.tab_fit i s n e ->
+    Lemma element (s:store) n e:single (inst_tab i) -> Segments.tab_fit i s n e ->
       vector (tab_step s n e)=Segments.copy i (vector s) n e /\
       (nat_of_int n+length (Segments.functions i e)<=length (table_data (vector s)))%nat.
     Proof.
       destruct e as [[j] es fs]. intros F [k [t [J [E B]]]].
-      destruct (head _ _ _ F J) as [-> [tail A]].
+      pose proof (head _ _ _ F J) as A.
       unfold vector,tab_step,Materialize.dispatch,init_tab. cbn [modelem_table].
-      rewrite (@nth_error_nth datatypes.tableaddr _ _ _ 0%nat J),A.
-      destruct (s_tables s) as [|[v mx] ts];[discriminate|]. injection E as <-.
-      split.
-      - cbn [s_tables Materialize.select nth seq.set_nth].
-        rewrite ssrnat.addnE. reflexivity.
+      rewrite (@nth_error_nth datatypes.tableaddr _ _ _ 0%nat J),A,(@nth_error_nth _ _ _ _ dummy_table E).
+      rewrite (Materialize.selected _ _ _ _ _ E). destruct t as [v mx]. split.
+      - cbn [s_tables]. rewrite (replace _ _ _ _ _ E),ssrnat.addnE. reflexivity.
       - unfold Segments.functions,nat_of_int. rewrite map_length.
-        cbn [Materialize.select nth table_data modelem_init] in *.
-        unfold Declarations.len,N_of_int in B. lia.
+        cbn [table_data modelem_init] in *. unfold Declarations.len,N_of_int in B. lia.
     Qed.
     Lemma memory_fits (s u:store) n d:Segments.kept i s u ->
       Segments.mem_fit i s n d -> Segments.mem_fit i u n d.
@@ -105,7 +106,7 @@ Module SparseSegments.
     Proof.
       unfold heap,tab_step,init_tab. destruct (nth _ (s_tables s) _). reflexivity.
     Qed.
-    Theorem initialize_data ns ds:first (inst_memory i) -> forall (s:store) b,
+    Theorem initialize_data ns ds:single (inst_memory i) -> forall (s:store) b,
       Forall2 (Segments.mem_fit i s) ns ds ->
       SparseBank.holds b 0 (memory (heap s)) ->
       let u:=init_mems hf s i (map N_of_int ns) ds in
@@ -120,7 +121,7 @@ Module SparseSegments.
           exact (memory_fits _ _ _ _ (Segments.memory_step _ _ _ _ _ (Segments.self _ _) A)).
         + rewrite U. exact (updated _ _ _ _ H V).
     Qed.
-    Theorem initialize_table ns es f:first (inst_tab i) -> forall (s:store) b,
+    Theorem initialize_table ns es f:single (inst_tab i) -> forall (s:store) b,
       Forall2 (Segments.tab_fit i s) ns es ->
       SparseBank.holds b (f None) (map f (table_data (vector s))) ->
       let u:=init_tabs hf s i (map nat_of_int ns) es in
@@ -144,12 +145,12 @@ Module SparseSegments.
   Definition instance m:=Allocation.fresh fresh m [].
   Definition before m:=Instantiate.before fresh m [].
   Definition after m:=Instantiate.after fresh m [].
-  Lemma first_zero n:(n<=1)%nat -> first (List.seq 0 n).
-  Proof. intros H. destruct n as [|[|n]];[constructor|now repeat constructor|lia]. Qed.
+  Lemma single_seq n:(n<=1)%nat -> single (List.seq 0 n).
+  Proof. unfold single. now rewrite seq_length. Qed.
   Lemma singular m:(length (mod_tables m)<=1)%nat -> (length (mod_mems m)<=1)%nat ->
-    first (inst_tab (instance m)) /\ first (inst_memory (instance m)).
-  Proof. intros T M. split;apply first_zero;assumption. Qed.
-  Theorem prepare m f:first (inst_tab (instance m)) -> first (inst_memory (instance m)) ->
+    single (inst_tab (instance m)) /\ single (inst_memory (instance m)).
+  Proof. intros T M. split;apply single_seq;assumption. Qed.
+  Theorem prepare m f:single (inst_tab (instance m)) -> single (inst_memory (instance m)) ->
     Instantiate.bounds fresh m []=true ->
     let i:=instance m in let v:=after m in
     SparseBank.holds (initialized_tables i f m) (f None) (map f (table_data (vector i v))) /\

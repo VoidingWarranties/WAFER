@@ -1,6 +1,6 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-(* Mapping of indices to initialized slots. Immutable imports may alias.
-   A writable global has a private slot in this closed-store profile. *)
+(* Mapping of indices to initialized slots. The controller directs
+   aliased globals to a single word, including mutable imports. *)
 From Sable Require Export VariableClock.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Peripheral Machine Retire MemoryStep.
@@ -39,7 +39,7 @@ Module Variables.
     split;[exact A|]. intros i a G. rewrite E in G. destruct (Nat.eqb_spec i j).
     - inversion G;subst. apply Snapshot.written.
     - unfold V.updated,ObjectPort.written. rewrite Snapshot.distinct;[exact (F _ _ G)|].
-      right. unfold V.slot. lia.
+      right. change (s FP+N.of_nat j<>s FP+N.of_nat i). lia.
   Qed.
   Lemma preserved snap snap' s t base f :
     locals snap s base f -> Pop.context s t -> Operands.intact snap snap' base ->
@@ -74,28 +74,49 @@ Module Variables.
     Qed.
   End Semantics.
 
+  Definition key snap j := Snapshot.global_key snap (N.of_nat j).
+  Definition routing snap inst :=
+    forall i j a b,nth_error (inst_globs inst) i=Some a ->
+      nth_error (inst_globs inst) j=Some b -> (key snap i=key snap j <-> a=b).
   Definition globals {H:Type} snap (st:store_record H) inst :=
+    routing snap inst /\
     forall j k,nth_error (inst_globs inst) j=Some k ->
       exists g,nth_error (s_globals st) k=Some g /\
-        Snapshot.get snap 5 (N.of_nat j)=Some (Linear.raw (g_val g)).
-  Definition unique inst j k :=
-    forall i,nth_error (inst_globs inst) i=Some k -> i=j.
+        Snapshot.get snap 5 (key snap j)=Some (Linear.raw (g_val g)).
+  Lemma transfer {H} m out (s:store_record H) i :
+    globals m s i ->
+    (forall a,Snapshot.get out 11 a=Snapshot.get m 11 a) ->
+    (forall a,Snapshot.get out 5 a=Snapshot.get m 5 a) ->
+    globals out s i.
+  Proof.
+    intros [D V] A B. split.
+    - intros l j x y E G. unfold key. rewrite !(Snapshot.key_same _ _ A).
+      exact (D _ _ _ _ E G).
+    - intros j k K. destruct (V _ _ K) as [g [G W]]. exists g.
+      split;[exact G|]. unfold key. rewrite B,(Snapshot.key_same _ _ A). exact W.
+  Qed.
   Definition replace {H:Type} (st:store_record H) k g v :=
     let g':=Build_global (g_mut g) v in
     Build_store_record (s_funcs st) (s_tables st) (s_mems st) (seq.set_nth g' (s_globals st) k g').
   Lemma global_update {H} snap s (st:store_record H) inst j k g v :
-    globals snap st inst -> unique inst j k ->
+    globals snap st inst ->
     nth_error (inst_globs inst) j=Some k ->
     nth_error (s_globals st) k=Some g ->
     globals (V.updated true s snap (N.of_nat j) v) (replace st k g v) inst.
   Proof.
-    intros F U K E i p P0. unfold replace. cbn [s_globals].
+    intros [U F] K E.
+    change (globals (Snapshot.put snap 5 (key snap j) (Linear.raw v)) (replace st k g v) inst).
+    assert (Y:forall n,key (Snapshot.put snap 5 (key snap j) (Linear.raw v)) n=key snap n)
+      by reflexivity.
+    split;[intros l r a b L R;rewrite !Y;exact (U _ _ _ _ L R)|].
+    intros i p P0. unfold replace. cbn [s_globals]. setoid_rewrite Y.
     destruct (lookup_set _ _ (Build_global (g_mut g) v) (present _ _ _ E)) as [L Z].
     rewrite Z. destruct (Nat.eqb_spec p k).
-    - subst p. rewrite (U _ P0). eexists. split;[reflexivity|apply Snapshot.written].
+    - subst p. rewrite (proj2 (U _ _ _ _ P0 K) eq_refl).
+      eexists. split;[reflexivity|apply Snapshot.written].
     - destruct (F _ _ P0) as [x [A G]]. exists x. split;[exact A|].
-      assert (i<>j) by (intro R;subst;congruence). unfold V.updated,ObjectPort.written.
-      rewrite Snapshot.distinct;[exact G|right;unfold V.slot;lia].
+      rewrite Snapshot.distinct;[exact G|right]. intro A0.
+      apply (proj1 (U _ _ _ _ K P0)) in A0. congruence.
   Qed.
   Section Instructions.
     Context {hf:eqtype.Equality.type} (h:host hf) (hs:eqtype.Equality.sort (host_state h))
@@ -138,7 +159,7 @@ Module Variables.
         step h hs st f [AI_basic (BI_get_global j)] st f [const v] /\
         LebRun.stream b c es /\ P.retire rom mut snap s base vs (Prefix.cost es+14) c v.
     Proof.
-      intros Q E X F K. destruct (F _ _ K) as [g [A B0]].
+      intros Q E X [_ F] K. destruct (F _ _ K) as [g [A B0]].
       destruct (V.get _ mut _ _ _ _ _ true _ (g_val g) _ _ Q E X (or_introl eq_refl) B0)
         as [es [Z G]].
       exists es,(g_val g). split;[now exists g|]. split;[|auto]. apply r_get_global.
@@ -148,7 +169,7 @@ Module Variables.
       at_pc rom snap s a base (v::vs) -> Reader.byte a=Some (36,b) ->
       Reader.u32 b=Some (N.of_nat j,c) -> globals snap st (f_inst f) ->
       nth_error (inst_globs (f_inst f)) j=Some k ->
-      In (N.of_nat j) mut -> unique (f_inst f) j k ->
+      In (N.of_nat j) mut ->
       exists es st',(exists g,nth_error (s_globals st) k=Some g /\ st'=replace st k g v) /\
         step h hs st f [const v;AI_basic (BI_set_global j)] st' f [] /\
         LebRun.stream b c es /\
@@ -156,14 +177,14 @@ Module Variables.
         globals (V.updated true s snap (N.of_nat j) v) st' (f_inst f) /\
         s_mems st'=s_mems st /\ s_funcs st'=s_funcs st /\ s_tables st'=s_tables st.
     Proof.
-      intros Q E X F K M U. destruct (F _ _ K) as [g [A B0]].
+      intros Q E X F K M. destruct (proj2 F _ _ K) as [g [A B0]].
       destruct (V.assign _ mut _ _ _ _ _ true false _ _ _ _ Q E X
         (or_introl eq_refl) (fun _=>conj eq_refl M)) as [es [G H]].
       exists es,(replace st k g v). split;[now exists g|]. split.
       - apply r_set_global. unfold supdate_glob,sglob_ind. rewrite K. cbn [option_bind].
         unfold supdate_glob_s. now rewrite A.
       - split;[exact G|]. split;[exact H|]. split;[|repeat split;reflexivity].
-        exact (global_update _ _ _ _ _ _ _ _ F U K A).
+        exact (global_update _ _ _ _ _ _ _ _ F K A).
     Qed.
   End Instructions.
 End Variables.

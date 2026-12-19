@@ -11,7 +11,7 @@ Module ObjectPort.
   Definition width k := match k with Types=>4%nat | _=>8%nat end.
   Definition header k := match k with Types=>55|_=>112+number k end.
   Definition cmd k a := Command (number k) a (width k) false.
-  Definition entry snap k a v := Snapshot.get snap (number k) a=Some v /\
+  Definition entry snap k a v := Snapshot.get snap (number k) (Snapshot.location snap (number k) a)=Some v /\
     v<Octets.radix (width k).
   Lemma receive rom mut snap k a v p t :
     sparse k=true -> entry snap k a v ->
@@ -22,7 +22,7 @@ Module ObjectPort.
     intros K [V L] O Q z.
     assert (E:Peripheral.read (Snapshot.closed rom mut) snap (cmd k a)=Some (snap,v)).
     { replace (Peripheral.read (Snapshot.closed rom mut) snap (cmd k a)) with
-        (option_map (fun x=>(snap,x)) (Snapshot.get snap (number k) a))
+        (option_map (fun x=>(snap,x)) (Snapshot.get snap (number k) (Snapshot.location snap (number k) a)))
         by (destruct k;try discriminate;reflexivity).
       now rewrite V. }
     destruct (receiving _ _ _ _ _ O Q ltac:(destruct k;try discriminate;reflexivity)
@@ -48,7 +48,8 @@ Module ObjectPort.
     | Control=>a<32767
     | Globals=>In a mut
     | _=>False end.
-  Definition written snap (k:space) a v := Snapshot.put snap (number k) a v.
+  Definition written snap (k:space) a v :=
+    Snapshot.put snap (number k) (Snapshot.location snap (number k) a) v.
   Lemma write rom mut snap s ph k a v (p:phase) :
     ordinary s -> s State=number ph -> free ph ->
     allowed mut k a -> launched (step s) (128+header k) a p -> step s Data=v ->

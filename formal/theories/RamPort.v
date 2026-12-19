@@ -9,6 +9,9 @@ Module RamPort.
   Definition page m:=data m 0 1.
   Definition pages m:=Words.clip 32 (page m).
   Definition limit m:=page m / 2^32.
+  Definition global_key m a:=match get m 11 a with Some i=>i|None=>a end.
+  Definition location m r a:=if r=?5 then global_key m a else a.
+  Definition global m a:=get m 5 (global_key m a).
   Definition within m a n:=a+N.of_nat n<=?pages m*65536.
   Fixpoint gather m a (n:nat):=
     match n with O=>0 | S k=>data m 4 a+256*gather m (a+1) k end.
@@ -22,7 +25,7 @@ Module RamPort.
     | 1=>IndexRam.fetch t a n
     | 4=>if within m a n then Some (gather m a n) else None
     | 7=>if Nat.eqb n 4 then get m r a else None
-    | _=>if Nat.eqb n 8 then get m r a else None end.
+    | _=>if Nat.eqb n 8 then get m r (location m r a) else None end.
   Definition store t m (q:command) v:=
     let r:=Peripheral.region q in let a:=address q in let n:=size q in
     match r with
@@ -30,12 +33,18 @@ Module RamPort.
          then Some (put m 0 1 (limit m*2^32+v)) else None
     | 2|3=>if Nat.eqb n 8 && (a<?if r=?2 then 65535 else 32767) then Some (put m r a v) else None
     | 4=>if within m a n then Some (scatter m a n v) else None
-    | 5=>if Nat.eqb n 8 && mutable t a then Some (put m r a v) else None
+    | 5=>if Nat.eqb n 8 && mutable t a then Some (put m r (global_key m a) v) else None
     | _=>None end.
   Definition device t:=Port ram (fun m q=>option_map (fun v=>(m,v)) (load t m q)) (store t).
   Section Simulation.
     Context (m:ram) (s:Snapshot.store).
     Hypothesis H:models m s.
+    Lemma directed a:global_key m a=Snapshot.global_key s a.
+    Proof. unfold global_key,Snapshot.global_key. now rewrite H. Qed.
+    Lemma target r a:location m r a=Snapshot.location s r a.
+    Proof. unfold location,Snapshot.location. now rewrite directed. Qed.
+    Lemma global_read a:global m a=Snapshot.get s 5 (Snapshot.global_key s a).
+    Proof. unfold global. now rewrite directed,H. Qed.
     Lemma read_bytes a n:gather m a n=Snapshot.gather s a n.
     Proof.
       revert a. induction n as [|n IH];intro a;[reflexivity|].
@@ -48,7 +57,7 @@ Module RamPort.
     Qed.
     Theorem fetch code flags q:load (program code flags) m q=Snapshot.fetch code s q.
     Proof.
-      unfold load,Snapshot.fetch. cbv zeta. rewrite IndexRam.code,space,read_bytes,H. reflexivity.
+      unfold load,Snapshot.fetch. cbv zeta. rewrite IndexRam.code,space,read_bytes,target,!H. reflexivity.
     Qed.
   End Simulation.
   Lemma write_bytes m s a n v:models m s -> models (scatter m a n v) (Snapshot.scatter s a n v).
@@ -65,7 +74,7 @@ Module RamPort.
     both models (store (program code flags) m q v) (Snapshot.change flags s q v).
   Proof.
     intro H. unfold store,Snapshot.change. cbv zeta.
-    rewrite permission,(space _ _ H _ _).
+    rewrite permission,(space _ _ H _ _),(directed _ _ H).
     unfold pages,limit,page,Snapshot.pages,Snapshot.limit,Snapshot.page_info.
     rewrite (byte _ _ _ _ H).
     destruct (Peripheral.region q) as [|[[[| |]|[| |]|]|[[| |]|[| |]|]|]];

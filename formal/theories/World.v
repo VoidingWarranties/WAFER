@@ -38,7 +38,7 @@ Module World.
       nth_error (inst_globs (inst p)) j=Some k /\
       nth_error (s_globals st) k=Some g /\
       typeof (g_val g)=tg_t ty /\ g_mut g=tg_mut ty /\
-      (is_mut ty=true -> In (N.of_nat j) (mut p) /\ Variables.unique (inst p) j k).
+      (is_mut ty=true -> In (N.of_nat j) (mut p)).
     Definition globals p (st:store) :=
       forall j ty,nth_error (tc_global (declarations p)) j=Some ty ->
         exists k g,global_at p st j ty k g.
@@ -125,8 +125,7 @@ Module World.
   Proof.
     intros [A B C D] K. constructor.
     - intros r a R. rewrite K by (unfold static in *;lia). now apply A.
-    - intros j k E. destruct (B _ _ E) as [g [G V]]. exists g. split;[exact G|].
-      now rewrite K by discriminate.
+    - apply (Variables.transfer _ _ _ _ B);intro;apply K;lia.
     - exact C.
     - intro M. destruct (D M) as [j [ids [mem [U [V W]]]]].
       exists j,ids,mem. split;[exact U|]. split;[exact V|]. eapply memory_equal;[exact W| |intro];

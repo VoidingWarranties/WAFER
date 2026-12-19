@@ -41,15 +41,6 @@ Module Materialize.
     apply in_seq. unfold writable in H. destruct (nth_error ts (N.to_nat j)) eqn:E;
       [|discriminate]. apply Variables.present in E. unfold Variables.indexed in E. lia.
   Qed.
-  Definition private i c :=
-    forall j t k,nth_error (tc_global c) j=Some t -> is_mut t=true ->
-      nth_error (inst_globs i) j=Some k -> Variables.unique i j k.
-  Lemma distinct i c : NoDup (inst_globs i) -> private i c.
-  Proof.
-    intros U j t k _ _ K0 n E. apply (proj1 (NoDup_nth_error _) U).
-    - apply nth_error_Some. congruence.
-    - congruence.
-  Qed.
   Section View.
     Context {hf:eqtype.Equality.type}.
     Local Notation store:=(store_record (eqtype.Equality.sort hf)).
@@ -65,6 +56,7 @@ Module Materialize.
       let m:=linear (s_mems s) i in let t:=dispatch (s_tables s) i in
       R.Bundle idx (D.len (table_data t)) (mem_size m) (Linear.limit m)
         args (map (global_slot (s_globals s)) (inst_globs i))
+        (R.keys (inst_globs i))
         desc (map (K.tag (inst_types i)) (inst_types i))
         (map (slot s i) (table_data t)) blocks (map Linear.octet (ml_data (mem_data m))).
     Definition load (s:store) i c rom idx args desc blocks :=
@@ -94,18 +86,25 @@ Module Materialize.
       apply R.begin_at;[exact H|exact (proj1 (table_ok _ _ _ Q))|exact L|exact U].
     Qed.
     Lemma objects (s:store) i c rom idx args desc blocks :
-      S0.shape s i c -> private i c ->
+      S0.shape s i c ->
       let p:=load s i c rom idx args desc blocks in World.objects p s (image p).
     Proof.
-      intros Q Y p. pose proof (S0.globs _ _ _ Q) as G.
+      intros Q p. pose proof (S0.globs _ _ _ Q) as G.
       constructor.
       - intros r j _;reflexivity.
-      - intros j k K0. change (nth_error (inst_globs i) j=Some k) in K0. destruct (C.left _ _ _ _ _ G K0) as [t [_ [g [H _]]]].
-        exists g. split;[exact H|]. apply R.glob.
-        cbn [view R.globals]. rewrite nth_error_map,K0. cbn [option_map]. unfold global_slot. now rewrite H.
+      - split;[apply R.route;reflexivity|].
+        intros j k K0. change (nth_error (inst_globs i) j=Some k) in K0.
+        destruct (C.left _ _ _ _ _ G K0) as [t [_ [g [H _]]]].
+        exists g. split;[exact H|]. cbn [p load image].
+        rewrite (R.first (view s i idx args desc blocks) (inst_globs i) _ _ eq_refl K0).
+        pose proof (K.hit Nat.eq_dec _ _ (nth_error_In _ _ K0)) as L.
+        set (a:=K.rank Nat.eq_dec (inst_globs i) k) in L |- *.
+        rewrite <-(N2Nat.id a). apply R.glob.
+        cbn [view R.globals]. rewrite nth_error_map.
+        change (option_map (global_slot (s_globals s)) (@nth_error nat (inst_globs i) (N.to_nat a))=Some (Linear.raw (g_val g))). rewrite L. cbn [option_map]. unfold global_slot. now rewrite H.
       - intros j t J. destruct (C.right _ _ _ _ _ G J) as [k [K0 [g [H [A B0]]]]].
         exists k,g. split;[exact K0|]. split;[exact H|]. split;[exact A|]. split;[exact B0|].
-        intro M. split; [apply access|exact (Y _ _ _ J M K0)].
+        intro M. apply access.
         unfold writable. cbn [p load declarations] in J. rewrite Nat2N.id,J. exact M.
       - intro N0. pose proof (S0.memories _ _ _ Q) as M.
         change (tc_memory c<>[]) in N0. destruct (tc_memory c) as [|b bs];[contradiction|].

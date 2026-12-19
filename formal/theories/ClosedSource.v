@@ -34,7 +34,6 @@ Module ClosedSource.
           (fun t=>N.ltb_lt (D.len (Descriptors.params t)) 65536))). exact V.
       + exact L.
     - constructor;intros k y [].
-    - apply Materialize.distinct. apply seq_NoDup.
     - apply Descriptors.no_services.
   Qed.
   Definition examine rom :=

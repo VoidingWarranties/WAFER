@@ -86,7 +86,7 @@ Module SparseGuest.
     let m:=Binary.ast b in let i:=inst0 m in
     SparseBank.install (N.of_nat idx) (count m) (pages m) (maximum m) args
       (map (Materialize.global_slot (globals m)) (inst_globs i))
-      (Descriptors.rows b [] (Deploy.types m))
+      [] (Descriptors.rows b [] (Deploy.types m))
       (map (TypeKeys.tag (inst_types i)) (inst_types i))
       (Binary.maps b) (SparseSegments.initialized_tables i (slot m) m)
       (SparseSegments.initialized_memory m).
@@ -106,12 +106,14 @@ Module SparseGuest.
       by (rewrite map_length;exact (eq_sym C)).
     pose proof (SparseBank.pack (N.of_nat idx) (count m) (pages m) (maximum m)
       args (map (Materialize.global_slot (globals m)) (inst_globs (inst0 m)))
-      (Descriptors.rows b [] (Deploy.types m))
+      [] (Descriptors.rows b [] (Deploy.types m))
       (map (TypeKeys.tag (inst_types (inst0 m))) (inst_types (inst0 m)))
       (Binary.maps b) _ _ _ _ J (eq_sym D) U R) as K.
     unfold cpu,ClosedSource.program,Deploy.installed,Descriptors.load,Materialize.load.
     cbn [image]. unfold Materialize.view. fold m. fold (inst0 m).
     fold (heap (inst0 m) (final m)). fold (vector (inst0 m) (final m)).
-    rewrite C,P,Q,(proj2 (labels _ B)),(same _ B). exact K.
+    rewrite C,P,Q,(proj2 (labels _ B)),(same _ B).
+    assert (H:Rows.keys (inst_globs (inst0 m))=[]) by apply Rows.direct.
+    now rewrite H.
   Qed.
 End SparseGuest.

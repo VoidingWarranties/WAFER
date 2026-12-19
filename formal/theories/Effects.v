@@ -22,8 +22,7 @@ Module Effects.
   Lemma preserved_slots {H} m out base (st:store_record H) i :
     Variables.globals m st i -> retained m out base -> Variables.globals out st i.
   Proof.
-    intros A [_ B] j k K. destruct (A _ _ K) as [g [G T]]. exists g.
-    split;[exact G|]. rewrite B by lia. exact T.
+    intros A [_ B]. apply (Variables.transfer _ _ _ _ A);intro;apply B;lia.
   Qed.
   Lemma protected_base m out s f base :
     live m s f base -> retained m out base -> preserved m out s f base.
@@ -96,7 +95,8 @@ Module Effects.
         exact (Variables.saved _ _ _ _ _ _ _ L I K).
     - constructor;[|now apply PageInstruction.retained|now split|exact T].
       unfold Variables.indexed in I. split;[now intros|].
-      intros a D. apply Snapshot.distinct. right. unfold VariableClock.slot,anchor in *. lia.
+      intros a D. apply Snapshot.distinct. right. change (s FP+N.of_nat j<>a).
+      unfold anchor in *. lia.
   Qed.
   Lemma global_types {H} p (st:store_record H) j ty k g v :
     globals p st -> global_at p st j ty k g -> typeof v=tg_t ty ->
@@ -125,7 +125,7 @@ Module Effects.
       + constructor.
         * intros r a W. unfold out,VariableClock.updated,ObjectPort.written.
           rewrite Snapshot.distinct;[now apply A|]. left. change (5<>r). unfold static in W. lia.
-        * exact (Variables.global_update _ _ _ _ _ _ _ _ B (proj2 (Q R)) X Y).
+        * exact (Variables.global_update _ _ _ _ _ _ _ _ B X Y).
         * exact U.
         * intro E. destruct (D E) as [i [ids [mem [J [V M]]]]].
           exists i,ids,mem. split;[assumption|]. split;[assumption|].

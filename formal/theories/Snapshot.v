@@ -14,6 +14,13 @@ Module Snapshot.
     end.
   Definition put (s:store) (r a v:N) : store := (r,a,v)::s.
   Definition data s r a := match get s r a with Some v => v | None => 0 end.
+  (* Private controller metadata. The bus only exposes regions 0..10.
+     Several guest global indices may name a single store address. *)
+  Definition global_key s a := match get s 11 a with Some k=>k | None=>a end.
+  Definition location s (r a:N) := if r =? 5 then global_key s a else a.
+  Lemma key_same s t : (forall a,get s 11 a=get t 11 a) ->
+      forall a,global_key s a=global_key t a.
+  Proof. unfold global_key. intros H a. now rewrite H. Qed.
   Lemma written s r a v : get (put s r a v) r a = Some v.
   Proof. unfold put. cbn [get]. now rewrite !N.eqb_refl. Qed.
   Lemma distinct s r a v t b :
@@ -42,7 +49,7 @@ Module Snapshot.
     | 1 => code_at code a n
     | 4 => if memory_ok s a n then Some (gather s a n) else None
     | 7 => if Nat.eqb n 4 then get s r a else None
-    | _ => if Nat.eqb n 8 then get s r a else None
+    | _ => if Nat.eqb n 8 then get s r (location s r a) else None
     end.
   Definition change (mutable:list N) s (q:command) v :=
     let a := address q in let n:=size q in let r:=region q in
@@ -52,7 +59,7 @@ Module Snapshot.
     | 2 | 3 => if Nat.eqb n 8 && (a <? if r =? 2 then 65535 else 32767)
                then Some (put s r a v) else None
     | 4 => if memory_ok s a n then Some (scatter s a n v) else None
-    | 5 => if Nat.eqb n 8 && existsb (N.eqb a) mutable then Some (put s r a v) else None
+    | 5 => if Nat.eqb n 8 && existsb (N.eqb a) mutable then Some (put s r (global_key s a) v) else None
     | _ => None
     end.
   Definition closed code mutable := Port store

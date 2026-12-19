@@ -43,7 +43,8 @@ Module VariableClock.
   Theorem get rom mut snap s a base vs g j v b c :
     at_pc rom snap s a base vs -> Reader.byte a=Some (get_op g,b) ->
     Reader.u32 b=Some (j,c) -> place g s j base ->
-    Snapshot.get snap (number (region g)) (slot g s j)=Some (Linear.raw v) ->
+    Snapshot.get snap (number (region g))
+      (Snapshot.location snap (number (region g)) (slot g s j))=Some (Linear.raw v) ->
     exists es,LebRun.stream b c es /\
       P.retire rom mut snap s base vs (Prefix.cost es+14) c v.
   Proof.
@@ -180,6 +181,7 @@ Module VariableClock.
              exact (Retire.slots _ _ _ _ _ _ Q).
           -- replace (StackPort.result t SP) with (t SP) by (unfold flag in J0;lia). exact V.
         * intros i I0. unfold updated,M.written. apply Snapshot.distinct.
-          destruct g;[left;discriminate|right;destruct L;[discriminate|lia]].
+          destruct g;[left;discriminate|right]. change (slot false s j<>i).
+          destruct L;[discriminate|lia].
   Qed.
 End VariableClock.

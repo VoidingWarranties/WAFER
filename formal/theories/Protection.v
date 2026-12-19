@@ -53,11 +53,19 @@ Module Protection.
          end;cbn [andb orb negb];try discriminate;unfold clear_bytes,range;rewrite ?andb_true_iff,?orb_true_iff,?N.leb_le,?N.eqb_eq;
          intuition congruence.
   Qed.
-  Definition sealed r j :=
-    r=0 \/ r=1 \/ 6<=r \/ (r=4 /\ low<=j<limit) \/ (r=5 /\ j<>0).
-  Definition frame s t:=forall r j,sealed r j -> Snapshot.get t r j=Snapshot.get s r j.
+  Definition sealed s r j :=
+    r=0 \/ r=1 \/ 6<=r \/ (r=4 /\ low<=j<limit) \/ (r=5 /\ j<>Snapshot.global_key s 0).
+  Definition frame s t:=forall r j,sealed s r j -> Snapshot.get t r j=Snapshot.get s r j.
+  Lemma mapping s t:frame s t -> forall a,Snapshot.global_key t a=Snapshot.global_key s a.
+  Proof. intro H. apply Snapshot.key_same. intro. apply H. unfold sealed. lia. Qed.
+  Lemma other_globals s t:frame s t -> Snapshot.global_key s 0=0 ->
+    forall j,j<>0 -> Snapshot.get t 5 j=Snapshot.get s 5 j.
+  Proof. intros H X j L. apply H. unfold sealed. lia. Qed.
   Lemma trans s t u : frame s t -> frame t u -> frame s u.
-  Proof. intros X Y r j E. now rewrite Y,X. Qed.
+  Proof.
+    intros X Y r j E. rewrite Y;[now apply X|].
+    unfold sealed. now rewrite (mapping _ _ X).
+  Qed.
   Lemma write_ok code0 mut s q v t :
     write (limited true (Snapshot.closed code0 mut)) s q v=Some t -> frame s t.
   Proof.

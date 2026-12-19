@@ -20,7 +20,7 @@ Module GlobalRead.
     | Some j=>let m:=match prev with
                      | Some p=>Station.cells p
                      | None=>SparseGuest.build b O [] end in
-              IndexRam.get m 5 (N.of_nat j) end.
+              RamPort.global m (N.of_nat j) end.
   Definition fetch s key:=match s with
     | Station.Idle g prev=>read (Station.file g) prev key
     | _=>None end.
@@ -55,7 +55,8 @@ Module GlobalRead.
     exists g,nth_error (s_globals s) x=Some g /\
       read b prev (map Byte.to_N k)=Some (Linear.raw (g_val g)).
   Proof.
-    intros [_ [_ [_ [_ [_ [_ [U _]]]]]]] E K G D. destruct (G _ _ K) as [g [T H]].
-    exists g. split;[exact T|]. unfold read. rewrite (exported k _ _ U E). now rewrite D.
+    intros [_ [_ [_ [_ [_ [_ [U _]]]]]]] E K [_ G] D. destruct (G _ _ K) as [g [T H]].
+    exists g. split;[exact T|]. unfold read. rewrite (exported k _ _ U E).
+    rewrite (RamPort.global_read _ _ D). exact H.
   Qed.
 End GlobalRead.

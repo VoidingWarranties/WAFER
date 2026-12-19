@@ -34,7 +34,7 @@ Module Footprint.
     Proof.
       intros H. destruct q as [r a n f]. unfold safe,fetch. cbn [region address size].
       rewrite !orb_true_iff,negb_true_iff,N.eqb_neq,!N.leb_le. intro L.
-      rewrite (check _ _ a n H).
+      unfold location. rewrite (check _ _ a n H),(key_same m s (fun i=>H 11 i ltac:(lia))).
       destruct r as [|[[[u|u|]|[u|u|]|]|[[u|u|]|[u|u|]|]|]];
         try reflexivity;try (rewrite H by (left;discriminate);reflexivity).
       all:rewrite (gather_same m s a n H) by lia;reflexivity.
@@ -44,7 +44,7 @@ Module Footprint.
     Proof.
       intros H. destruct q as [r a n f]. unfold change. cbn [region address size].
       rewrite (check _ _ a n H). unfold pages,limit,page_info.
-      rewrite (same_data m s 0 1 H) by lia.
+      rewrite (same_data m s 0 1 H) by lia. rewrite (key_same m s (fun i=>H 11 i ltac:(lia))).
       destruct r as [|[[[x|x|]|[x|x|]|]|[[x|x|]|[x|x|]|]|]];try discriminate;
         match goal with |- context [if ?b then _ else _]=>destruct b;[|discriminate] end;
         intro E;injection E as <-;eexists;(split;[reflexivity|]);

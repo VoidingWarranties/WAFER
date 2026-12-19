@@ -56,7 +56,6 @@ Module Deploy.
       code:D.len rom<2^32;
       addresses:F.capacity b is (types (B0.ast b)) (A.fresh s (B0.ast b) vs);
       objects_ok:S0.external s (B0.ast b) vs;
-      writable:M.private (A.fresh s (B0.ast b) vs) (context (B0.ast b) is);
       foreign:F.services imports s vs
     }.
     Definition complete (s:store) (u:store) m vs :=
@@ -90,7 +89,7 @@ Module Deploy.
       let p:=installed s rom b is vs u idx args in
       @Initial.ready hf imports p u (image p) args addr r.
     Proof.
-      intros m i [H K Y W F0] E [V [Sing _]] I Q X [N0 J] R0 p.
+      intros m i [H K Y F0] E [V [Sing _]] I Q X [N0 J] R0 p.
       destruct (specification m is es V) as [T0 [L _]].
       destruct (C.components _ _ _ I) as [A0 _].
       destruct (invoke_native s u m vs is idx addr _ _ (Forall2_length A0) N0 T0 J R0 X) as [ts [ys U]].
@@ -101,7 +100,7 @@ Module Deploy.
       constructor.
       - apply (F.dictionary imports s u vs _ args rom b is _ E H K F0 T0 I X).
         exact (M.linked u i _ _ _ _ _ _ Q B1 (F.types _ _ _ _ K) Z0 L Sing).
-      - exact (M.objects _ _ _ _ _ _ _ _ Q W).
+      - exact (M.objects _ _ _ _ _ _ _ _ Q).
       - apply R.input.
       - pose proof (M.header u i _ _ args (F.rows b is (types m)) (B0.maps b) Q B1) as B2.
         exists (N.of_nat idx). rewrite Nat2N.id. eexists _,_,_,ts,ys.

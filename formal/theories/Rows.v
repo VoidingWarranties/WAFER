@@ -69,6 +69,7 @@ Module Rows.
     index:N; count:N; current:N; maximum:N;
     arguments:list value;
     globals:list N;
+    aliases:list N;
     descriptors:list N;
     signatures:list N;
     table:list N;
@@ -79,10 +80,11 @@ Module Rows.
     put (put
       (vector 2 0 (map Linear.raw (arguments b))
       (vector 5 0 (globals b)
+      (vector 11 0 (aliases b)
       (vector 6 0 (descriptors b)
       (vector 7 0 (signatures b)
       (vector 8 0 (table b)
-      (labels (blocks b) (sparse 0 (bytes b))))))))
+      (labels (blocks b) (sparse 0 (bytes b)))))))))
       0 1 (Records.pair (current b) (maximum b)))
       0 0 (Records.pair (index b) (count b)).
   Lemma begin_at b : index b<2^32 -> count b<2^32 ->
@@ -103,6 +105,50 @@ Module Rows.
   Lemma glob b j x : nth_error (globals b) j=Some x ->
     get (pack b) 5 (N.of_nat j)=Some x.
   Proof. at_slot. Qed.
+  Lemma alias b j x : nth_error (aliases b) j=Some x ->
+    get (pack b) 11 (N.of_nat j)=Some x.
+  Proof. at_slot. Qed.
+  Lemma unaliased b j : aliases b=[] -> global_key (pack b) j=j.
+  Proof.
+    intro H. unfold global_key,pack. rewrite !distinct by (left;discriminate).
+    rewrite H. cbn [vector]. repeat rewrite skip by discriminate.
+    rewrite other by discriminate.
+    enough (K:forall a xs,get (sparse a xs) 11 j=None) by now rewrite K.
+    intros a xs. revert a. induction xs as [|x xs IH];intro a;[reflexivity|].
+    cbn [sparse]. destruct (x=?0);[apply IH|]. rewrite distinct by (left;discriminate).
+    apply IH.
+  Qed.
+  (* The first occurrence of each store address owns the word.
+     Elide the vector on a fresh, closed instance. *)
+  Definition keys (js:list nat) :=
+    if list_eq_dec Nat.eq_dec js (List.seq O (length js)) then []
+    else map (TypeKeys.rank Nat.eq_dec js) js.
+  Lemma direct n:keys (List.seq O n)=[].
+  Proof.
+    unfold keys. rewrite seq_length. destruct (list_eq_dec _ _ _);congruence.
+  Qed.
+  Lemma first b js j k : aliases b=keys js ->
+    nth_error js j=Some k ->
+    Variables.key (pack b) j=TypeKeys.rank Nat.eq_dec js k.
+  Proof.
+    unfold keys,Variables.key. destruct (list_eq_dec _ _ _) as [X|X];intros H J.
+    - rewrite unaliased by exact H.
+      assert (U:NoDup js) by (rewrite X;apply seq_NoDup).
+      pose proof (TypeKeys.hit Nat.eq_dec js k (nth_error_In _ _ J)) as P.
+      assert (Y:j=N.to_nat (TypeKeys.rank Nat.eq_dec js k)).
+      { apply (proj1 (NoDup_nth_error _) U);[apply nth_error_Some|];congruence. }
+      lia.
+    - unfold global_key. rewrite (alias b j (TypeKeys.rank Nat.eq_dec js k));[reflexivity|].
+      now rewrite H,nth_error_map,J.
+  Qed.
+  Theorem route b i : aliases b=keys (inst_globs i) ->
+    Variables.routing (pack b) i.
+  Proof.
+    intros H l r x y X Y. rewrite (first _ _ _ _ H X),(first _ _ _ _ H Y).
+    split;[|now intros ->].
+    pose proof (TypeKeys.hit Nat.eq_dec _ _ (nth_error_In _ _ X)).
+    pose proof (TypeKeys.hit Nat.eq_dec _ _ (nth_error_In _ _ Y)). congruence.
+  Qed.
   Lemma descriptor b j x : nth_error (descriptors b) j=Some x ->
     get (pack b) 6 (N.of_nat j)=Some x.
   Proof. at_slot. Qed.

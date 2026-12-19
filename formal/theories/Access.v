@@ -79,8 +79,8 @@ Module Access.
       destruct (S.one vs outs (tg_t d) K) as [v [rest [-> [Y U]]]].
       destruct (coherent _ _ _ _ _ _ A) as [O B G _].
       destruct (G _ _ Z) as [k [g W]]. pose proof W as [D [J [_ [_ R]]]].
-      destruct (R M) as [F I]. rewrite <-(module_id _ _ _ _ _ _ A) in B,D,I.
-      destruct (V.set_global h hs st f _ (mut p) _ _ _ _ _ _ _ _ _ _ P E X B D F I)
+      rewrite <-(module_id _ _ _ _ _ _ A) in B,D.
+      destruct (V.set_global h hs st f _ (mut p) _ _ _ _ _ _ _ _ _ _ P E X B D (R M))
         as [ev [st' [[g' [H ->]] [Q [_ [[t [T [N C0]]] _]]]]]].
       assert (g'=g) by congruence. subst g'.
       eapply (Progress.update _ _ _ _ _ _ _ _ [v] rest _ _ _ _ _ _ []);
