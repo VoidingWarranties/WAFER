@@ -76,3 +76,64 @@ No host-application axiom, Kôika magic axiom or project admission appears
 in the pilot report. The kernel, the identified principles, the fidelity
 of the imported model and the quotation of local files remain trusted.
 The [reference stream check](physical/README.md) is separate evidence.
+
+## Kôika processor
+
+Run `make rocq-rtl` in the same switch. It builds the scheduled processor,
+extracts its compiled circuit, checks both shipped Verilog files against
+regeneration, runs strict lint and repeats the compiler proof audit. To
+update the checked-in RTL after editing the Kôika source, run
+`make rocq-update`, inspect the diff and rerun verification. The
+Tiny Tapeout manifest consumes only `src/sable.v`.
+
+* [Hardware.v](rtl/Hardware.v) builds **typed Kôika actions** with explicit
+  widths. Guarded patches describe simultaneous pre-edge reads and
+  last-assignment priority. Each field has one write to port 0.
+* [States.v](rtl/States.v) separates instruction phases, arithmetic states
+  and store tags. [Transfer.v](rtl/Transfer.v), [Decoder.v](rtl/Decoder.v)
+  and [Control.v](rtl/Control.v) own bus sequencing, operand fetch,
+  bounds, labels and frames. The machine has 53 instruction phases.
+* [Integer.v](rtl/Integer.v), [Floating.v](rtl/Floating.v) and
+  [Numeric.v](rtl/Numeric.v) implement the 24 arithmetic states. They
+  retain the shared 65-bit add/subtract path, three 64-bit temporaries,
+  explicit sticky bits and signed 13-bit exponents.
+* [Processor.v](rtl/Processor.v) schedules the pre-edge pin observation,
+  then one atomic controller and arithmetic update. The controllers read
+  one another's old state. The only external functions read input pins.
+  The three observation fields expose combinational D values and never
+  feed the next state. The printer rejects observation feedback.
+* `Processor.trace_compilation` specializes the verified Kôika compiler
+  to these rules and constant optimizations and composes it by induction.
+  It covers every register and observation at every edge for arbitrary
+  finite input streams and starting banks. `Engine.exhaustive` proves the
+  transition table covers each phase once. These results and the 623-bit
+  source state count are closed under the global context. They cover the
+  formal circuit. The OCaml extraction, [printer](rtl/emit.ml), and
+  synthesis still require independent translation validation.
+* The [extraction](rtl/Extract.v) overrides Kôika's default OCaml integer
+  representation for N, Z and positive with Zarith. A native OCaml
+  machine integer cannot represent the 64-bit constants. The numeric
+  test module is a separate view of the same extracted register logic.
+
+The following targets keep generated files and reports under
+`build/rocq`. Set `CORE` to the WG 1.0 test directory and
+`TESTFLOAT_GEN` to the Berkeley generator.
+
+```sh
+make -f formal/Makefile rtl-equiv
+make -f formal/Makefile numeric testfloat integration differential limits spec
+```
+
+The RTL comparison cuts both designs at all 623 state bits before
+recoding. It checks a bijection, a common rising edge, all 24 pins and
+all D inputs for arbitrary states and inputs using Yosys and ABC.
+Each X introduced by the reference task multiplexers gets an independent
+input. Swapping two D outputs must fail. This is an additional diagnostic
+outside the Coq kernel. The original internal SAT harnesses continue to
+run on the hand-written sources through `make formal`.
+
+The first generated build passed 792,612 numeric comparisons, 1,316,640
+Berkeley TestFloat inputs, nine integration tests, 100 stateful exports,
+the stack limits and 19,270 WG commands over 741,217,063 clocks. The
+73-file WG report matched the reference byte for byte and included all
+172 opcodes. These tests use the original loader and store.

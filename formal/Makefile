@@ -66,3 +66,86 @@ pilot-sim: $(V)/PilotFiles.v
 	iverilog -g2012 -DFUNCTIONAL -DUNIT_DELAY= -s pilot_tb -o $(P)/sim \
 	  $(HD)/primitives.v $(HD)/sky130_fd_sc_hd.v $(P)/mapped.v $(P)/mutated.v formal/pilot/tb.v
 	vvp $(P)/sim
+
+$(V)/%.v: formal/rtl/%.v | $(V)
+	cp $< $@
+$(V)/Hardware.vo: $(D)/koika/coq/Frontend.vo
+$(D)/koika/coq/Frontend.vo: | $(KC)
+$(V)/States.vo: $(V)/Hardware.vo
+$(V)/Integer.vo $(V)/Floating.vo: $(V)/States.vo
+$(V)/Numeric.vo: $(V)/Integer.vo $(V)/Floating.vo
+$(V)/Assumptions.vo: $(V)/Pilot.vo
+$(V)/Transfer.vo: $(V)/States.vo
+$(V)/Decoder.vo: $(V)/Transfer.vo $(V)/Numeric.vo
+$(V)/Control.vo: $(V)/Decoder.vo
+$(V)/Processor.vo: $(V)/Control.vo
+$(B)/circuit.ml: formal/rtl/Extract.v $(V)/Processor.vo
+	cp $< $(B)/Extract.v
+	cd $(B) && coqc -q -R deps/koika/coq Koika -Q Sable Sable Extract.v
+
+$(B)/emit: $(B)/circuit.ml formal/rtl/emit.ml
+	cp formal/rtl/emit.ml $(B)/
+	cd $(B) && ocamlfind ocamlopt -package zarith -linkpkg -w -3 -o emit circuit.mli circuit.ml emit.ml
+
+$(B)/sable.v: $(B)/emit
+	$< >$@
+
+$(B)/numeric.v: $(B)/emit
+	$< --numeric >$@
+
+.PHONY: rtl
+rtl: $(B)/sable.v $(B)/numeric.v
+
+TOP := tt_um_wasm1_sable
+RUN := $(B)/build
+.PHONY: rtl-lint sim numeric integration differential limits spec testfloat
+rtl-lint: rtl
+	verilator --lint-only -Wall -Wno-DECLFILENAME --top-module $(TOP) $(B)/sable.v
+	verilator --lint-only -Wall -Wno-DECLFILENAME --top-module wasm_numeric $(B)/numeric.v
+	iverilog -g2005 -Wall -tnull -s $(TOP) $(B)/sable.v
+
+$(RUN)/num/Vwasm_numeric: $(B)/numeric.v test/numeric.cpp
+	mkdir -p $(RUN)
+	verilator -cc --exe --build -j $(JOBS) -CFLAGS "-std=c++20" --Mdir $(RUN)/num \
+	  --top-module wasm_numeric $< $(abspath test/numeric.cpp)
+
+$(RUN)/rtl/libsable.so: $(B)/sable.v test/pins.cpp
+	mkdir -p $(RUN)
+	verilator -cc --exe --build -j $(JOBS) -CFLAGS "-fPIC" -LDFLAGS "-shared" \
+	  --Mdir $(RUN)/rtl --top-module $(TOP) $< $(abspath test/pins.cpp) -o libsable.so
+
+# Use the same pin driver in an isolated build tree. Do not replace the
+# reference libraries, generated test modules, or the saved WG report.
+$(B)/tools/run.py: tools/run.py
+	mkdir -p $(B)/tools
+	cp $< $@
+
+sim: $(RUN)/rtl/libsable.so $(B)/tools/run.py
+numeric: $(RUN)/num/Vwasm_numeric
+	$< $(N)
+testfloat: $(RUN)/num/Vwasm_numeric
+	cd $(B) && python3 ../../test/testfloat.py --level 1
+integration differential limits: sim
+	cd $(B) && PYTHONPATH=tools:../../tools:../../board python3 ../../test/$@.py
+spec: sim
+	test -d "$(CORE)"
+	cd $(B) && PYTHONPATH=tools:../../tools python3 ../../test/spec.py "$(abspath $(CORE))"
+.PHONY: rtl-equiv
+rtl-equiv: $(B)/sable.v
+	python3 formal/scripts/rtl_compare.py
+	python3 formal/scripts/rtl_compare.py --mutate
+
+.PHONY: synth
+synth: $(B)/sable.v
+	test -f "$(LIBERTY)"
+	yosys -ql $(B)/synth.log -p 'read_verilog $<; synth -flatten -top $(TOP) -noabc; dfflibmap -liberty $(LIBERTY); abc -liberty $(LIBERTY); clean; stat -liberty $(LIBERTY); write_verilog -noattr -noexpr $(B)/mapped.v'
+	grep -A2 'Chip area' $(B)/synth.log
+$(V)/ProcessorAudit.vo: $(V)/Processor.vo
+.PHONY: rtl-check processor-audit
+rtl-check: rtl-lint
+	cmp $(B)/sable.v src/sable.v
+	cmp $(B)/numeric.v formal/rtl/numeric_test.v
+processor-audit: $(V)/Processor.vo $(V)/ProcessorAudit.v
+	coqc $(FLAGS) $(LOAD) $(V)/ProcessorAudit.v >$(B)/processor-assumptions.log
+	python3 formal/scripts/assumptions.py formal/rtl/assumptions.txt $(B)/processor-assumptions.log 3
+	coqchk -silent $(LOAD) Sable.Processor

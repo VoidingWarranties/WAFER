@@ -18,10 +18,13 @@ boundaries and binds imports. Only use trusted, validated store images.
 [Verification](docs/verification.md) ·
 [Physical results and electrical limits](docs/implementation.md)
 
-The [implementation and verification plan](docs/plan.md) ([PDF](docs/plan.pdf))
-describes the proposed Kôika processor, validator and loader written in Wasm,
-and proofs connecting WasmCert to the submitted layout. The current design
-uses Verilog and an external loader.
+The [Kôika processor](formal/rtl/Processor.v) generates
+[the synthesizable Verilog](src/sable.v). The [proof build](formal/README.md)
+tracks the [implementation and verification plan](docs/plan.md) ([PDF](docs/plan.pdf)).
+The pilot and the full-processor compiler theorem have different scopes.
+The hand-written Verilog remains available for comparisons. The physical
+measurements and layout images below describe that reference revision.
+A full end-to-end Wasm-to-layout theorem is still open.
 
 The [integration guide](docs/guide.pdf) includes the pinout, boot waveform,
 store map and timing tables. Run `make guide` to rebuild `build/guide.pdf`
@@ -67,7 +70,7 @@ all 172 Wasm 1.0 opcodes. Neither test requires Python, WABT or an FPGA.
 
 For a portable copy, `make standalone` uses Python 3 and Icarus to
 produce two individual files. Use `build/wasm1-core.v` alone for the
-synthesizable Verilog-2005 chip. It combines the four chip modules.
+synthesizable Verilog-2005 chip. It uses the generated Kôika circuit.
 `build/wasm1-demo.v` contains the chip, external store, initialized
 factorial ROM and testbench. Copy that simulation file to any empty
 directory and run the following.
@@ -170,10 +173,10 @@ the core. The implementation has these finite resource limits.
 
 | File | Purpose |
 |---|---|
-| [src/project.v](src/project.v) | Tiny Tapeout wrapper, byte bus, instruction and stack controller |
-| [src/numeric.v](src/numeric.v) | Shared arithmetic datapath, shifts, division, square root, rounding and conversion |
-| [src/integer.v](src/integer.v) | Integer decode, predicates, divide faults and bit-pattern operations |
-| [src/float.v](src/float.v) | Binary32 and binary64 unpacking, predicates and special values |
+| [formal/rtl](formal/rtl) | Kôika processor, schedule, compiler proof and Verilog generator |
+| [src/sable.v](src/sable.v) | Generated Tiny Tapeout synthesis input |
+| [formal/theories](formal/theories) | WasmCert, Kôika and SMTCoq pilot |
+| [src/project.v](src/project.v), [numeric.v](src/numeric.v), [integer.v](src/integer.v), [float.v](src/float.v) | Hand-written reference RTL for equivalence and SAT harnesses |
 | [tools/sable.py](tools/sable.py) | Module loader, linker and reference backing store |
 | [fpga/sable_store.v](fpga/sable_store.v) | Optional external hardware backing store |
 | [info.yaml](info.yaml) and [src/config.json](src/config.json) | Pinout, source manifest, die size selection and physical constraints |

@@ -6,7 +6,7 @@ SIM ?= icarus
 FST ?= -fst # Use more efficient FST format
 TOPLEVEL_LANG ?= verilog
 SRC_DIR = $(CURDIR)/../src
-PROJECT_SOURCES = project.v numeric.v integer.v float.v
+PROJECT_SOURCES = sable.v
 
 ifneq ($(GATES),yes)
 

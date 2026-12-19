@@ -8,10 +8,7 @@ project:
   tiles: "3x4"
   top_module: "tt_um_wasm1_sable"
   source_files:
-    - "project.v"
-    - "numeric.v"
-    - "integer.v"
-    - "float.v"
+    - "sable.v"
 
 pinout:
   ui[0]: "Read data 0"

@@ -2,7 +2,7 @@
 SHELL := /bin/bash
 CLANG ?= clang
 NEXTPNR_ICE40 ?= nextpnr-ice40
-RTL = src/integer.v src/float.v src/numeric.v
+RTL = formal/rtl/numeric_test.v
 .PHONY: numeric testfloat
 numeric: build/num/Vwasm_numeric
 	$< $(N)
@@ -16,7 +16,7 @@ build/num/Vwasm_numeric: $(RTL) test/numeric.cpp
 	verilator -cc --exe --build -j 4 -CFLAGS "-std=c++20" --Mdir build/num --top-module wasm_numeric $(RTL) $(abspath test/numeric.cpp)
 
 TOP = tt_um_wasm1_sable
-SOURCES = $(RTL) src/project.v
+SOURCES = src/sable.v
 .PHONY: lint synth
 lint:
 	verilator --lint-only -Wall -Wno-DECLFILENAME --top-module $(TOP) $(SOURCES)
@@ -101,7 +101,9 @@ mutations:
 	python3 test/mutations.py > build/mutations.log 2>&1 || { cat build/mutations.log; exit 1; }
 	cat build/mutations.log
 
-formal: $(NUMERIC_PROOFS) $(CONTROL_PROOFS)
+# The legacy internal-signal harnesses run on the retained reference.
+# Compare every D input and pin against the generated implementation.
+formal: $(NUMERIC_PROOFS) $(CONTROL_PROOFS) compare-rtl
 	mkdir -p build
 	yosys -ql build/formal.log test/protocol.ys
 	grep SUCCESS build/formal.log
@@ -197,3 +199,16 @@ rocq-pilot:
 
 rocq-audit:
 	$(MAKE) -f formal/Makefile audit
+
+.PHONY: compare-rtl rocq-rtl rocq-update
+compare-rtl:
+	python3 formal/scripts/rtl_compare.py --candidate src/sable.v
+	python3 formal/scripts/rtl_compare.py --candidate src/sable.v --mutate
+
+rocq-rtl:
+	$(MAKE) -f formal/Makefile rtl-check processor-audit
+
+rocq-update:
+	$(MAKE) -f formal/Makefile rtl
+	cp build/rocq/sable.v src/sable.v
+	cp build/rocq/numeric.v formal/rtl/numeric_test.v
