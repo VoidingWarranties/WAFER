@@ -1047,3 +1047,15 @@ continuous-report: $(V)/BenchAdd.vo $(V)/BenchCounter.vo $(V)/ContinuousAudit.v
 continuous-audit: continuous-report
 	coqchk -bytecode-compiler yes $(LOAD) Sable.BenchAdd Sable.BenchCounter >$(B)/continuous-replay.log 2>&1 || { tail -20 $(B)/continuous-replay.log; exit 1; }
 	tail -1 $(B)/continuous-replay.log
+$(V)/Window.vo: $(V)/Bench.vo
+$(V)/Watchdog.vo: $(V)/Window.vo $(V)/BenchCalls.vo
+$(V)/Deadline.vo: $(V)/Watchdog.vo $(V)/BootEncoding.vo
+.PHONY: watchdog-report watchdog-audit
+watchdog-report: $(V)/Deadline.vo $(V)/WindowAudit.v
+	cmp "$(PNL)" $(EQ)/input.pnl.v
+	cmp "$(GDS)" $(GEO)/chip.gds
+	coqc $(FLAGS) $(LOAD) $(V)/WindowAudit.v >$(B)/watchdog-assumptions.log
+	python3 formal/scripts/assumptions.py formal/release/assumptions.txt $(B)/watchdog-assumptions.log 21
+watchdog-audit: watchdog-report
+	coqchk -bytecode-compiler yes $(LOAD) Sable.Deadline >$(B)/watchdog-replay.log 2>&1 || { tail -20 $(B)/watchdog-replay.log; exit 1; }
+	tail -1 $(B)/watchdog-replay.log

@@ -39,6 +39,18 @@ class StorageFault(RuntimeError):
     pass
 
 
+class BootTimeout(TimeoutError):
+    """The supervisor stopped the loader before receiving its final status."""
+
+
+class StackLimit(Capacity):
+    """The processor reported status 9 while executing the loader."""
+
+
+class Disagreement(StorageFault):
+    """A completed boot did not match the independent reference."""
+
+
 class StartTrap(Trap):
     pass
 
@@ -203,7 +215,8 @@ def confirm(code, count, catalog, result, report, records):
     except (OSError, subprocess.TimeoutExpired) as e:
         raise StorageFault("checker unavailable") from e
     ensure(reply.returncode == 0, "checker failed to complete")
-    ensure(reply.stdout == f"{expected}\n".encode(), "boot and reference disagree")
+    if reply.stdout != f"{expected}\n".encode():
+        raise Disagreement("boot and reference disagree")
     return expected
 
 
@@ -212,17 +225,27 @@ def run_loader(sim, code, objects, catalog):
     try:
         result = sim._drive(bus, loader=True)
     except Trap as e:
+        if e.code == 9:
+            raise StackLimit("boot stack exhausted") from e
+        if 2 <= e.code <= 7:
+            raise Disagreement(f"unexpected boot trap {e.code}") from e
         if e.code != 1:
-            raise StorageFault("boot trap") from e
+            raise StorageFault(f"boot fault {e.code}") from e
         result = None
     finally:
         bus.active = False
+    return readout(bus, code, objects, catalog, result,
+                   sim.checked_reports if getattr(sim, "checked_boot", False) else None)
+
+
+def readout(bus, code, objects, catalog, result, counters=None):
+    """Freeze the journal once. Both the checker and installer see those bytes."""
     report = bus.copy_out("report", REPORT.size)
     count = REPORT.unpack(report)[2]
     records = bus.copy_out("journal", count*RECORD.size) if result is not None else b""
-    if getattr(sim, "checked_boot", False):
+    if counters is not None:
         decision = confirm(code, len(objects), catalog, result, report, records)
-        sim.checked_reports[decision] += 1
+        counters[decision] += 1
     return finish(code, objects, result, report, lambda size: records)
 
 

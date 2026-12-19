@@ -110,3 +110,32 @@ In this configuration, bind `prepare_ok` to a successful
 `has_start` to the checked module. The supervisor must stop issuing calls
 after status 10 and revoke the seal before reinitialization. The guard
 alone cannot distinguish a mailbox refusal from a transport failure.
+
+## Finite budgets
+
+`make rocq-watchdog` proves a supervisor policy for every bounded candidate
+and synchronized catalog, including prefixes that end inside a packet.
+The host controls the clock budget and the seal. On timeout, drop the seal
+**before the next rising edge**. Even with ready asserted, no request
+or publication can take effect on that edge. Start a fresh generation
+with a cold reset. Writes the store has already accepted during start
+or invocation remain effective.
+
+`Watchdog.candidate` binds the two circuits, their stored state and
+the preserved input bytes to five results. A certified result carries
+the receipt, the reduction of the fixed boot program and the exact
+Wasm outcome. The remaining cases are a timeout, an access denial,
+stack exhaustion and a discrepancy between the producer and checker.
+All four prevent handoff. `Deadline.cut` gives both clock bounds for
+any proved producer execution. With a ready store the empty module
+times out below 62,297 active clocks and succeeds at that bound.
+This count includes the terminal sample and excludes the reset gap.
+The deadline proof permits a timeout. It leaves open a worst-case
+bound for successful execution of the compiled validator.
+
+`make guard-test` exercises every byte of a wide read and write and a
+cut immediately before and after a start function writes shared memory.
+`make guard-cert-test` connects the extracted checker to the same
+guarded RTL and injects a corrupted journal before handoff. These
+simulation drivers enforce the budget off chip. The synthesized guard
+implements seal revocation. It has no free-running watchdog counter.

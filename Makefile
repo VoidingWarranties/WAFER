@@ -257,6 +257,10 @@ build/guard/guard.so: $(GUARD_RTL) $(SOURCES) test/guard.cpp test/guard_top.v
 guard-test: guard-lint guard
 	PYTHONPATH=tools:board python3 test/guard.py -v
 
+.PHONY: guard-cert-test
+guard-cert-test: guard boot-checker
+	PYTHONPATH=tools:board python3 test/guard_checked.py -v
+
 .PHONY: guard-formal
 guard-formal:
 	mkdir -p build
@@ -502,3 +506,8 @@ rocq-producer:
 rocq-continuous:
 	python3 formal/release/bundle.py --pdk
 	$(MAKE) -f formal/Makefile PNL="$(PINNED).v" GDS="$(PINNED).gds" continuous-audit
+
+.PHONY: rocq-watchdog
+rocq-watchdog:
+	python3 formal/release/bundle.py --pdk
+	$(MAKE) -f formal/Makefile PNL="$(PINNED).v" GDS="$(PINNED).gds" watchdog-audit

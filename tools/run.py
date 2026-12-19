@@ -25,6 +25,8 @@ def library(gates=False):
 class Simulator:
     def __init__(self, seed=0, limit=100_000_000, trace=False, *, gates=False, boot=False,
                  checked_boot=False):
+        if not 0 <= limit < 1 << 64:
+            raise ValueError("cycle limit must fit an unsigned 64-bit counter")
         self.seed, self.limit, self.trace = seed, limit, trace
         self.gates = gates
         self.boot = boot or checked_boot
@@ -80,6 +82,9 @@ class Simulator:
             raise RuntimeError(f"gate and RTL output mismatch at clock {cycles.value}")
         if errors:
             raise errors[0]
+        if status == -7 and loader:
+            from boot import BootTimeout
+            raise BootTimeout(f"boot cycle limit {self.limit}")
         if status < 0:
             raise RuntimeError("cycle limit" if status == -7 else f"pin error {status}")
         if status:

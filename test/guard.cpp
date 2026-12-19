@@ -69,5 +69,21 @@ extern "C" int drive(Service service, U *counts, U limit, W random) {
         top.eval();
         top.clk = 1; top.eval(); ++cycles;
     }
+    // Revoke the seal before another rising edge, even when the last
+    // pending byte has a ready response. The interface must go quiet
+    // immediately and stay aborted across attempted reactivation.
+    top.clk = 0; top.cold_n = 1; top.sealed = 0;
+    top.prepared = 0; top.prepare_ok = 0; top.has_start = 0; top.launch = 0;
+    top.req_ready = 1; top.req_fault = 1; top.resp_data = ~U{0};
+    top.eval();
+    if (top.core_rst_n || top.published || top.req_valid || top.preparing ||
+        top.boot_bank || top.start_bank || top.ready) return -12;
+    top.clk = 1; top.eval();
+    // Before clock 5 the seal has never been sampled and mode can be IDLE.
+    if (limit >= 5) {
+        top.clk = 0; top.sealed = 1; top.prepared = top.prepare_ok = top.launch = 1;
+        top.eval(); top.clk = 1; top.eval();
+        if (!top.aborted || top.req_valid || top.core_rst_n || top.published) return -13;
+    }
     return -11;
 }

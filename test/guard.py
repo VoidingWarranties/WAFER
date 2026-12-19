@@ -4,7 +4,7 @@ import ctypes as ct
 from pathlib import Path
 import unittest
 
-from boot import BootBus, REPORT, catalogue, finish, materialize
+from boot import BootBus, StorageFault, catalogue, materialize, readout
 from integration import assemble
 from sable import Bus, Function, Global, I32, Memory
 
@@ -13,10 +13,13 @@ class Rack:
     service_type = ct.CFUNCTYPE(ct.c_int, ct.c_int, ct.c_int, ct.c_uint32,
                                ct.POINTER(ct.c_uint64))
 
-    def __init__(self, code, calls=(), imports=None, *, fault=None, reject=False):
-        self.code = code
+    def __init__(self, code, calls=(), imports=None, *, fault=None, reject=False,
+                 checked=False):
+        self.code = bytes(code)
         packed, self.objects = catalogue(imports)
-        self.boot = self.bus = BootBus(code, packed, len(self.objects))
+        self.catalog = packed
+        self.checked_reports = [0] * 7 if checked else None
+        self.boot = self.bus = BootBus(self.code, packed, len(self.objects))
         self.bank = 0
         self.fault, self.reject = fault, reject
         self.calls, self.results, self.events = iter(calls), [], []
@@ -30,9 +33,13 @@ class Rack:
                 self.boot.active = False
                 if self.reject:
                     return 0
-                journal = finish(self.code, self.objects, self.boot.result(),
-                                 self.boot.copy_out("report", REPORT.size),
-                                 lambda n: self.boot.copy_out("journal", n))
+                try:
+                    journal = readout(self.boot, self.code, self.objects, self.catalog,
+                                      self.boot.result(), self.checked_reports)
+                except StorageFault as e:
+                    # Complete the denial handshake before raising on the host.
+                    self.error = e
+                    return 0
                 m, self.exports = materialize(journal)
                 self.instance = m
                 self.bank = 1
@@ -70,16 +77,25 @@ class Rack:
             self.error = e
             return -1
 
-    def run(self, seed=0xb007):
+    def run(self, seed=0xb007, limit=250_000_000):
+        if not self.boot.active or not 0 <= limit < 1 << 64:
+            raise ValueError("spent boot or invalid cycle budget")
         lib = ct.CDLL(str(Path("build/guard/guard.so").resolve()))
         counts = (ct.c_uint64 * 6)()
         lib.drive.argtypes = [self.service_type, ct.POINTER(ct.c_uint64), ct.c_uint64,
                               ct.c_uint32]
         lib.drive.restype = ct.c_int
-        result = lib.drive(self.service_type(self.serve), counts, 250_000_000, seed)
+        self.clock = counts
+        result = lib.drive(self.service_type(self.serve), counts, limit, seed)
+        self.status = result
+        self.counts = tuple(counts)
+        self.boot.active = False
         if self.error:
             raise self.error
-        self.counts = tuple(counts)
+        if self.checked_reports is not None and result == 0x101 and self.bank == 0:
+            # A loader rejection goes directly to ABORT with core status 1.
+            # Require the same independent check before reporting the reason.
+            readout(self.boot, self.code, self.objects, self.catalog, None, self.checked_reports)
         return result
 
 
@@ -121,6 +137,49 @@ class Guard(unittest.TestCase):
         self.assertEqual(r.events, ["prepare", "publish", "invoke"])
         self.assertEqual(r.results, [(0, 42)])
         self.assertEqual(r.counts[2], 0)
+
+    def test_revoke_at_every_byte(self):
+        code = b"\0asm\1\0\0\0"
+        when = {}
+        def note(bank, header, address):
+            if (header & 0x70) == 0x70:
+                when.setdefault(bool(header & 128), r.clock[0])
+            return False
+        r = Rack(code, fault=note)
+        self.assertEqual(r.run(seed=0), 0)
+        # The read request is issued at byte 5, the write request at byte 12.
+        self.assertEqual(set(when), {False, True})
+        for write, clock in when.items():
+            first = clock - (12 if write else 5)
+            for beat in range(14):
+                with self.subTest(write=write, beat=beat):
+                    fresh = Rack(code)
+                    self.assertEqual(fresh.run(seed=0, limit=first + beat), -11)
+                    self.assertFalse(fresh.boot.active)
+                    self.assertEqual(fresh.events, [])
+                    self.assertIsNone(fresh.instance)
+                    with self.assertRaises(ValueError):
+                        fresh.run()
+
+    def test_revoke_final_guest_write(self):
+        code = assemble('''(module (import "e" "m" (memory 1))
+          (func $init i32.const 1 i64.const -1 i64.store)
+          (start $init))''')
+        accepted = []
+        def note(bank, header, address):
+            if bank == 1 and header == 0xf4:
+                accepted.append(r.clock[0])
+            return False
+        r = Rack(code, imports={"e": {"m": Memory(1, None)}}, fault=note)
+        self.assertEqual(r.run(), 0)
+        self.assertEqual(len(accepted), 1)
+        for offset in (-1, 0, 1):
+            mem = Memory(1, None)
+            trial = Rack(code, imports={"e": {"m": mem}})
+            self.assertEqual(trial.run(limit=accepted[0]+offset), -11)
+            self.assertEqual(trial.events, ["prepare", "start"])
+            self.assertEqual(trial.instance.exports, {})
+            self.assertEqual(mem.data, {i: 255 for i in range(1, 9)} if offset == 1 else {})
 
     def test_rejected_boot_or_prepare(self):
         for r, result, events in [(Rack(b"bad"), 0x101, []),

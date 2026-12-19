@@ -4,9 +4,9 @@ from dataclasses import replace
 import unittest
 from unittest.mock import patch
 
-from boot import (BootBus, Capacity, Controller, Invalid, Journal, Malformed, PORTS,
+from boot import (BootBus, BootTimeout, Capacity, Controller, Invalid, Journal, Malformed, PORTS,
                   RECORD, SegmentBounds, StartTrap, StorageFault, Unlinked,
-                  catalogue, finish, materialize, run_loader)
+                  catalogue, finish, materialize, run_loader, StackLimit, Disagreement)
 from integration import assemble
 from run import Simulator
 from sable import (Function, Global, I32, I64, Memory, Module, Table, Trap, MASK)
@@ -18,6 +18,22 @@ class Boot(unittest.TestCase):
     def setUp(self):
         self.sim = Simulator(seed=0x5ab1e, boot=True)
         self.boot = self.sim.instantiate
+
+    def test_no_verdict_on_interrupted_boot(self):
+        with self.assertRaises(ValueError):
+            Simulator(limit=-1)
+        self.sim.limit = 238
+        with patch("boot.confirm", side_effect=AssertionError("premature receipt")):
+            with self.assertRaises(BootTimeout):
+                self.boot(HEAD)
+            for status, error in ((9, StackLimit), (4, Disagreement), (10, StorageFault)):
+                with patch.object(self.sim, "_drive", side_effect=Trap(status)):
+                    with self.assertRaises(error):
+                        self.boot(HEAD)
+                self.assertEqual(self.sim.controller.phase, "abort")
+        self.assertEqual(sum(self.sim.checked_reports), 0)
+        self.sim.limit = 1_000_000
+        self.assertEqual(self.boot(HEAD).exports, {})
 
     def test_no_host_decoder_or_ambient_mailbox(self):
         code = assemble('''(module
