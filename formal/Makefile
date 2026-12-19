@@ -510,3 +510,28 @@ pages-report: $(V)/PageInstruction.vo $(V)/PageAudit.v
 pages-audit: pages-report
 	coqchk -bytecode-compiler yes $(LOAD) Sable.PageInstruction >$(B)/pages-replay.log 2>&1 || { tail -20 $(B)/pages-replay.log; exit 1; }
 	tail -1 $(B)/pages-replay.log
+$(V)/NumericPath.vo: $(V)/Retire.vo
+$(V)/NumericExit.vo: $(V)/NumericPath.vo
+$(V)/NumericEntry.vo: $(V)/NumericExit.vo
+$(V)/NumericInstruction.vo: $(V)/NumericEntry.vo
+.PHONY: numeric-path-report numeric-path-audit
+numeric-path-report: $(V)/NumericInstruction.vo $(V)/NumericPathAudit.v
+	coqc $(FLAGS) $(LOAD) $(V)/NumericPathAudit.v >$(B)/numeric-path-assumptions.log
+	python3 formal/scripts/assumptions.py formal/boot-assumptions.txt $(B)/numeric-path-assumptions.log 9
+numeric-path-audit: numeric-path-report
+	coqchk -bytecode-compiler yes $(LOAD) Sable.NumericInstruction >$(B)/numeric-path-replay.log 2>&1 || { tail -20 $(B)/numeric-path-replay.log; exit 1; }
+	tail -1 $(B)/numeric-path-replay.log
+$(V)/NumWords.vo: $(V)/NumericPath.vo
+$(V)/IntegerIssue.vo: $(V)/NumWords.vo
+$(V)/WasmWord.vo: $(V)/NumericInstruction.vo $(V)/IntegerIssue.vo
+$(V)/Bitwise.vo: $(V)/WasmWord.vo
+$(V)/WordConversion.vo: $(V)/Bitwise.vo
+.PHONY: direct-report direct-audit
+direct-report: $(V)/WordConversion.vo $(V)/DirectAudit.v
+	coqc $(FLAGS) $(LOAD) $(V)/DirectAudit.v >$(B)/direct-assumptions.log
+	python3 formal/scripts/assumptions.py formal/boot-assumptions.txt $(B)/direct-assumptions.log 11
+direct-audit: direct-report
+	coqchk -bytecode-compiler yes $(LOAD) Sable.WordConversion >$(B)/direct-replay.log 2>&1 || { tail -20 $(B)/direct-replay.log; exit 1; }
+	tail -1 $(B)/direct-replay.log
+$(V)/Carry.vo: $(V)/NumWords.vo
+$(V)/AddClock.vo: $(V)/Carry.vo $(V)/IntegerIssue.vo

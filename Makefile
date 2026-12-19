@@ -348,3 +348,11 @@ rocq-instruction:
 .PHONY: rocq-pages
 rocq-pages:
 	$(MAKE) -f formal/Makefile pages-audit
+
+.PHONY: rocq-numeric-path
+rocq-numeric-path:
+	$(MAKE) -f formal/Makefile numeric-path-audit
+
+.PHONY: rocq-direct
+rocq-direct:
+	$(MAKE) -f formal/Makefile direct-audit
