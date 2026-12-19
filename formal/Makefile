@@ -585,3 +585,18 @@ variables-audit: variables-report
 	coqchk -bytecode-compiler yes $(LOAD) Sable.Variables Sable.Constants >$(B)/variables-replay.log 2>&1 || { tail -20 $(B)/variables-replay.log; exit 1; }
 	tail -1 $(B)/variables-replay.log
 $(V)/Records.vo: $(V)/ObjectPort.vo
+$(V)/BlockStart.vo: $(V)/Records.vo $(V)/BasicControl.vo
+$(V)/OpenLabel.vo: $(V)/BlockStart.vo
+$(V)/CloseLabel.vo: $(V)/OpenLabel.vo
+$(V)/BranchPrefix.vo: $(V)/CloseLabel.vo
+$(V)/BranchTable.vo: $(V)/BranchPrefix.vo
+$(V)/BranchJump.vo: $(V)/BranchTable.vo
+$(V)/MoveTop.vo: $(V)/BranchJump.vo
+.PHONY: labels-report labels-audit
+labels-report: $(V)/MoveTop.vo $(V)/LabelsAudit.v
+	coqc $(FLAGS) $(LOAD) $(V)/LabelsAudit.v >$(B)/labels-assumptions.log
+	python3 formal/scripts/assumptions.py formal/boot-assumptions.txt $(B)/labels-assumptions.log 18
+labels-audit: labels-report
+	coqchk -bytecode-compiler yes $(LOAD) Sable.MoveTop >$(B)/labels-replay.log 2>&1 || { tail -20 $(B)/labels-replay.log; exit 1; }
+	tail -1 $(B)/labels-replay.log
+$(V)/CallPrefix.vo: $(V)/BranchPrefix.vo

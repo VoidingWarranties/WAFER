@@ -372,3 +372,7 @@ rocq-shift-count:
 .PHONY: rocq-variables
 rocq-variables:
 	$(MAKE) -f formal/Makefile variables-audit
+
+.PHONY: rocq-labels
+rocq-labels:
+	$(MAKE) -f formal/Makefile labels-audit
