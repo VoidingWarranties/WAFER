@@ -380,3 +380,7 @@ rocq-labels:
 .PHONY: rocq-calls
 rocq-calls:
 	$(MAKE) -f formal/Makefile calls-audit
+
+.PHONY: rocq-host
+rocq-host:
+	$(MAKE) -f formal/Makefile host-audit

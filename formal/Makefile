@@ -615,3 +615,14 @@ calls-report: $(V)/Signatures.vo $(V)/Launch.vo $(V)/CallsAudit.v
 calls-audit: calls-report
 	coqchk -bytecode-compiler yes $(LOAD) Sable.Signatures Sable.Launch >$(B)/calls-replay.log 2>&1 || { tail -20 $(B)/calls-replay.log; exit 1; }
 	tail -1 $(B)/calls-replay.log
+$(V)/PortExtension.vo: $(V)/Launch.vo
+$(V)/Mailbox.vo: $(V)/PortExtension.vo
+$(V)/HostReply.vo: $(V)/Mailbox.vo
+$(V)/HostService.vo: $(V)/HostReply.vo
+.PHONY: host-report host-audit
+host-report: $(V)/HostService.vo $(V)/HostAudit.v
+	coqc $(FLAGS) $(LOAD) $(V)/HostAudit.v >$(B)/host-assumptions.log
+	python3 formal/scripts/assumptions.py formal/boot-assumptions.txt $(B)/host-assumptions.log 12
+host-audit: host-report
+	coqchk -bytecode-compiler yes $(LOAD) Sable.HostService >$(B)/host-replay.log 2>&1 || { tail -20 $(B)/host-replay.log; exit 1; }
+	tail -1 $(B)/host-replay.log
