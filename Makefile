@@ -331,7 +331,7 @@ rocq-memory:
 # Pinned Kôika route. This does not use or overwrite runs/wokwi.
 RELEASE := build/rocq/release
 PINNED := $(RELEASE)/tt_submission/$(TOP)
-.PHONY: release-files release-signoff rocq-release
+.PHONY: release-files release-signoff rocq-release rocq-metal
 release-files:
 	python3 formal/release/bundle.py --full
 
@@ -343,6 +343,10 @@ release-signoff: release-files
 rocq-release:
 	python3 formal/release/bundle.py --pdk
 	$(MAKE) -f formal/Makefile PNL="$(PINNED).v" GDS="$(PINNED).gds" release-audit
+
+rocq-metal:
+	python3 formal/release/bundle.py --pdk
+	$(MAKE) -f formal/Makefile PNL="$(PINNED).v" GDS="$(PINNED).gds" metal-audit
 
 .PHONY: rocq-packet
 rocq-packet:

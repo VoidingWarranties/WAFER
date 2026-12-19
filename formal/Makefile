@@ -1435,3 +1435,38 @@ tree-release-replay: $(V)/SableProof.vo $(V)/TreeExamples.vo
 	  grep -Fx "  checking cst:Sable.$${t%.*}.$$t" $(B)/tree-release-replay.log || exit 1; done
 	tail -1 $(B)/tree-release-replay.log
 tree-release-audit: tree-report tree-system-report tree-runner-report tree-release-replay
+$(V)/SignalOrder.vo: $(V)/Powered.vo
+$(V)/CellSamples.vo: $(V)/SignalOrder.vo $(V)/DeviceContracts.vo
+$(V)/PlanRows.vo: $(V)/SignalOrder.vo $(V)/PowerModel.vo $(V)/Sequential.vo $(V)/Exact.vo
+$(V)/LibraryIndex.vo: $(V)/CellLibrary.vo $(V)/Hierarchy.vo
+$(V)/SignalTrace.vo: $(V)/PlanRows.vo $(V)/CellSamples.vo $(V)/Routed.vo
+$(V)/PlacedLibrary.vo: $(V)/LibraryIndex.vo
+$(V)/WaveCircuit.vo: $(V)/PlacedLibrary.vo $(V)/SignalTrace.vo
+$(V)/RouteIndex.vo: $(V)/PlanRows.vo $(V)/Hierarchy.vo
+$(V)/RouteSeal.vo: $(V)/RouteIndex.vo $(V)/LibraryIndex.vo
+$(V)/PlacementTrace.vo: $(V)/Hierarchy.vo
+$(V)/InstanceName.vo: $(V)/RouteSeal.vo
+$(V)/PortRules.vo: $(V)/RouteSeal.vo
+$(V)/PinMap.vo: $(V)/PortRules.vo $(V)/InstanceName.vo $(V)/WaveCircuit.vo
+$(V)/ClockIndex.vo: $(V)/RouteSeal.vo
+$(V)/ClockTree.vo: $(V)/ClockIndex.vo $(V)/WaveCircuit.vo
+$(V)/WireLevels.vo: $(V)/RouteSeal.vo $(V)/WaveCircuit.vo
+$(V)/ClockPhases.vo: $(V)/WireLevels.vo $(V)/ClockTree.vo $(V)/PinMap.vo
+$(V)/Potential.vo: $(V)/WireLevels.vo
+$(V)/RouteScene.vo: $(V)/Potential.vo $(V)/InstanceName.vo $(V)/PlacementTrace.vo $(V)/LayoutInstance.vo $(V)/PinMap.vo
+$(V)/SwitchMacro.vo: $(V)/RouteScene.vo $(V)/ClockPhases.vo
+$(V)/PadSample.vo: $(V)/SwitchMacro.vo $(V)/GateDialogue.vo
+$(V)/MacroHistory.vo: $(V)/PadSample.vo
+$(V)/CutState.vo: $(V)/SwitchMacro.vo
+$(V)/MacroRun.vo: $(V)/CutState.vo $(V)/MacroHistory.vo
+$(V)/MetalProof.vo: $(V)/MacroRun.vo
+.PHONY: metal-report metal-replay metal-audit
+metal-report: $(V)/MetalProof.vo $(V)/MetalAudit.v
+	coqc $(FLAGS) $(LOAD) $(V)/MetalAudit.v >$(B)/metal-assumptions.log
+	python3 formal/scripts/assumptions.py formal/layout/assumptions.txt $(B)/metal-assumptions.log 55
+metal-replay: $(V)/MetalProof.vo
+	ulimit -s 262144 && coqchk -bytecode-compiler yes $(LOAD) Sable.MetalProof >$(B)/metal-replay.log 2>&1 || { tail -20 $(B)/metal-replay.log; exit 1; }
+	for t in MetalProof.routed MacroRun.join RouteScene.extracted ClockPhases.sample LayoutInstance.hierarchical_lvs Routed.powered_macro; do \
+	  grep -Fx "  checking cst:Sable.$${t%.*}.$$t" $(B)/metal-replay.log || exit 1; done
+	tail -1 $(B)/metal-replay.log
+metal-audit: metal-report metal-replay

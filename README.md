@@ -46,6 +46,7 @@ the surrounding shuttle and board hardware require separate evidence.
 |---|---|
 | Replay the pilot and its mutation check | `make rocq-pilot rocq-audit` |
 | Replay the pinned physical proof and addition guest | `make rocq-release` |
+| Check [switch traces and physical pad dialogues](formal/layout/waveforms.md) | `make rocq-metal` |
 | Regenerate the verified boot program and replay the integrated proof | `make rocq-tree` |
 | Exercise the extracted services with the simulated processor and firewall | `make station-test tree-station-test` |
 | Check one candidate on the faster boot path | [Certificate instructions](formal/corpus/README.md) |

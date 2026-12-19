@@ -82,6 +82,12 @@ signal via and adds a metal-4 bridge. Each must fail at its intended stage.
 `LayoutFaults` also has a small positive test and proves that no alternative
 certificate could mask its deleted via or extra bridge.
 
+## Behaviour at the pins
+
+The [waveform proof](waveforms.md) uses the component labels established
+by this checker to propagate the digital switch model to every macro
+terminal, including reset and the routed clock distribution.
+
 ## Physical assumptions
 
 Layer meanings are part of the model. In leaf cells, 64/20 is n-well,

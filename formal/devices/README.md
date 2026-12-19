@@ -71,4 +71,6 @@ The ideal switch rules, positive supply orientation, loading, voltage range,
 storage during clock movement and settling bounds require electrical
 justification. SPICE describes the intended devices. Device geometry,
 contact extraction, abutment and mapping to deployed GDS are separate
-obligations. Timing, parasitic analysis and signoff remain necessary.
+obligations covered by [the layout checker](../layout/README.md) and
+the [physical trace proof](../layout/waveforms.md).
+Timing, parasitic analysis and signoff remain necessary.

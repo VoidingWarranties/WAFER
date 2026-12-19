@@ -441,5 +441,6 @@ are not a proof of an arbitrary host program or storage implementation.
 
 * [Powered netlist and clock traces](gates/README.md)
 * [Hierarchical GDS connectivity and device extraction](layout/README.md)
+* [From individual switch traces to sampled pad values](layout/waveforms.md)
 * [Transistor-level digital contracts](devices/README.md)
 * [Independent Magic and Netgen extraction](physical/README.md)

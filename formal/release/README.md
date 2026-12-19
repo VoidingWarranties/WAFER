@@ -28,6 +28,11 @@ A different input requires a fresh verification. The script refuses
 to silently use a modified file at its destination. Keep unrelated
 layouts outside this generated directory.
 
+Use `make rocq-metal` to replay the [physical trace proof](../layout/waveforms.md)
+on the same files. It connects the metal on each placed instance, the
+clock tree, transistor switching, all sampled macro pins and the saved
+register bits for arbitrary finite input sequences.
+
 The separate command below needs KLayout's Python package. It checks
 the archived signoff reports, the GDS and OASIS geometries and distinct
 labels, and Magic versus KLayout stream-out including the PDK exception
