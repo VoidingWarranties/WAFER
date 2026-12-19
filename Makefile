@@ -551,7 +551,8 @@ rocq-corpus:
 	python3 formal/release/bundle.py --pdk
 	$(MAKE) -f formal/Makefile PNL="$(PINNED).v" GDS="$(PINNED).gds" corpus
 
-corpus-capture: sim boot-checker
+corpus-capture: sim boot-checker station
 	test -d "$(CORE)"
 	PYTHONPATH=tools:test python3 formal/corpus/collect.py "$(CORE)" build/corpus/input
 	PYTHONPATH=tools:test python3 formal/corpus/suite.py "$(CORE)" --record
+	PYTHONPATH=tools:test python3 formal/corpus/host_suite.py "$(CORE)" --record

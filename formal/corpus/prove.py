@@ -44,30 +44,38 @@ def compile_module(label):
     print("Compiled", label, "in", round(time.monotonic()-start), "seconds", flush=True)
 
 
-def audit(names):
-    imports = " ".join(prefix + n for n in names for prefix in ("WG", "Calls"))
+def components(names, hosted):
+    for name in names:
+        yield "WG"+name, "checked"
+        yield "Calls"+name, "conversations"
+        if name in hosted:
+            yield "Host"+name, "hosted"
+
+
+def audit(names, hosted):
+    targets = list(components(names, hosted))
+    imports = " ".join(module for module, _ in targets)
     script = [f"From Corpus Require {imports}."]
-    for n in names:
-        script.append(f"Print Assumptions WG{n}.checked.")
-        script.append(f"Print Assumptions Calls{n}.conversations.")
+    for module, theorem in targets:
+        script.append(f"Print Assumptions {module}.{theorem}.")
     src = PROOFS / "Inspect.v"
     src.write_text("\n".join(script)+"\n")
     report = LOGS / "assumptions.log"
     with report.open("wb") as handle:
         subprocess.run(COQC + [str(src)], stdout=handle, check=True)
     subprocess.run(["python3", "formal/scripts/assumptions.py", "formal/corpus/assumptions.txt",
-                    str(report), str(len(names)*2)], check=True)
+                    str(report), str(len(targets))], check=True)
 
 
-def replay(names):
+def replay(names, hosted):
     label = names[0]+"-"+names[-1]
     log = LOGS / ("replay-"+label+".log.gz")
-    modules = ["Corpus."+prefix+n for n in names for prefix in ("WG", "Calls")]
+    targets = list(components(names, hosted))
+    modules = ["Corpus."+module for module, _ in targets]
     print("Replaying", *modules, flush=True)
     start = time.monotonic()
     command = ["coqchk", "-bytecode-compiler", "yes"] + LOAD + modules
-    remaining = {"Corpus.WG"+n+".checked" for n in names}
-    remaining.update("Corpus.Calls"+n+".conversations" for n in names)
+    remaining = {f"Corpus.{m}.{t}" for m, t in targets}
     with gzip.open(log, "wb", compresslevel=1) as output, subprocess.Popen(
             command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT) as p:
         for line in p.stdout:
@@ -83,7 +91,8 @@ def replay(names):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--jobs", type=int, default=1)
-    parser.add_argument("--stage", choices=["build", "calls", "audit", "replay", "all"], default="all")
+    parser.add_argument("--stage", choices=["build", "calls", "hosts", "audit", "replay", "all"], default="all")
+    parser.add_argument("--hosted", action="store_true", help="also prove catalog-bearing session transcripts")
     parser.add_argument("groups", nargs="*")
     args = parser.parse_args()
     os.environ.setdefault("OCAMLRUNPARAM", "o=32,O=88,s=2M,l=67108864")
@@ -98,19 +107,34 @@ def main():
         parser.error("expected distinct groups from manifest.json")
     for name in names:
         check_source(name, shards[name])
+    hosted = {}
+    if args.hosted or args.stage == "hosts":
+        index = json.loads(Path("formal/corpus/hosted-manifest.json").read_text())
+        for key, file in [("corpus", "manifest.json"), ("proposals", "hosted.json")]:
+            if index[key] != sha256((Path("formal/corpus") / file).read_bytes()).hexdigest():
+                raise ValueError(f"stale evidence for {file}")
+        hosted = index["shards"]
+        for name in names:
+            if name in hosted:
+                src = PROOFS / ("Host"+name+".v")
+                if sha256(src.read_bytes()).hexdigest() != hosted[name]:
+                    raise ValueError(f"changed {name}, reconstruct with host_suite.py")
 
     def build(n):
-        if args.stage != "calls":
+        if args.stage not in ("calls", "hosts"):
             compile_module("WG"+n)
-        compile_module("Calls"+n)
+        if args.stage != "hosts":
+            compile_module("Calls"+n)
+        if n in hosted:
+            compile_module("Host"+n)
 
-    if args.stage in ("all", "build", "calls"):
+    if args.stage in ("all", "build", "calls", "hosts"):
         with ThreadPoolExecutor(max_workers=args.jobs) as pool:
             list(pool.map(build, names))
     if args.stage in ("all", "audit"):
-        audit(names)
+        audit(names, hosted)
     if args.stage in ("all", "replay"):
-        replay(names)
+        replay(names, hosted)
 
 
 if __name__ == "__main__":

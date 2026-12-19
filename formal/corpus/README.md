@@ -15,6 +15,27 @@ Omit calls for a rejection proof or to exercise initialization alone. For argume
 
 The proposal in `build/certificate/LocalProof.json` is for inspection. Read `LocalProof.v` in the same directory for the propositions. The loader decision is 1 for a sealed preparation, 2 for malformed bytes, 3 for invalid code, 4 for unresolved imports, 5 for segment bounds, and 6 for the configured local limit. The other status codes belong to individual invocations. A successful proof of a trap or a rejection records that precise outcome.
 
+## One program with imports
+
+Use the same [standalone runner](../station/README.md) for a catalog
+snapshot, including the zero-object case. For example, run
+
+```sh
+PYTHONPATH=tools:test:formal/corpus python3 formal/station/fixtures.py --out build/fixtures
+make rocq-host-attest CERT_INPUT=build/fixtures/aliases.wasm \
+  CERT_CATALOG=build/fixtures/aliases.catalog CERT_COUNT=2 \
+  CERT_CALLS='[["next"],["stop",255],["read"]]'
+```
+
+The runner proposes the outcome of each turn, including the mandatory
+start when present. Rocq recomputes the boot, the tag-selected memory
+and all invocations. It checks the typed callback history at every turn.
+The proof includes the publication state and excludes any calls after a
+trapping start. Leave the call list empty for rejection or a failing
+start. This command covers normal results and traps through status 7.
+It refuses to present timeout, stack exhaustion, service failure or
+monitor disagreement as a language-level result.
+
 ## Why the replay is short enough to check
 
 * `Burst.sound` proves the individual ready edges of a packet can be composed. The byte protocol, address, direction, read snapshot and write commit point are preserved. The replay retains the full active clock count.
@@ -36,11 +57,28 @@ This is an extended run. To run a subset after building `make rocq-rapid`, use
 
 ```sh
 PYTHONPATH=tools:test python3 formal/corpus/suite.py "$CORE"
-python3 formal/corpus/prove.py table_negative wide
+PYTHONPATH=tools:test python3 formal/corpus/host_suite.py "$CORE"
+python3 formal/corpus/prove.py --hosted table_negative wide
 ```
 
-The stages `--stage build`, `--stage audit` and `--stage replay` separate compilation, assumption reporting and independent rechecking. They can operate on specified groups in manifest order. Check the full manifest when making a coverage claim. `make corpus-capture CORE=...` intentionally regenerates the proposals from the pin simulator. Review any changes to both files.
+The stages `--stage build`, `--stage audit` and `--stage replay` separate compilation, assumption reporting and independent rechecking. They can operate on specified groups in manifest order. Check the full manifest when making a coverage claim. `make corpus-capture CORE=...` intentionally regenerates the proposals from the pin simulator and the extracted runner. Review changes to the proposals and both manifests.
 
 All 2,527 binary preparations are represented, including repeated binaries and import snapshots. The guest propositions cover 16,178 independent export calls and three starts. Each guest sequence uses its own persistent instance. A snapshot can justify preparing a module without being enough to replay an imported function or another instance's writes. The text parser, registrations, global observations and actions involving sharing or imports have separate simulation evidence. The loader and guest timestamps here are for these specific snapshots and requests. The full simulator can provide a larger ambient catalog.
+
+The additional [hosted evidence](hosted.json) uses exactly the same 162
+nonempty catalog snapshots, covering 84 published instances, one trapping
+start, 63 link failures and 14 segment failures. The transcripts contain
+four starts, 35 export calls and 17 callbacks. The [second manifest](hosted-manifest.json)
+ties each set of observations to the first manifest. `TagBatch.certify`
+requires the corresponding loader proof and checks whether each snapshot
+is empty before selecting its proof. Each successful session includes the
+publication bit and the entire typed callback history at every boundary.
+
+The runner starts each snapshot with fresh storage and uses the documented
+echo service. This covers the independent `spectest` actions and the
+registered i64 identity call in `imports.wast`. It leaves 55 commands with
+catalog-bearing instances to the separate multi-instance tests. These need
+additional active instances, pre-existing storage or direct global reads.
+Use `--hosted` for all three stages, as the make target does.
 
 The loop proof in [Spin](../theories/Spin.v) uses a different certificate. After a finite prefix, every period returns to the same registers, link and extensionally equal store. Induction gives arbitrarily long finite observations and excludes an eventual halt. [RapidEdges](../theories/RapidEdges.v) covers the address limits, growth and selected failures separately.

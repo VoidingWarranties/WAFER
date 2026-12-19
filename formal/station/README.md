@@ -3,9 +3,10 @@
 The validator runs on the simulated ASIC before the first guest instruction.
 The service on the far side of the FPGA guard comes from Rocq extraction.
 It supplies record storage, checks the frozen receipt against the original
-input and resolves requests. It exposes a single closed instance. Use
-[the checked Python host](../checker/README.md) for typed imports, shared
-objects and the full reference suite.
+input and resolves requests. One generation installs a single instance.
+Choose either a closed application or a typed catalog. Use
+[the checked Python host](../checker/README.md) for an application
+that shares live objects or function implementations across instances.
 
 ## Running it
 
@@ -38,6 +39,43 @@ A call's status carries the trap code even if the command stream later
 completes successfully. The process exits with 2 on interface errors,
 3 on failed preparation or start, and 4 on timeout.
 
+## Imports and callback traces
+
+Pass `--catalog COUNT FILE` before the candidate. The file uses the
+[boot ABI](../../boot/README.md). Each catalog row describes one host
+object. Repeating the same import resolves to the same object. Distinct
+rows can have identical initial values without aliasing. The reference
+service supplies the specified scalar bits, initially zero memory and
+initially empty tables. An imported function logs all typed arguments.
+For a single result it returns the first argument of the result type
+or the all-zero value if no argument matches. This is a specific
+WasmCert host with no operating system services.
+
+```sh
+PYTHONPATH=tools:test:formal/corpus python3 formal/station/fixtures.py --out build/fixtures
+build/rocq/sable-run --trace --catalog 2 build/fixtures/aliases.catalog \
+  build/fixtures/aliases.wasm --get left --call next --call stop 255 \
+  --get right --get other --call read
+build/rocq/sable-run --seed 3 --trace --catalog 9 build/fixtures/hosted.catalog \
+  build/fixtures/hosted.wasm --call last --call indirect 9223372036854775808 4294967294 \
+  --call trap --call last
+make rocq-host
+```
+
+The first example starts at 40. The start function writes 41 through
+the second alias. The next invocation returns 42. The third turn writes
+255 before trapping. The global named `right` contains 255, the separate
+global named `other` still contains 40, and `read` returns 255.
+In the second example the final byte changes from 90 to 33 despite the
+trap. The indirect call passes a negative zero and returns its exact bits.
+
+The optional phase events contain an active clock count and a cumulative
+callback count at each normal handoff. The final callback events are in
+chronological order, with types and unsigned bits. A trapping start can
+have callbacks even though no export is ever published. The final
+summary includes stalls in the per-phase totals, counts stalls separately
+and covers control edges in the overall total.
+
 The [station tests](../../test/station.py) use a 1 GiB process limit.
 They include a 4 GiB linear memory, a table of 4,294,967,295 slots,
 overlapping segments, a crossing store, a read of the last legal byte,
@@ -66,7 +104,7 @@ Python service runs in the simulator.
 * [RamRig.candidate](../theories/RamRig.v) handles arbitrary bounded
   input bytes and synchronized typed catalogs. It distinguishes accepted
   and rejected receipts, stack exhaustion, disagreement, device failure
-  and watchdog cutoff. The standalone executable uses an empty catalog.
+  and watchdog cutoff.
 * [StationWire.session](../theories/StationWire.v) starts with candidate
   bytes, record pulses, initial hardware state and connected traces.
   [StationEnd.verified](../theories/StationEnd.v) gives the committed
@@ -82,6 +120,23 @@ Python service runs in the simulator.
   40 → 41 → 42 → 43 counter. The latter uses one start and two export
   calls. Its theorem quantifies over the initial hardware state.
   These proofs use the same physical macro and guard as the pin proofs.
+* [EchoHost](../theories/EchoHost.v), [HostImage](../theories/HostImage.v)
+  and [EchoContract](../theories/EchoContract.v) realize typed callbacks,
+  persistent global aliases and sparse imported objects. The controller
+  distinguishes a root import, a call from guest instructions and a
+  table dispatch. A direct host invocation takes 117 active clocks with
+  no result and 130 with one result. Neither cost includes external waits.
+* [TagSystem.refine](../theories/TagSystem.v) recovers the grant, committed
+  store, start count, raw arguments, results, traps, callback histories and
+  publication from completed runner transactions.
+  `TagSystem.reduces` connects ordinary results and traps to WasmCert
+  reductions. `TagSystem.encode` constructs transactions from checked runs.
+  [TagReject](../theories/TagReject.v) handles denial and isolation.
+  [TagCases](../theories/TagCases.v) combines the executable controller
+  with the exact macro, guard, ROM and input bytes. The examples include a
+  trapping start with an observable host call and the cases above.
+  [Individual certificates](../corpus/README.md) can be generated for
+  other programs, raw catalog files and sequences of calls.
 
 ## Boundary
 

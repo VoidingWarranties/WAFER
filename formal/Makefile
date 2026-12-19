@@ -1143,12 +1143,13 @@ attest host-attest: $(V)/RapidReject.vo $(PLUG)/sable_data.cmxs
 $(V)/RapidReject.vo: $(V)/RapidBoot.vo
 
 .PHONY: corpus
-corpus: $(V)/RapidCalls.vo $(V)/RapidReject.vo $(PLUG)/sable_data.cmxs
+corpus: $(V)/RapidCalls.vo $(V)/RapidReject.vo $(V)/TagBatch.vo $(PLUG)/sable_data.cmxs
 	cmp "$(PNL)" $(EQ)/input.pnl.v
 	cmp "$(GDS)" $(GEO)/chip.gds
 	test -d "$(CORE)"
 	PYTHONPATH=tools:test python3 formal/corpus/suite.py "$(CORE)"
-	python3 formal/corpus/prove.py --jobs $(JOBS)
+	PYTHONPATH=tools:test python3 formal/corpus/host_suite.py "$(CORE)"
+	python3 formal/corpus/prove.py --hosted --jobs $(JOBS)
 $(V)/RepeatPath.vo: $(V)/Burst.vo $(V)/Frontier.vo
 $(V)/LoopEntry.vo: $(V)/RapidCalls.vo
 $(V)/Spin.vo: $(V)/LoopEntry.vo $(V)/RepeatPath.vo
@@ -1208,3 +1209,4 @@ tag-report: $(V)/TagCases.vo $(V)/TagAudit.v
 	cmp "$(GDS)" $(GEO)/chip.gds
 	coqc $(FLAGS) $(LOAD) $(V)/TagAudit.v >$(B)/tag-assumptions.log
 	python3 formal/scripts/assumptions.py formal/corpus/assumptions.txt $(B)/tag-assumptions.log 44
+$(V)/TagBatch.vo: $(V)/TagCases.vo
