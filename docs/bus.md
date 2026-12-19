@@ -112,8 +112,8 @@ last byte, including for unaligned stores.
    and wait for successful halt. A trap fails instantiation.
 3. Set the entry index and preload argument slots in declaration order.
    Pulse reset and release it. Leave the module instance, globals and
-   linear memory intact across invocations. Reset only clears core control
-   state, not the external store.
+   linear memory intact across invocations. Reset clears the execution
+   registers. The external store retains its contents.
 4. At successful halt, read slot 0 for a one-result function. Ignore stack
    contents for void functions and on traps. Earlier completed side effects
    survive a trap. Reset to invoke again.

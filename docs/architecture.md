@@ -135,6 +135,11 @@ comparisons implement unordered NaN behavior and equality of the two zeros.
 Min and max distinguish signed zeros. No host floating-point library,
 Verilog real values or vendor floating-point IP is in the synthesis path.
 
+For every numeric opcode the unit completes within 299 more rising
+edges after accepting start, provided reset stays inactive and the
+opcode is held. See the [proof](verification.md#numeric-completion-bound).
+This bound concerns only internal arithmetic.
+
 ## Measured execution costs
 
 These counts come from pin-level simulation. The ready-high host accepts

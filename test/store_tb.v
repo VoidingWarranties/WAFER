@@ -31,8 +31,18 @@ module store_tb;
     );
 
     initial begin
+`ifdef SABLE_DEMO
+        // tools/standalone.py embeds the factorial module and argument 10.
+        expected = 3628800;
+        code = 0;
+        if ($test$plusargs("waves")) begin
+            $dumpfile("sable-demo.vcd");
+            $dumpvars(1, store_tb);
+        end
+`else
         if (!$value$plusargs("result=%h", expected)) $fatal(1, "no expected result");
         if (!$value$plusargs("status=%h", code)) $fatal(1, "no expected status");
+`endif
         // Reset during an in-flight request, then run two fresh instances.
         repeat (3) @(negedge clk);
         reset_n = 1;
@@ -54,6 +64,9 @@ module store_tb;
             if (done !== 1 || result !== expected || status !== code)
                 $fatal(1, "unexpected result %h or status %h", result, status);
         end
+`ifdef SABLE_DEMO
+        $display("PASS 10! = %0d, status %0d, %0d clocks per run", result, status, cycles);
+`endif
         $display("PASS FPGA store result=%h status=%h clocks=%0d", result, status, cycles);
         $finish;
     end

@@ -30,6 +30,7 @@ def report(nl, sdc, spef, lib, name):
         print("read_sdc $::env(CONSTRAINTS)", file=f)
         print("read_spef $::env(RC_FILE)", file=f)
         print("report_parasitic_annotation", file=f)
+        print("report_check_types -max_slew -max_cap -max_fanout -digits 6", file=f)
         for pin, delay in product(INPUTS + OUTPUTS, ["min", "max"]):
             direction = "-from" if pin in INPUTS else "-to"
             print(f"puts {{PIN {pin} {delay}}}", file=f)
@@ -69,19 +70,45 @@ def measure(text, period):
     return times
 
 
+def electrical(text):
+    # OpenSTA reports the least remaining margin, which for capacitance
+    # can be a small load on a weak driver. Some builds omit fanout slack.
+    rows = []
+    for section in re.split(r"^Pin +Limit +", text.split("\nPIN ")[0], flags=re.M)[1:]:
+        kind = section.split()[0]
+        row = next(line.split() for line in section.splitlines()
+                   if "(MET)" in line or "(VIOLATED)" in line)
+        pin, limit, measured = row[:3]
+        slack = float(row[3]) if len(row) >= 5 else float(limit) - float(measured)
+        rows.append((kind, pin, limit, measured, f"{slack:.6f}"))
+    if sorted(row[0] for row in rows) != ["Cap", "Fanout", "Slew"]:
+        raise ValueError("missing electrical check in OpenSTA report")
+    return rows
+
+
 def main():
     views = Path(os.environ.get("VIEWS", "runs/wokwi/final"))
     libdir = Path(os.environ["PDK_ROOT"]) / "sky130A/libs.ref/sky130_fd_sc_hd/lib"
     nl, sdc = views / f"nl/{TOP}.nl.v", views / f"sdc/{TOP}.sdc"
     period = float(re.search(r"create_clock -name clk -period ([\d.]+)", sdc.read_text())[1])
     OUT.mkdir(parents=True, exist_ok=True)
-    results = {}
+    results, limits = {}, []
     for rc, model in product(RC, PVT):
         name = f"{rc}_{model}"
         spef, = (views / "spef").glob(f"{rc}*/*.spef")
         lib = libdir / f"sky130_fd_sc_hd__{model}.lib"
         print(name, flush=True)
-        results[name] = measure(report(nl, sdc, spef, lib, name), period)
+        text = report(nl, sdc, spef, lib, name)
+        results[name] = measure(text, period)
+        limits.extend((name, *row) for row in electrical(text))
+
+    with (OUT / "electrical.csv").open("w") as f:
+        writer = csv.writer(f)
+        writer.writerow(["corner", "check", "pin", "limit", "measured", "slack"])
+        writer.writerows(limits)
+    for kind in ("Slew", "Cap", "Fanout"):
+        worst = min((row for row in limits if row[1] == kind), key=lambda row: float(row[5]))
+        print(f"{kind} minimum margin {worst[5]} at {worst[2]} in {worst[0]}")
 
     with (OUT / "summary.csv").open("w") as f:
         writer = csv.writer(f)

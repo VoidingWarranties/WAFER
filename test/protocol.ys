@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: Apache-2.0
+read_verilog -formal -DSABLE_FORMAL src/integer.v src/float.v src/numeric.v src/project.v test/protocol.v
+prep -flatten -top protocol
+chformal -lower
+memory_map
+opt_clean
+sat -seq 2 -prove-asserts -verify

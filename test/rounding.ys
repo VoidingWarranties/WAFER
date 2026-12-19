@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: Apache-2.0
+read_verilog src/integer.v src/float.v src/numeric.v
+hierarchy -check -top wasm_numeric
+proc
+expose wasm_numeric/w:state wasm_numeric/w:a wasm_numeric/w:ea wasm_numeric/w:sign
+read_verilog -formal test/rounding.v
+prep -flatten -top rounding
+chformal -lower
+memory_map
+opt_clean
+sat -seq 2 -prove-asserts -verify -show op,state,prev,ea,a,sign,result,fault,done,leading,binade,shift,units,fraction,answer,was_answer,valid,was_valid

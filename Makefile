@@ -42,9 +42,11 @@ spec: sim
 differential: sim
 	PYTHONPATH=tools python3 test/differential.py
 
-.PHONY: integration smoke check demo demo-hdl demo-c companion companion-synth companion-gates companion-route
+.PHONY: integration limits smoke check demo demo-hdl demo-c companion companion-synth companion-gates companion-route
 integration: sim
 	PYTHONPATH=tools:board python3 test/integration.py -v
+limits: sim
+	PYTHONPATH=tools:board python3 test/limits.py
 smoke:
 	$(MAKE) -C test
 check: lint numeric integration smoke replay differential
@@ -86,10 +88,22 @@ demo: sim
 	wat2wasm examples/length.wat -o build/length.wasm
 	python3 tools/run.py build/length.wasm length
 
-.PHONY: formal
-formal:
+NUMERIC_PROOFS = progress fast-numeric bitops muldiv trunc fp-setup integral fp-steps rounding
+CONTROL_PROOFS = transfer encoding control
+.PHONY: formal mutations $(NUMERIC_PROOFS) $(CONTROL_PROOFS)
+$(NUMERIC_PROOFS) $(CONTROL_PROOFS):
 	mkdir -p build
-	yosys -ql build/formal.log -p 'read_verilog -formal -DSABLE_FORMAL $(SOURCES) test/protocol.v; prep -flatten -top protocol; chformal -lower; memory_map; opt_clean; sat -seq 2 -prove-asserts -verify'
+	yosys -ql build/$@.log test/$(subst -,_,$@).ys
+	grep SUCCESS build/$@.log
+
+mutations:
+	mkdir -p build
+	python3 test/mutations.py > build/mutations.log 2>&1 || { cat build/mutations.log; exit 1; }
+	cat build/mutations.log
+
+formal: $(NUMERIC_PROOFS) $(CONTROL_PROOFS)
+	mkdir -p build
+	yosys -ql build/formal.log test/protocol.ys
 	grep SUCCESS build/formal.log
 
 UNPOWERED ?= runs/wokwi/final/nl/$(TOP).nl.v
@@ -98,14 +112,28 @@ SKY_LIB = $(PDK_ROOT)/sky130A/libs.ref/sky130_fd_sc_hd/lib/sky130_fd_sc_hd__tt_0
 equiv:
 	python3 test/equiv.py "$(UNPOWERED)" "$(SKY_LIB)" $(SOURCES)
 
+.PHONY: gate-sim gate-spec
+gate-sim: equiv sim
+	verilator -cc --exe --build -j 2 --prefix Vsable_cells --Mdir build/sky130 \
+	  -CFLAGS "-fPIC -I$(abspath build/rtl) -DSABLE_GATE_COMPARE" \
+	  -LDFLAGS "-shared $(abspath build/rtl/V$(TOP)__ALL.a)" \
+	  --top-module $(TOP) build/equiv/gates.v $(abspath test/pins.cpp) -o libsable.so
+
+gate-spec: gate-sim
+	test -d "$(CORE)"
+	PYTHONPATH=tools python3 test/spec.py --gates "$(CORE)"
+
 io-timing:
 	python3 test/io_timing.py
 
-.PHONY: trace replay gates
+.PHONY: trace replay replay-hdl gates
 trace: sim
 	PYTHONPATH=tools:board python3 test/sweep.py
 
-replay: trace
+replay: trace replay-hdl
+
+replay-hdl:
+	mkdir -p build
 	iverilog -g2012 -s replay -o build/replay $(SOURCES) test/replay.v
 	vvp build/replay
 
@@ -113,10 +141,51 @@ CELLS = $(PDK_ROOT)/sky130A/libs.ref/sky130_fd_sc_hd/verilog
 NETLIST ?= runs/wokwi/final/pnl/$(TOP).pnl.v
 GATE_DEFINES = -DGL_TEST -DFUNCTIONAL -DUSE_POWER_PINS -DSIM -DUNIT_DELAY=\#1
 GATE_SOURCES = $(CELLS)/primitives.v $(CELLS)/sky130_fd_sc_hd.v $(NETLIST)
-gates: trace
+STA ?= sta
+.PHONY: gate-model activity power
+gate-model:
+	mkdir -p build
 	iverilog -g2012 -s replay $(GATE_DEFINES) -o build/gates $(GATE_SOURCES) test/replay.v
+
+gates: trace gate-model
 	vvp build/gates
+
+activity: gate-model
+	vvp build/gates +activity
+
+power: activity
+	$(STA) -no_init -no_splash -exit test/power.tcl >build/power.log 2>&1 || { tail -25 build/power.log; exit 1; }
+	grep -Eq '^vcd +[1-9][0-9]*$$' build/power.log
+	grep -Eq '^unannotated +0$$' build/power.log
+	grep -E '^Power with|^Annotated|^Total' build/power.log
 
 companion-gates: companion-synth
 	iverilog -g2012 -s store_tb $(GATE_DEFINES) -DNO_ICE40_DEFAULT_ASSIGNMENTS -o build/fpga/gates $(ICE_CELLS) build/fpga/host.v $(GATE_SOURCES) test/store_tb.v
 	vvp build/fpga/gates +result=375f00 +status=0
+
+.PHONY: timed
+timed:
+	PDK_ROOT="$(PDK_ROOT)" VIEWS="$(or $(VIEWS),runs/wokwi/final)" python3 test/sdf.py
+
+.PHONY: signoff
+signoff:
+	python3 test/signoff.py
+
+.PHONY: layout-check stream-check
+layout-check:
+	python3 test/layout.py
+
+stream-check:
+	python3 test/streamout.py
+
+.PHONY: standalone
+standalone:
+	python3 tools/standalone.py
+	iverilog -g2005 -Wall -tnull -s $(TOP) build/wasm1-core.v
+	iverilog -g2012 -Wall -s store_tb -o build/standalone build/wasm1-demo.v
+	cd build && vvp standalone
+
+.PHONY: guide
+guide:
+	mkdir -p build
+	typst compile --root . docs/guide.typ build/guide.pdf

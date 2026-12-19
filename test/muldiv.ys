@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: Apache-2.0
+read_verilog src/integer.v src/float.v src/numeric.v
+hierarchy -check -top wasm_numeric
+proc
+expose wasm_numeric/w:state wasm_numeric/w:a wasm_numeric/w:b wasm_numeric/w:c wasm_numeric/w:count wasm_numeric/w:sign
+read_verilog -formal test/muldiv.v
+prep -flatten -top muldiv
+chformal -lower
+memory_map
+opt_clean
+sat -seq 2 -prove-asserts -verify -show op,state,prev,x,y,a,b,c,count,result,done,fault,p,q,r,n,trial,residual,take

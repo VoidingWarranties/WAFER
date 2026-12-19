@@ -8,6 +8,7 @@ also checks synchronous reset. See docs/verification.md for assumptions.
 """
 import argparse
 from collections import defaultdict
+from hashlib import sha256
 import json
 from pathlib import Path
 import shutil
@@ -97,6 +98,7 @@ def circuit(label, module, pairs, order, tmp):
 def prove(args, temp):
     abc = shutil.which("yosys-abc") or shutil.which("berkeley-abc")
     require(abc, "install yosys-abc or berkeley-abc")
+    print("Netlist SHA-256", sha256(args.netlist.read_bytes()).hexdigest())
     # Unpowered designs have no signal connections to taps and fillers.
     # Any connected port on these physical-only instances is an error.
     empty = temp / "empty.v"
@@ -106,9 +108,12 @@ def prove(args, temp):
     yosys("reference", f"read_verilog {rtl}; synth -top {TOP} -flatten -noabc; "
           "dffunmap; techmap; opt_clean; splitnets; opt -full -noff; "
           f"check -assert; write_json {temp}/ref.json")
+    # Save a separate executable model of the actual cell connections before
+    # cutting any state elements for ABC. No RTL files enter this Yosys run.
     yosys("sky130", 'read_liberty -ignore_miss_func -ignore_miss_dir -ignore_miss_data_latch '
           f'"{args.liberty}"; read_verilog {empty} "{args.netlist}"; '
-          f"hierarchy -check -top {TOP}; flatten; proc; opt_clean; techmap; opt_clean; "
+          f"hierarchy -check -top {TOP}; flatten; proc; opt_clean; check -assert; "
+          f"write_verilog -noattr {OUT}/gates.v; techmap; opt_clean; "
           f"check -assert; splitnets; write_json {temp}/mapped.json")
     a, qa = extract(temp / "ref.json")
     b, qb = extract(temp / "mapped.json")

@@ -12,16 +12,20 @@ ACCESS = ct.CFUNCTYPE(ct.c_int, ct.c_int, ct.c_uint32, ct.POINTER(U), ct.c_int)
 
 
 @lru_cache
-def library():
-    lib = ct.CDLL(str(Path(__file__).resolve().parents[1] / "build/rtl/libsable.so"))
+def library(gates=False):
+    folder = "sky130" if gates else "rtl"
+    lib = ct.CDLL(str(Path(__file__).resolve().parents[1] / "build" / folder / "libsable.so"))
+    if gates and lib.compared_pins() != 24:
+        raise RuntimeError("gate library needs the 24-bit comparison enabled")
     lib.invoke.argtypes = [ACCESS, ct.POINTER(U), U, ct.c_uint32]
     lib.invoke.restype = ct.c_int
     return lib
 
 
 class Simulator:
-    def __init__(self, seed=0, limit=100_000_000, trace=False):
+    def __init__(self, seed=0, limit=100_000_000, trace=False, *, gates=False):
         self.seed, self.limit, self.trace = seed, limit, trace
+        self.gates = gates
         self.cycles = 0
         self.executed = set()
 
@@ -54,8 +58,10 @@ class Simulator:
                 return 1
 
         cycles = U()
-        status = library().invoke(access, ct.byref(cycles), self.limit, self.seed)
+        status = library(self.gates).invoke(access, ct.byref(cycles), self.limit, self.seed)
         self.cycles += cycles.value
+        if status == -8:
+            raise RuntimeError(f"gate and RTL output mismatch at clock {cycles.value}")
         if errors:
             raise errors[0]
         if status < 0:
@@ -73,8 +79,9 @@ if __name__ == "__main__":
     p.add_argument("--seed", type=int, default=0, help="nonzero for random bus stalls")
     p.add_argument("--limit", type=int, default=100_000_000)
     p.add_argument("--trace", action="store_true")
+    p.add_argument("--gates", action="store_true", help="use the netlist built by make gate-sim")
     options = p.parse_args()
-    sim = Simulator(options.seed, options.limit, options.trace)
+    sim = Simulator(options.seed, options.limit, options.trace, gates=options.gates)
     try:
         mod = sim.instantiate(options.module)
         answer = sim.invoke(mod, options.export, options.bits)

@@ -15,14 +15,60 @@ boundaries and binds imports. Only use trusted, validated store images.
 [Datasheet](docs/info.md) · [Architecture](docs/architecture.md) ·
 [Bus and module ABI](docs/bus.md) · [FPGA controller](fpga/README.md) ·
 [Demo board](board/README.md) ·
-[Verification and layout](docs/verification.md)
+[Verification](docs/verification.md) ·
+[Physical results and electrical limits](docs/implementation.md)
+
+For a printable pinout, boot waveform, store map and timing tables, run
+`make guide`. It builds `build/guide.pdf` from [the integration guide](docs/guide.typ)
+with Typst 0.13.1, Open Sans and DejaVu Sans Mono.
+
+## Local results
+
+The RTL and loader passed all **19,270 commands** in the 73 WG 1.0 core
+tests. Repeating the suite with the routed gate logic produced identical
+results. All 24 output bits matched the RTL on each of 741,217,063 clocks.
+A separate equivalence check covered every flip-flop input and output pin.
+
+The layout passed all 19 Tiny Tapeout prechecks locally, Magic DRC
+and Netgen LVS. Routing and antenna checks found zero violations.
+At 10 MHz, [all nine corners](docs/implementation.md#electrical-review)
+met setup, hold, transition, capacitance and fanout limits. Run
+`make signoff` to check the reports after hardening. No shuttle slot
+has been reserved. This design has not been tested on silicon.
 
 ## Try it
 
-With only GNU Make and Icarus Verilog installed, run `make demo-hdl`.
-The test connects the chip and FPGA RTL, using the checked-in
+With only GNU Make and Icarus Verilog installed, run both examples from
+the project directory.
+
+```sh
+make demo-hdl
+make replay-hdl
+```
+
+The first connects the chip and FPGA RTL using the checked-in
 [factorial ROM](examples/rom/). After a reset during a bus transfer it
 runs 10! twice and checks for `0000000000375f00` (3,628,800) and status 0.
+
+The second drives a saved set of input pin values. It checks every
+clock against the demo board vectors and verifies that the chip fetched
+all 172 Wasm 1.0 opcodes. Neither test requires Python, WABT or an FPGA.
+
+For a portable copy, `make standalone` uses Python 3 and Icarus to
+produce two individual files. Use `build/wasm1-core.v` alone for the
+synthesizable Verilog-2005 chip. It combines the four chip modules.
+`build/wasm1-demo.v` contains the chip, external store, initialized
+factorial ROM and testbench. Copy that simulation file to any empty
+directory and run the following.
+
+```sh
+iverilog -g2012 -s store_tb -o demo wasm1-demo.v
+vvp demo +waves
+```
+
+This prints `PASS 10! = 3628800`. Open `sable-demo.vcd` in a waveform
+viewer, or omit `+waves` to skip recording. The clock is 10 MHz. Each
+complete run, including the controller's ROM copy, takes 12,426 clocks.
 
 On Linux, install Python 3.11 or 3.12, GNU Make, a C++20 compiler, Icarus
 Verilog, Verilator 5, Yosys and WABT. The commands below use a virtual
