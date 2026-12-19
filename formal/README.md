@@ -334,6 +334,7 @@ are listed in the corresponding `*Audit.v` file.
 | `rocq-shift-count` | Rotations, shifts with masked counts, clz, ctz and popcnt |
 | `rocq-float-fast` | Exact binary32 and binary64 fields, abs, neg, copysign, comparisons, min and max |
 | `rocq-trunc` | Eight float-to-integer conversions, 13-bit exponent operations, signed minimum and out-of-range traps |
+| `rocq-round` | Comparison-preserving sticky shifts, normalization, nearest-even rounding against Flocq and final encoding |
 | `rocq-variables` | Constants, unreachable, nop, drop, select, local and global operations, stack slots and object packets |
 | `rocq-labels` | Block, loop and if/else records, end, explicit returns, direct, conditional and table branches |
 | `rocq-calls` | Cold entry, direct and indirect calls, native invocation, local clearing, frame restoration and final result delivery |

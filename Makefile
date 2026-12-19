@@ -392,3 +392,7 @@ rocq-float-fast:
 .PHONY: rocq-trunc
 rocq-trunc:
 	$(MAKE) -f formal/Makefile trunc-audit
+
+.PHONY: rocq-round
+rocq-round:
+	$(MAKE) -f formal/Makefile round-audit

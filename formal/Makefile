@@ -656,3 +656,18 @@ trunc-report: $(V)/FloatTrunc.vo $(V)/TruncAudit.v
 trunc-audit: trunc-report
 	coqchk -bytecode-compiler yes $(LOAD) Sable.FloatTrunc >$(B)/trunc-replay.log 2>&1 || { tail -20 $(B)/trunc-replay.log; exit 1; }
 	tail -1 $(B)/trunc-replay.log
+$(V)/RoundBits.vo: $(V)/FloatSeed.vo
+$(V)/PackClock.vo: $(V)/RoundBits.vo
+$(V)/Sticky.vo: $(V)/PackClock.vo
+$(V)/Nearest.vo: $(V)/Sticky.vo
+$(V)/PackReal.vo: $(V)/Nearest.vo
+$(V)/NormalClock.vo: $(V)/PackReal.vo
+$(V)/Normalize.vo: $(V)/NormalClock.vo
+.PHONY: round-report round-audit
+round-report: $(V)/Normalize.vo $(V)/RoundAudit.v
+	coqc $(FLAGS) $(LOAD) $(V)/RoundAudit.v >$(B)/round-assumptions.log
+	python3 formal/scripts/assumptions.py formal/boot-assumptions.txt $(B)/round-assumptions.log 13
+round-audit: round-report
+	coqchk -bytecode-compiler yes $(LOAD) Sable.Normalize >$(B)/round-replay.log 2>&1 || { tail -20 $(B)/round-replay.log; exit 1; }
+	tail -1 $(B)/round-replay.log
+$(V)/FloatReal.vo: $(V)/Normalize.vo
