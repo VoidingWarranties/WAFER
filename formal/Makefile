@@ -821,3 +821,20 @@ endpoint-report: $(V)/SiliconExecution.vo $(V)/SiliconExecutionAudit.v
 endpoint-audit: endpoint-report
 	coqchk -bytecode-compiler yes $(LOAD) Sable.SiliconExecution >$(B)/endpoint-replay.log 2>&1 || { tail -20 $(B)/endpoint-replay.log; exit 1; }
 	tail -1 $(B)/endpoint-replay.log
+$(V)/Consumption.vo: $(V)/Prefix.vo
+$(V)/FlatCode.vo: $(V)/Zones.vo $(V)/Consumption.vo
+$(V)/Blocks.vo: $(V)/FlatCode.vo
+$(V)/Expression.vo: $(V)/Blocks.vo
+$(V)/LebGrammar.vo: $(V)/Consumption.vo
+$(V)/Utf8.vo: $(V)/Consumption.vo
+$(V)/Declarations.vo: $(V)/Expression.vo $(V)/Utf8.vo $(V)/LebGrammar.vo
+$(V)/Sections.vo: $(V)/Declarations.vo
+$(V)/Binary.vo: $(V)/Sections.vo
+$(V)/BinaryCases.vo: $(V)/Binary.vo $(V)/FullAdd.vo $(V)/BootImage.vo
+.PHONY: binary-report binary-audit
+binary-report: $(V)/BinaryCases.vo $(V)/BinaryAudit.v
+	coqc $(FLAGS) $(LOAD) $(V)/BinaryAudit.v >$(B)/binary-assumptions.log
+	python3 formal/scripts/assumptions.py formal/boot-assumptions.txt $(B)/binary-assumptions.log 28
+binary-audit: binary-report
+	coqchk -bytecode-compiler yes $(LOAD) Sable.BinaryCases >$(B)/binary-replay.log 2>&1 || { tail -20 $(B)/binary-replay.log; exit 1; }
+	tail -1 $(B)/binary-replay.log

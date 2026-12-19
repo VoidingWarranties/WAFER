@@ -1,0 +1,30 @@
+(* SPDX-License-Identifier: Apache-2.0 *)
+From Sable Require Import BinaryCases.
+Print Assumptions Consumption.measured.
+Print Assumptions Consumption.consumed.
+Print Assumptions LebGrammar.sound.
+Print Assumptions LebGrammar.complete.
+Print Assumptions LebGrammar.index32.
+Print Assumptions Utf8.sound.
+Print Assumptions Utf8.complete.
+Print Assumptions Utf8.names.
+Print Assumptions FlatCode.sound.
+Print Assumptions FlatCode.complete.
+Print Assumptions Blocks.ready.
+Print Assumptions Blocks.distinct.
+Print Assumptions Expression.sound.
+Print Assumptions Expression.complete.
+Print Assumptions Expression.decoded.
+Print Assumptions Declarations.placement.
+Print Assumptions Declarations.placements.
+Print Assumptions Sections.measured_custom.
+Print Assumptions Sections.custom_complete.
+Print Assumptions Sections.skips.
+Print Assumptions Sections.field.
+Print Assumptions Binary.exact.
+Print Assumptions Binary.layout.
+Print Assumptions BinaryCases.optional.
+Print Assumptions BinaryCases.rejected.
+Print Assumptions BinaryCases.add.
+Print Assumptions BinaryCases.boot.
+Print Assumptions BinaryCases.validated.
