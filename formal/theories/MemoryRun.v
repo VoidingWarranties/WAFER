@@ -112,7 +112,7 @@ Module MemoryRun.
       backed s -> active s pins snap k off (opcode l) -> s SP < 65535 ->
       let addr:=target k+off in
       if Snapshot.memory_ok snap addr (bytes l) then
-        exists v w t snap',
+        exists v w t snap', typeof v=ty l /\
           MemoryStep.step h hs st f (MemoryStep.load_code k l a off) st [MemoryStep.const v] /\
           Path.moves io snap Idle s 28
             [Read (command addr (bytes l)) w; Write (StackPort.slot (s SP)) (Linear.raw v)]
@@ -129,7 +129,7 @@ Module MemoryRun.
       cbv zeta in Z. fold addr in Z. unfold Snapshot.memory_ok.
       pose proof (state _ _ _ _ _ _ A) as S.
       destruct (_ <=? _).
-      - destruct Z as [v [w [J [D [G U]]]]].
+      - destruct Z as [v [w [Tv [J [D [G U]]]]]].
         destruct (loaded rom mut snap s l addr w m (conj B (normal _ _ _ _ _ _ A)) S image D (G rom))
           as [P [T [H [V [L E]]]]].
         set (z:=StackPort.loaded s w) in *.
@@ -140,7 +140,7 @@ Module MemoryRun.
           ltac:(discriminate) R U) as [W [Y [X Q]]].
         rewrite L in W,Q.
         exists v,w,(StackPort.result z),(StackPort.added snap (s SP) (Linear.raw v)).
-        split;[exact J|]. split;[exact (Path.compose P W)|]. split;[exact Y|].
+        split;[exact Tv|]. split;[exact J|]. split;[exact (Path.compose P W)|]. split;[exact Y|].
         split;[exact X|]. split;[exact Q|]. split;[reflexivity|]. split;[now apply StackPort.memory|]. split;[reflexivity|now split].
       - destruct Z as [J Q]. exact (conj J (failed rom mut snap s S Q)).
     Qed.

@@ -420,3 +420,7 @@ rocq-float-add:
 .PHONY: rocq-arithmetic
 rocq-arithmetic:
 	$(MAKE) -f formal/Makefile arithmetic-audit
+
+.PHONY: rocq-progress
+rocq-progress:
+	$(MAKE) -f formal/Makefile progress-audit

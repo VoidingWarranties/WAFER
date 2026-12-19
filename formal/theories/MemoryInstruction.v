@@ -42,7 +42,7 @@ Module MemoryInstruction.
       s Pages=Snapshot.pages snap -> E.encoded a (Payload.opcode l) al off d ->
       let code:=MemoryStep.load_code k l al off in
       if Snapshot.memory_ok snap (MemoryPort.target k+off) (Payload.bytes l) then
-        exists v snap' t,
+        exists v snap' t, typeof v=Payload.ty l /\
           MemoryStep.step h hs st f code st [MemoryStep.const v] /\
           successful rom mut snap s base (v::vs) (E.cost a d+14+28) snap' t d /\
           Linear.represents snap' m /\ t Pages=Snapshot.pages snap'
@@ -55,11 +55,11 @@ Module MemoryInstruction.
       pose proof (MemoryRun.reading_run h hs st f i m snap rom mut index entry image
          u k l al off (proj1 O) A F) as T. cbv zeta in T.
       destruct (Snapshot.memory_ok _ _ _).
-      - destruct T as [v [w [t [snap' [J [Q [N [S [SP0 [I [L [Z [B W]]]]]]]]]]]]].
+      - destruct T as [v [w [t [snap' [Tv [J [Q [N [S [SP0 [I [L [Z [B W]]]]]]]]]]]]]].
         assert (K:fixed u t).
         { rewrite Z. exact (fixed_read u w O (MemoryPort.state _ _ _ _ _ _ A) B W). }
         pose proof (Pop.trans _ _ _ G (proj1 K)) as Y0.
-        exists v,snap',t. split;[exact J|]. split.
+        exists v,snap',t. split;[exact Tv|]. split;[exact J|]. split.
         + split;[exact (join _ _ _ _ _ _ _ _ _ _ P (omit _ _ _ _ _ _ _ _ Q))|].
           split.
           * constructor.

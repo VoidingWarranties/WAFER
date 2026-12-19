@@ -100,29 +100,32 @@ Module Variables.
   Section Instructions.
     Context {hf:eqtype.Equality.type} (h:host hf) (hs:eqtype.Equality.sort (host_state h))
       (st:store_record (eqtype.Equality.sort hf)) (f:frame).
-    Theorem get_local rom mut snap s a base vs j v b c :
+    Lemma outer snap s anchor base j :
+      locals snap s anchor f -> anchor<=base -> indexed (f_locs f) j -> V.place false s (N.of_nat j) base.
+    Proof. intros L B J. destruct (place _ _ _ _ _ L J);unfold V.place;auto;right;lia. Qed.
+    Theorem get_local rom mut snap s a anchor base vs j v b c :
       at_pc rom snap s a base vs -> Reader.byte a=Some (32,b) ->
-      Reader.u32 b=Some (N.of_nat j,c) -> locals snap s base f ->
+      Reader.u32 b=Some (N.of_nat j,c) -> locals snap s anchor f -> anchor<=base ->
       nth_error (f_locs f) j=Some v ->
       step h hs st f [AI_basic (BI_get_local j)] st f [const v] /\
       exists es,LebRun.stream b c es /\ P.retire rom mut snap s base vs (Prefix.cost es+14) c v.
     Proof.
-      intros Q E X L K. split;[now apply r_get_local|].
-      exact (V.get _ _ _ _ _ _ _ false _ _ _ _ Q E X (place _ _ _ _ _ L (present _ _ _ K))
+      intros Q E X L D K. split;[now apply r_get_local|].
+      exact (V.get _ _ _ _ _ _ _ false _ _ _ _ Q E X (outer _ _ _ _ _ L D (present _ _ _ K))
         (proj2 L _ _ K)).
     Qed.
-    Theorem assign_local rom mut snap s a base vs tee j v b c :
+    Theorem assign_local rom mut snap s a anchor base vs tee j v b c :
       at_pc rom snap s a base (v::vs) -> Reader.byte a=Some (V.set_op false tee,b) ->
-      Reader.u32 b=Some (N.of_nat j,c) -> locals snap s base f -> indexed (f_locs f) j ->
+      Reader.u32 b=Some (N.of_nat j,c) -> locals snap s anchor f -> anchor<=base -> indexed (f_locs f) j ->
       effects h hs st f tee j v /\
       exists es t,LebRun.stream b c es /\
         path rom mut snap s (Prefix.cost es+14+14) (V.updated false s snap (N.of_nat j) v) t /\
         at_pc rom (V.updated false s snap (N.of_nat j) v) t c base (V.kept tee v vs) /\
-        Pop.context s t /\ locals (V.updated false s snap (N.of_nat j) v) t base (changed f j v).
+        Pop.context s t /\ locals (V.updated false s snap (N.of_nat j) v) t anchor (changed f j v).
     Proof.
-      intros Q E X L K. split;[now apply set_or_tee|].
+      intros Q E X L D K. split;[now apply set_or_tee|].
       destruct (V.assign _ mut _ _ _ _ _ false tee _ _ _ _ Q E X
-        (place _ _ _ _ _ L K) ltac:(discriminate)) as [es [A [t [B0 [T C0]]]]].
+        (outer _ _ _ _ _ L D K) ltac:(discriminate)) as [es [A [t [B0 [T C0]]]]].
       exists es,t. split;[exact A|]. split;[exact B0|]. split;[exact T|].
       split;[exact C0|]. exact (saved _ _ _ _ _ _ _ L K C0).
     Qed.
@@ -131,13 +134,14 @@ Module Variables.
       at_pc rom snap s a base vs -> Reader.byte a=Some (35,b) ->
       Reader.u32 b=Some (N.of_nat j,c) -> globals snap st (f_inst f) ->
       nth_error (inst_globs (f_inst f)) j=Some k ->
-      exists es v,step h hs st f [AI_basic (BI_get_global j)] st f [const v] /\
+      exists es v,(exists g,nth_error (s_globals st) k=Some g /\ v=g_val g) /\
+        step h hs st f [AI_basic (BI_get_global j)] st f [const v] /\
         LebRun.stream b c es /\ P.retire rom mut snap s base vs (Prefix.cost es+14) c v.
     Proof.
       intros Q E X F K. destruct (F _ _ K) as [g [A B0]].
       destruct (V.get _ mut _ _ _ _ _ true _ (g_val g) _ _ Q E X (or_introl eq_refl) B0)
         as [es [Z G]].
-      exists es,(g_val g). split;[|auto]. apply r_get_global.
+      exists es,(g_val g). split;[now exists g|]. split;[|auto]. apply r_get_global.
       unfold sglob_val,sglob,sglob_ind. rewrite K. cbn [option_bind]. now rewrite A.
     Qed.
     Theorem set_global rom mut snap s a base vs j k v b c :
@@ -145,7 +149,8 @@ Module Variables.
       Reader.u32 b=Some (N.of_nat j,c) -> globals snap st (f_inst f) ->
       nth_error (inst_globs (f_inst f)) j=Some k ->
       In (N.of_nat j) mut -> unique (f_inst f) j k ->
-      exists es st',step h hs st f [const v;AI_basic (BI_set_global j)] st' f [] /\
+      exists es st',(exists g,nth_error (s_globals st) k=Some g /\ st'=replace st k g v) /\
+        step h hs st f [const v;AI_basic (BI_set_global j)] st' f [] /\
         LebRun.stream b c es /\
         V.post rom mut snap s base vs (Prefix.cost es+14+14) c true false (N.of_nat j) v /\
         globals (V.updated true s snap (N.of_nat j) v) st' (f_inst f) /\
@@ -154,7 +159,7 @@ Module Variables.
       intros Q E X F K M U. destruct (F _ _ K) as [g [A B0]].
       destruct (V.assign _ mut _ _ _ _ _ true false _ _ _ _ Q E X
         (or_introl eq_refl) (fun _=>conj eq_refl M)) as [es [G H]].
-      exists es,(replace st k g v). split.
+      exists es,(replace st k g v). split;[now exists g|]. split.
       - apply r_set_global. unfold supdate_glob,sglob_ind. rewrite K. cbn [option_bind].
         unfold supdate_glob_s. now rewrite A.
       - split;[exact G|]. split;[exact H|]. split;[|repeat split;reflexivity].

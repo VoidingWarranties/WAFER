@@ -42,7 +42,7 @@ Module PageRun.
     Theorem size_run s :
       ordinary s -> s State=number Reserved -> s Op=63 ->
       Words.field 0 8 (s Data)=0 -> s SP<65535 -> s Pages=Snapshot.pages snap ->
-      exists v t,
+      exists v t, typeof v=T_i32 /\
         MemoryStep.step h hs st f [AI_basic BI_current_memory] st [MemoryStep.const v] /\
         Path.moves io snap Idle s 14 [event s v] (stack s v) Idle t /\
         ordinary t /\ t State=number Fetch /\ t SP=s SP+1 /\
@@ -50,10 +50,10 @@ Module PageRun.
     Proof.
       intros O S A D L P.
       destruct (MemoryStep.size_step h hs st f i m snap index entry image
-        s pins (proj2 O) eq_refl S A D L P) as [v [J V]].
+        s pins (proj2 O) eq_refl S A D L P) as [v [Tv [J V]]].
       destruct (StackPort.push rom mut snap s Reserved _ O S ltac:(discriminate)
         eq_refl ltac:(discriminate) L V) as [G [T [H R]]].
-      exists v,(StackPort.result s). split;[exact J|]. split;[exact G|].
+      exists v,(StackPort.result s). split;[exact Tv|]. split;[exact J|]. split;[exact G|].
       split;[exact T|]. split;[exact H|]. split;[exact R|]. split;[now apply StackPort.memory|reflexivity].
     Qed.
 
@@ -62,7 +62,7 @@ Module PageRun.
       s Pages=Snapshot.pages snap -> s MaxPages=Snapshot.limit snap -> s SP<65535 ->
       let n:=Snapshot.pages snap + MemoryPort.target k in
       if (n<=?65536) && (n<=?Snapshot.limit snap) then
-        exists m' snap' v t,
+        exists m' snap' v t, typeof v=T_i32 /\
           MemoryStep.step h hs st f (MemoryStep.growth k)
             (MemoryStep.replace_mem st i m') [MemoryStep.const v] /\
           Path.moves io snap Idle s 24 [Write Linear.growth n;event s v] snap' Idle t /\
@@ -89,7 +89,7 @@ Module PageRun.
         s pins k (proj2 O) eq_refl S B P M F) as Z.
       cbv zeta in Z. fold n in Z. destruct (_ && _) eqn:E.
       - rewrite andb_true_iff,!N.leb_le in E. destruct E as [C L].
-        destruct Z as [m' [snap' [v [J [H [A [D [R [V [YP [W [Q [I [G U]]]]]]]]]]]]]].
+        destruct Z as [m' [snap' [v [Tv [J [H [A [D [R [V [YP [W [Q [I [G U]]]]]]]]]]]]]]].
         assert (N:Addresses.total s=n) by (unfold Addresses.total,n;lia).
         assert (X:launched (step s) 176 1 Grown).
         { unfold launched. now rewrite !read_step by reflexivity. }
@@ -108,7 +108,7 @@ Module PageRun.
           eq_refl ltac:(discriminate) LF D0) as [TV [UO [US UP]]].
         rewrite PT in TV,UP.
         exists m',(StackPort.added snap' (s SP) (Linear.raw v)),v,(StackPort.result t).
-        split;[exact J|]. split;[exact (Path.compose T TV)|]. split;[exact UO|].
+        split;[exact Tv|]. split;[exact J|]. split;[exact (Path.compose T TV)|]. split;[exact UO|].
         split;[exact US|]. split;[exact UP|]. split.
         + change (step t Pages=n). rewrite <-JP. apply (keep t Grown);try assumption;try discriminate;reflexivity.
         + split;[exact (proj1 (Snapshot.growth _ _ _ Q))|]. split;[now apply StackPort.memory|].

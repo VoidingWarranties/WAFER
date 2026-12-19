@@ -742,3 +742,19 @@ arithmetic-audit: arithmetic-report
 	coqchk -bytecode-compiler yes $(LOAD) Sable.OpcodeTyping >$(B)/arithmetic-replay.log 2>&1 || { tail -20 $(B)/arithmetic-replay.log; exit 1; }
 	tail -1 $(B)/arithmetic-replay.log
 $(V)/OpcodeTyping.vo: $(V)/NumericCatalog.vo
+$(V)/Flow.vo: $(V)/MemoryStep.vo
+$(V)/StackTypes.vo: $(V)/Flow.vo
+$(V)/World.vo: $(V)/PageInstruction.vo $(V)/Variables.vo $(V)/StackTypes.vo
+$(V)/Effects.vo: $(V)/World.vo
+$(V)/Progress.vo: $(V)/Effects.vo
+$(V)/Pure.vo: $(V)/Progress.vo $(V)/Constants.vo $(V)/BasicControl.vo $(V)/OpcodeTyping.vo
+$(V)/Access.vo: $(V)/Progress.vo
+$(V)/LinearOp.vo: $(V)/Progress.vo $(V)/MemoryInstruction.vo
+$(V)/Primitive.vo: $(V)/Pure.vo $(V)/Access.vo $(V)/LinearOp.vo
+.PHONY: progress-report progress-audit
+progress-report: $(V)/Primitive.vo $(V)/ProgressAudit.v
+	coqc $(FLAGS) $(LOAD) $(V)/ProgressAudit.v >$(B)/progress-assumptions.log
+	python3 formal/scripts/assumptions.py formal/boot-assumptions.txt $(B)/progress-assumptions.log 21
+progress-audit: progress-report
+	coqchk -bytecode-compiler yes $(LOAD) Sable.Primitive >$(B)/progress-replay.log 2>&1 || { tail -20 $(B)/progress-replay.log; exit 1; }
+	tail -1 $(B)/progress-replay.log

@@ -68,7 +68,7 @@ Module MemoryStep.
       active s p snap k off (opcode l) ->
       let addr:=target k + off in
       if (addr + N.of_nat (bytes l) <=? Snapshot.pages snap*65536) then
-        exists v w,
+        exists v w, typeof v=ty l /\
           step (load_code k l a off) st [const v] /\
           request s p false addr (bytes l) /\
           (forall code, Snapshot.fetch code snap (command addr (bytes l)) = Some w) /\
@@ -85,7 +85,7 @@ Module MemoryStep.
       - pose proof (proj1 (N.leb_le _ _) E) as B.
         destruct (Linear.load_ok snap m (target k) off (bytes l) image B) as [bs [G [L V]]].
         exists (wasm_deserialise (extend l bs) (ty l)), (word bs).
-        split; [now apply read_semantics|]. split;[exact (proj1 D B)|]. split.
+        split;[destruct (ty l);reflexivity|]. split; [now apply read_semantics|]. split;[exact (proj1 D B)|]. split.
         + intro code.
           change ((if Snapshot.memory_ok snap addr (bytes l) then
                      Some (Snapshot.gather snap addr (bytes l)) else None) = Some (word bs)).
@@ -161,7 +161,7 @@ Module MemoryStep.
       let n:=Snapshot.pages snap+target k in
       let next:=Clock.next s p in
       if (n <=? 65536) && (n <=? Snapshot.limit snap) then
-        exists m' snap' v,
+        exists m' snap' v, typeof v=T_i32 /\
           step (growth k) (replace_mem m') [const v] /\
           next State = number Head /\ next Header = 176 /\ next Address = 1 /\
           next Resume = number Grown /\ next Data = n /\ next Pages = n /\
@@ -181,7 +181,7 @@ Module MemoryStep.
       destruct (_ && _) eqn:T.
       - rewrite andb_true_iff,!N.leb_le in T. destruct T as [K J].
         destruct (Linear.grows _ _ (target k) image K J) as [snap' [m' [G [W [V [_ [A Z]]]]]]].
-        exists m',snap',(page_value (Snapshot.pages snap)). split.
+        exists m',snap',(page_value (Snapshot.pages snap)). split;[reflexivity|]. split.
         + exact (@r_grow_memory_success hf h st i f m _ m' k hs index entry X G).
         + rewrite page_bits by exact C. pose proof (Addresses.grow_ok _ _ N R S
             ltac:(lia) ltac:(lia) ltac:(lia)) as Y. cbv zeta in Y. rewrite E,P in Y.
@@ -207,10 +207,10 @@ Module MemoryStep.
     Theorem size_step s p :
       Cycle.normal s -> p RstN = 1 -> s State = number Reserved -> s Op = 63 ->
       Words.field 0 8 (s Data) = 0 -> s SP < 65535 -> s Pages = Snapshot.pages snap ->
-      exists v, step [AI_basic BI_current_memory] st [const v] /\
+      exists v, typeof v=T_i32 /\ step [AI_basic BI_current_memory] st [const v] /\
                 LoadWord.pushes s p (Linear.raw v).
     Proof.
-      intros N R S O Z F P. exists (page_value (Snapshot.pages snap)). split.
+      intros N R S O Z F P. exists (page_value (Snapshot.pages snap)). split;[reflexivity|]. split.
       - exact (@r_current_memory hf h i f m _ st hs index entry (Linear.size _ _ image)).
       - rewrite (page_bits _ (Linear.capped _ _ image)),<-P.
         change (LoadWord.pushes s p (compute (Logic.pad 47 (rd Pages)) s p)).
