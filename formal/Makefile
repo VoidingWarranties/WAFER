@@ -310,3 +310,80 @@ $(V)/GdsElement.vo: $(V)/GdsStream.vo
 $(V)/Manhattan.vo: $(V)/GdsElement.vo $(V)/Contact.vo
 $(V)/Clip.vo: $(V)/Manhattan.vo
 $(V)/LeafGeometry.vo: $(V)/Clip.vo
+$(V)/LeafWire.vo: $(V)/LeafGeometry.vo $(V)/Connectivity.vo $(V)/DeviceContracts.vo
+$(V)/DevicesFromMask.vo: $(V)/LeafWire.vo
+$(GEO)/masks.ml: formal/layout/ExportMasks.v $(V)/DevicesFromMask.vo $(V)/SkyCells.vo
+	mkdir -p $(GEO)
+	cp $< $(GEO)/
+	cd $(GEO) && coqc -q -w -notation-overridden -R ../deps/koika/coq Koika -Q ../Sable Sable ExportMasks.v
+GEOOPT := ocamlfind ocamlopt -thread -rectypes -package zarith,coq-core.kernel -w -3
+$(GEO)/masks.cmx: $(GEO)/masks.ml
+	cd $(GEO) && $(GEOOPT) -c masks.mli masks.ml
+$(GEO)/input.cmx: formal/layout/input.ml
+	mkdir -p $(GEO)
+	cp $< $(GEO)/
+	cd $(GEO) && $(GEOOPT) -c input.ml
+$(GEO)/dump: formal/layout/dump.ml $(GEO)/input.cmx $(GEO)/masks.cmx
+	cp $< $(GEO)/
+	cd $(GEO) && $(GEOOPT) -linkpkg -o dump masks.cmx input.cmx dump.ml
+$(GEO)/leaves.txt: $(GEO)/dump $(SPICE_HD) $(GDS_HD)
+	$< $(GDS_HD) $(SPICE_HD) >$@
+$(V)/LeafData.v: formal/layout/leaf_hints.py $(GEO)/leaves.txt formal/gates/evidence.py | $(V)
+	PYTHONPATH=formal/gates python3 $< $(GEO)/leaves.txt $(GEO)/forests >$@
+$(V)/LeafData.vo: $(V)/Format.vo $(PLUG)/sable_data.cmxs
+$(V)/LeafSummary.vo: $(V)/DevicesFromMask.vo
+$(V)/CellLibrary.vo: $(V)/LeafSummary.vo $(V)/DeviceInstance.vo $(V)/GdsCells.vo $(V)/LeafData.vo
+.PHONY: cells-report cells-audit
+cells-report: $(V)/CellLibrary.vo $(V)/CellAudit.v
+	coqc $(FLAGS) $(LOAD) $(V)/CellAudit.v >$(B)/cell-assumptions.log
+	python3 formal/scripts/assumptions.py formal/layout/cell-axioms.txt $(B)/cell-assumptions.log 16
+cells-audit: cells-report
+	coqchk -bytecode-compiler yes $(LOAD) Sable.CellLibrary >$(B)/cell-replay.log 2>&1 || { tail -20 $(B)/cell-replay.log; exit 1; }
+	tail -1 $(B)/cell-replay.log
+$(V)/Sites.vo: $(V)/LeafSummary.vo
+$(V)/NetNames.vo: $(V)/Sites.vo
+$(V)/Pads.vo: $(V)/NetNames.vo
+$(V)/Assembly.vo: $(V)/Pads.vo
+
+$(GEO)/layout.ml: formal/layout/ExportScene.v $(V)/Assembly.vo $(V)/SkyCells.vo
+	mkdir -p $(GEO)
+	cp $< $(GEO)/
+	cd $(GEO) && coqc -q -w -notation-overridden -R ../deps/koika/coq Koika -Q ../Sable Sable ExportScene.v
+$(GEO)/layout.cmx: $(GEO)/layout.ml
+	cd $(GEO) && $(GEOOPT) -c layout.mli layout.ml
+$(GEO)/export: formal/layout/export.ml $(GEO)/input.cmx $(GEO)/layout.cmx
+	cp $< $(GEO)/
+	cd $(GEO) && $(GEOOPT) -linkpkg -o export layout.cmx input.cmx export.ml
+$(V)/Hierarchy.vo: $(V)/Assembly.vo
+$(V)/Layout.vo: $(V)/Hierarchy.vo
+$(V)/Layout.vo: $(V)/Hierarchy.vo
+$(GEO)/forest: formal/layout/forest.cpp
+	mkdir -p $(GEO)
+	$(CXX) -std=c++17 -O3 -Wall -Wextra $< -o $@
+$(GEO)/hints.bin: $(GEO)/export $(GEO)/forest $(GEO)/chip.gds $(GDS_HD) $(SPICE_HD) $(V)/PowerData.v $(V)/LeafData.v
+	set -o pipefail; ulimit -s 65536; $(GEO)/export $(GEO)/chip.gds $(GDS_HD) $(SPICE_HD) $(GEO)/forests $(EQ) | $(GEO)/forest >$@
+$(V)/ForestData.v: $(GEO)/hints.bin formal/layout/embed_forest.py formal/gates/evidence.py | $(V)
+	PYTHONPATH=formal/gates python3 formal/layout/embed_forest.py $(GEO) >$@
+$(V)/ForestData.vo: $(PLUG)/sable_data.cmxs $(V)/BlockData.vo
+$(V)/LayoutInstance.vo: $(V)/Layout.vo $(V)/CellLibrary.vo $(V)/PowerModel.vo $(V)/GdsChip.vo $(V)/ForestData.vo
+$(V)/LayoutFaults.vo: $(V)/Layout.vo
+
+$(V)/Silicon.vo: $(V)/LayoutInstance.vo $(V)/Routed.vo
+.PHONY: layout-report layout-audit layout-negative silicon-report silicon-audit
+layout-negative: $(GEO)/hints.bin formal/layout/faults.py
+	ulimit -s 65536; python3 formal/layout/faults.py $(GEO) $(GDS_HD) $(SPICE_HD) $(EQ)
+layout-report: $(V)/LayoutInstance.vo $(V)/LayoutFaults.vo $(V)/LayoutAudit.v
+	cmp "$(PNL)" $(EQ)/input.pnl.v
+	cmp "$(GDS)" $(GEO)/chip.gds
+	sha256sum -c $(GEO)/chip.sha256 $(GEO)/pdk.sha256
+	coqc $(FLAGS) $(LOAD) $(V)/LayoutAudit.v >$(B)/layout-assumptions.log
+	python3 formal/scripts/assumptions.py formal/layout/axioms.txt $(B)/layout-assumptions.log 16
+layout-audit: layout-report layout-negative
+	coqchk -bytecode-compiler yes $(LOAD) Sable.LayoutInstance Sable.LayoutFaults >$(B)/layout-replay.log 2>&1 || { tail -20 $(B)/layout-replay.log; exit 1; }
+	tail -1 $(B)/layout-replay.log
+silicon-report: macro-report device-report cells-report layout-report $(V)/Silicon.vo $(V)/SiliconAudit.v
+	coqc $(FLAGS) $(LOAD) $(V)/SiliconAudit.v >$(B)/silicon-assumptions.log
+	python3 formal/scripts/assumptions.py formal/layout/silicon-axioms.txt $(B)/silicon-assumptions.log 1
+silicon-audit: silicon-report layout-negative
+	coqchk -bytecode-compiler yes $(LOAD) Sable.Silicon Sable.Faults Sable.LayoutFaults Sable.DeviceFaults >$(B)/silicon-replay.log 2>&1 || { tail -20 $(B)/silicon-replay.log; exit 1; }
+	tail -1 $(B)/silicon-replay.log

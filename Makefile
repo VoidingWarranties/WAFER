@@ -285,3 +285,13 @@ rocq-macro:
 .PHONY: rocq-devices
 rocq-devices:
 	$(MAKE) -f formal/Makefile device-audit
+
+.PHONY: rocq-cells
+rocq-cells:
+	$(MAKE) -f formal/Makefile cells-audit
+
+.PHONY: rocq-layout rocq-silicon
+rocq-layout:
+	$(MAKE) -f formal/Makefile layout-audit
+rocq-silicon:
+	$(MAKE) -f formal/Makefile silicon-audit

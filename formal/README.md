@@ -197,3 +197,10 @@ The candidate producer uses OCaml extraction and Python packing. The
 proof checks every result again inside Rocq. Its additional assumptions
 are the reviewed integer and array primitives and their specifications
 in [the manifest](gates/reference-axioms.txt).
+
+## Physical implementation
+
+* [Powered netlist and clock traces](gates/README.md)
+* [Hierarchical GDS connectivity and device extraction](layout/README.md)
+* [Transistor-level digital contracts](devices/README.md)
+* [Independent Magic and Netgen extraction](physical/README.md)
