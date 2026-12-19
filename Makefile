@@ -328,3 +328,7 @@ release-signoff: release-files
 rocq-release:
 	python3 formal/release/bundle.py --pdk
 	$(MAKE) -f formal/Makefile PNL="$(PINNED).v" GDS="$(PINNED).gds" release-audit
+
+.PHONY: rocq-packet
+rocq-packet:
+	$(MAKE) -f formal/Makefile packet-audit

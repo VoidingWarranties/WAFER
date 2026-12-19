@@ -450,3 +450,16 @@ release-report: $(V)/SiliconAdd.vo $(V)/SiliconAddAudit.v
 release-audit: rtl-check silicon-report add-report release-report layout-negative
 	coqchk -bytecode-compiler yes $(LOAD) Sable.SiliconAdd Sable.Faults Sable.LayoutFaults Sable.DeviceFaults >$(B)/release-replay.log 2>&1 || { tail -20 $(B)/release-replay.log; exit 1; }
 	tail -1 $(B)/release-replay.log
+$(V)/Path.vo: $(V)/BusStep.vo
+$(V)/Packet.vo: $(V)/Path.vo
+$(V)/Octets.vo: $(V)/Packet.vo
+$(V)/ReadPacket.vo: $(V)/Octets.vo
+$(V)/WritePacket.vo: $(V)/Octets.vo
+.PHONY: packet-report packet-audit
+packet-report: $(V)/ReadPacket.vo $(V)/WritePacket.vo $(V)/PacketAudit.v
+	coqc $(FLAGS) $(LOAD) $(V)/PacketAudit.v >$(B)/packet-assumptions.log
+	python3 formal/scripts/assumptions.py /dev/null $(B)/packet-assumptions.log 9
+packet-audit: packet-report
+	coqchk -bytecode-compiler yes $(LOAD) Sable.ReadPacket Sable.WritePacket >$(B)/packet-replay.log 2>&1 || { tail -20 $(B)/packet-replay.log; exit 1; }
+	tail -1 $(B)/packet-replay.log
+$(V)/Machine.vo: $(V)/ReadPacket.vo $(V)/WritePacket.vo
