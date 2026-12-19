@@ -20,8 +20,9 @@ make boot-spec CORE=/path/to/spec/test/core
 
 The first example returns 3,628,800. The implementation is opt-in via
 `--boot` or `Simulator(boot=True)`. The default simulator keeps the
-WABT/Python loader for independent comparison. Running a frozen binary
-through the boot path needs no host-side decoder. WABT still translates
+WABT/Python loader for independent comparison. Plain `--boot` needs no
+host-side decoder. The optional [checked mode](../formal/checker/README.md)
+independently verifies the loader's report before publishing any effects. WABT still translates
 WAST to test binaries and handles quoted text assertions in the WG suite.
 The boot path checks malformed and invalid **binary** assertions separately.
 Each invocation has a simulation watchdog. Increase `--limit` for large

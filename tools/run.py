@@ -23,10 +23,13 @@ def library(gates=False):
 
 
 class Simulator:
-    def __init__(self, seed=0, limit=100_000_000, trace=False, *, gates=False, boot=False):
+    def __init__(self, seed=0, limit=100_000_000, trace=False, *, gates=False, boot=False,
+                 checked_boot=False):
         self.seed, self.limit, self.trace = seed, limit, trace
         self.gates = gates
-        self.boot = boot
+        self.boot = boot or checked_boot
+        self.checked_boot = checked_boot
+        self.checked_reports = [0] * 7
         self.boot_cycles = 0
         self.boot_executed = set()
         self.controller = None
@@ -94,8 +97,11 @@ if __name__ == "__main__":
     p.add_argument("--trace", action="store_true")
     p.add_argument("--gates", action="store_true", help="use the netlist built by make gate-sim")
     p.add_argument("--boot", action="store_true", help="run the frozen Wasm loader on the core")
+    p.add_argument("--checked-boot", action="store_true",
+                   help="run boot and require agreement with the extracted Rocq checker")
     options = p.parse_args()
-    sim = Simulator(options.seed, options.limit, options.trace, gates=options.gates, boot=options.boot)
+    sim = Simulator(options.seed, options.limit, options.trace, gates=options.gates,
+                    boot=options.boot, checked_boot=options.checked_boot)
     try:
         mod = sim.instantiate(options.module)
         answer = sim.invoke(mod, options.export, options.bits)

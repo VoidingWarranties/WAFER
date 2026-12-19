@@ -1,12 +1,13 @@
 """Isolated boot and handoff for Sable's pin-level store controller.
 
-The guest is never passed to Module.__init__, WABT or a host instruction
-decoder. Only the immutable bootstrap ROM has precomputed descriptors.
+Boot uses the fixed ROM on the core. Optional checked mode independently
+compares its full output against the extracted Rocq checker before handoff.
 """
 # SPDX-License-Identifier: Apache-2.0
 from dataclasses import dataclass
 from hashlib import sha256
 import json
+import subprocess
 from pathlib import Path
 from struct import Struct
 
@@ -180,6 +181,32 @@ def finish(code, objects, result, report, copy_journal):
     return Journal(code, objects, start, records)
 
 
+CHECKER = ROM.parent / "build" / "rocq" / "certify"
+REQUEST = Struct("<5IQ")
+
+
+def confirm(code, count, catalog, result, report, records):
+    """Check the same frozen buffers used by finish(). Fail closed."""
+    ensure(len(report) == REPORT.size and len(records) <= PORTS["journal"], "capture size")
+    reason = REPORT.unpack(report)[0]
+    halt = int(result is None)
+    expected = 1 + reason if halt else 1
+    ensure(1 <= expected <= 6 and (not halt or reason in range(1, 6)),
+           "unexpected loader status")
+    ensure(halt or 0 <= result < 1 << 32, "loader result width")
+    head = REQUEST.pack(len(code), count, len(catalog), halt, len(records), result or 0)
+    try:
+        # Isolate parser stack and heap exhaustion from the controller.
+        reply = subprocess.run(
+            ["prlimit", "--as=1073741824", "--stack=268435456", "--", str(CHECKER)],
+            input=head+code+catalog+report+records, capture_output=True, timeout=30)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        raise StorageFault("checker unavailable") from e
+    ensure(reply.returncode == 0, "checker failed to complete")
+    ensure(reply.stdout == f"{expected}\n".encode(), "boot and reference disagree")
+    return expected
+
+
 def run_loader(sim, code, objects, catalog):
     bus = BootBus(code, catalog, len(objects))
     try:
@@ -190,8 +217,13 @@ def run_loader(sim, code, objects, catalog):
         result = None
     finally:
         bus.active = False
-    return finish(code, objects, result, bus.copy_out("report", REPORT.size),
-                  lambda size: bus.copy_out("journal", size))
+    report = bus.copy_out("report", REPORT.size)
+    count = REPORT.unpack(report)[2]
+    records = bus.copy_out("journal", count*RECORD.size) if result is not None else b""
+    if getattr(sim, "checked_boot", False):
+        decision = confirm(code, len(objects), catalog, result, report, records)
+        sim.checked_reports[decision] += 1
+    return finish(code, objects, result, report, lambda size: records)
 
 
 def materialize(j):

@@ -457,3 +457,18 @@ rocq-deploy:
 .PHONY: rocq-source
 rocq-source:
 	$(MAKE) -f formal/Makefile source-audit
+
+.PHONY: rocq-receipt
+rocq-receipt:
+	$(MAKE) -f formal/Makefile receipt-audit
+
+.PHONY: boot-checker boot-cert-test boot-cert-spec
+boot-checker:
+	$(MAKE) -f formal/Makefile certify
+
+boot-cert-test: sim boot-checker
+	PYTHONPATH=tools:board python3 test/checker_test.py -v
+
+boot-cert-spec: sim boot-checker
+	test -d "$(CORE)"
+	PYTHONPATH=tools python3 test/spec.py --checked-boot "$(CORE)"

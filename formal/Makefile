@@ -885,3 +885,24 @@ source-report: $(V)/SiliconSource.vo $(V)/SiliconSourceAudit.v
 source-audit: source-report
 	coqchk -bytecode-compiler yes $(LOAD) Sable.SiliconSource >$(B)/source-replay.log 2>&1 || { tail -20 $(B)/source-replay.log; exit 1; }
 	tail -1 $(B)/source-replay.log
+$(V)/Claims.vo: $(V)/Install.vo $(V)/Segments.vo
+$(V)/Compact.vo: $(V)/Claims.vo
+$(V)/Journal.vo: $(V)/Compact.vo $(V)/TypeKeys.vo
+$(V)/CatalogBytes.vo: $(V)/Journal.vo
+$(V)/Receipt.vo: $(V)/CatalogBytes.vo
+$(V)/CaptureLog.vo: $(V)/Receipt.vo
+$(B)/monitor.ml: formal/checker/ExportReceipt.v $(V)/CaptureLog.vo
+	cp $< $(B)/ExportReceipt.v
+	cd $(B) && coqc $(FLAGS) -R deps/koika/coq Koika -R deps/wasm/theories Wasm -Q Sable Sable ExportReceipt.v
+$(B)/certify: formal/checker/certify.ml $(B)/monitor.ml
+	cp $< $(B)/
+	cd $(B) && ocamlfind ocamlopt -rectypes -package zarith -linkpkg -w -3 -o certify monitor.mli monitor.ml certify.ml
+.PHONY: certify
+certify: $(B)/certify
+.PHONY: receipt-report receipt-audit
+receipt-report: $(V)/CaptureLog.vo $(V)/ReceiptAudit.v
+	coqc $(FLAGS) $(LOAD) $(V)/ReceiptAudit.v >$(B)/receipt-assumptions.log
+	python3 formal/scripts/assumptions.py formal/boot-assumptions.txt $(B)/receipt-assumptions.log 18
+receipt-audit: receipt-report
+	coqchk -bytecode-compiler yes $(LOAD) Sable.CaptureLog >$(B)/receipt-replay.log 2>&1 || { tail -20 $(B)/receipt-replay.log; exit 1; }
+	tail -1 $(B)/receipt-replay.log

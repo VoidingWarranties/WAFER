@@ -352,6 +352,7 @@ are listed in the corresponding `*Audit.v` file.
 | `rocq-install` | Executable reference installer with two-way validation, named linking, atomic failure and exact WasmCert instantiation |
 | `rocq-deploy` | Check instantiation through reset, object addresses, blocks and signatures, including launch of the exact boot ROM for arbitrary bounded inputs |
 | `rocq-source` | Tie the boot and guest entry proofs to the exact powered netlist, routed GDS and cell results |
+| `rocq-receipt` | Check loader decisions and every staged word against the abstract installer, and [run the monitor](checker/README.md) |
 | `rocq-variables` | Constants, unreachable, nop, drop, select, local and global operations, stack slots and object packets |
 | `rocq-labels` | Block, loop and if/else records, end, explicit returns, direct, conditional and table branches |
 | `rocq-calls` | Cold entry, direct and indirect calls, native invocation, local clearing, frame restoration and final result delivery |
