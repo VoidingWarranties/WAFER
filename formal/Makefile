@@ -356,7 +356,6 @@ $(GEO)/export: formal/layout/export.ml $(GEO)/input.cmx $(GEO)/layout.cmx
 	cd $(GEO) && $(GEOOPT) -linkpkg -o export layout.cmx input.cmx export.ml
 $(V)/Hierarchy.vo: $(V)/Assembly.vo
 $(V)/Layout.vo: $(V)/Hierarchy.vo
-$(V)/Layout.vo: $(V)/Hierarchy.vo
 $(GEO)/forest: formal/layout/forest.cpp
 	mkdir -p $(GEO)
 	$(CXX) -std=c++17 -O3 -Wall -Wextra $< -o $@
@@ -430,3 +429,16 @@ model-report: $(V)/ModelReview.vo $(V)/ModelAudit.v
 model-audit: model-report
 	coqchk -bytecode-compiler yes $(LOAD) Sable.ModelReview >$(B)/model-replay.log 2>&1 || { tail -20 $(B)/model-replay.log; exit 1; }
 	tail -1 $(B)/model-replay.log
+$(V)/Linear.vo: $(V)/Snapshot.vo $(V)/ModelReview.vo
+$(V)/Payload.vo: $(V)/Linear.vo $(V)/Addresses.vo
+$(V)/LoadWord.vo: $(V)/Payload.vo
+$(V)/MemoryPort.vo: $(V)/LoadWord.vo
+$(V)/MemoryStep.vo: $(V)/MemoryPort.vo
+.PHONY: memory-report memory-audit
+memory-report: $(V)/MemoryStep.vo $(V)/MemoryAudit.v
+	coqc $(FLAGS) $(LOAD) $(V)/MemoryAudit.v >$(B)/memory-assumptions.log
+	python3 formal/scripts/assumptions.py formal/boot-assumptions.txt $(B)/memory-assumptions.log 17
+memory-audit: memory-report
+	coqchk -bytecode-compiler yes $(LOAD) Sable.MemoryStep >$(B)/memory-replay.log 2>&1 || { tail -20 $(B)/memory-replay.log; exit 1; }
+	tail -1 $(B)/memory-replay.log
+$(V)/BusStep.vo: $(V)/Snapshot.vo $(V)/Addresses.vo

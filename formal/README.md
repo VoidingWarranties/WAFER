@@ -234,6 +234,22 @@ in [the manifest](gates/reference-axioms.txt).
   instruction refinement and the behavior of the loader on arbitrary
   candidates are separate obligations.
 
+## Local Wasm instruction theorems
+
+`make rocq-memory` checks 17 statements about loads, stores and pages.
+[Linear](theories/Linear.v) relates every byte of the sparse store to
+WasmCert linear memory. It requires zero initialization, agreement beyond
+the current extent and a matching maximum. [Payload](theories/Payload.v)
+and [LoadWord](theories/LoadWord.v) derive signed and unsigned results from
+the Kôika shifts and concatenations, preserving floating-point payloads.
+[MemoryStep](theories/MemoryStep.v) gives the actual WasmCert reductions.
+The host, frame, memory address, contents, static offset and alignment are
+parameters. These results start at the access, load, reserved-byte or
+growth state. They require the right operands and current instance.
+They establish the next request, result and trap cases at those boundaries.
+They do not alone prove that every fetch, intervening bus cycle and
+continuation reaches those states.
+
 ## Physical implementation
 
 * [Powered netlist and clock traces](gates/README.md)

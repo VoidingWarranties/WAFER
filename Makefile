@@ -308,3 +308,7 @@ rocq-upstream:
 .PHONY: rocq-model
 rocq-model:
 	$(MAKE) -f formal/Makefile model-audit
+
+.PHONY: rocq-memory
+rocq-memory:
+	$(MAKE) -f formal/Makefile memory-audit
