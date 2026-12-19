@@ -40,6 +40,9 @@ class TreeRack(Rack):
         return reply
 
     def capture(self):
+        # At this boundary stalls are all from the evaluator. Later
+        # counts include the stalls in start and guest calls too.
+        self.active_boot = self.clock[1] - self.clock[4]
         if self.boot.result() != 0:
             raise StorageFault("bad evaluator return")
         self.stats = self.store.stats()
@@ -79,8 +82,21 @@ class TreeProfile(unittest.TestCase):
                 self.assertEqual(stats.moves, 492102)
             if code == add():
                 self.assertEqual(stats.moves, 2030540)
-                self.assertGreater(stats.collections, 0)
+                self.assertEqual((stats.nodes, stats.collections), (65536, 1))
                 self.assertIn("add", materialize(j)[1])
+
+    def test_reclamation(self):
+        # Collect on a full arena as well as at multiples of 65536.
+        # Relocation must preserve even a shared result, and cannot
+        # affect the number of interactions with the evaluator.
+        code = add()
+        output, baseline = profile(code)
+        for limit, collections in [(65536, 1), (56000, 1), (32768, 5), (25000, 25)]:
+            with self.subTest(limit=limit):
+                words, stats = profile(code, budget=limit)
+                self.assertEqual(words, output)
+                self.assertEqual((stats.nodes, stats.collections), (limit, collections))
+                self.assertEqual((stats.moves, stats.depth), (baseline.moves, baseline.depth))
 
     def test_rejection(self):
         for code, reason, exc in [
@@ -218,6 +234,8 @@ class TreeLong(unittest.TestCase):
         self.assertEqual(rack.events, ["prepare", "publish", "invoke", "invoke"])
         self.assertEqual(rack.checked_reports[1], 1)
         self.assertEqual(rack.stats.moves, 2030540)
+        self.assertEqual(rack.active_boot, 704 * rack.stats.moves + 242)
+        self.assertEqual((rack.stats.nodes, rack.stats.collections), (65536, 1))
         print(rack.counts, rack.stats)
 
 

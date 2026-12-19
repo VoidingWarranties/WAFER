@@ -20,7 +20,6 @@ struct storage {
     std::vector<ref> data;
     std::vector<byte> words;
     const ref limit;
-    ref threshold;
     std::uint64_t operations = 0;
     std::size_t max_depth = 2, peak = 0, collections = 0;
     bool failed = false;
@@ -41,7 +40,7 @@ struct storage {
     // those created at runtime, refer strictly backwards.
     storage(const byte* rom, ref size, const byte* xs, ref len, ref count,
             const byte* ys, ref width, ref budget)
-        : limit(budget), threshold(0) {
+        : limit(budget) {
         if (!size || size % 8 || size / 8 > 65535) throw fault{};
         if (len > (1u << 20) || width > (1u << 20)) throw capacity{};
         auto word = [](const byte* p) -> ref {
@@ -63,12 +62,6 @@ struct storage {
         const ref candidate = list(xs, len);
         const ref catalog = list(ys, width);
         data = {pair(pair(candidate, natural(count)), catalog), program};
-        advance();
-    }
-
-    void advance() {
-        peak = std::max(peak, heap.size());
-        threshold = static_cast<ref>(std::min<std::size_t>(limit, heap.size() * 2 + 4096));
     }
     // Mark backwards and copy forwards. Children have already been
     // relocated when their parents move. No traversal uses the C stack.
@@ -89,7 +82,6 @@ struct storage {
         }
         heap.resize(next);
         for (ref& i : data) i = map[i];
-        advance();
     }
 
     byte step(ref op) {
@@ -140,7 +132,9 @@ struct storage {
         }
         case 10:
             if (n < 2) throw fault{};
-            if (heap.size() >= threshold) compact();
+            // TreeProfile.collect. Decide from the current arena alone so
+            // that copies and replays need no hidden collection counter.
+            if (heap.size() == limit || heap.size() % 65536 == 0) compact();
             data[n-2] = pair(top(), top(2));
             data.pop_back();
             break;

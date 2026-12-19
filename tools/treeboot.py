@@ -152,8 +152,8 @@ def profile(code, count=0, catalog=b"", *, budget=BUDGET, fuel=1 << 38):
         return store.output(), store.stats()
 
 
-def journal(code, objects, catalog, output, checks=None):
-    """Keep the one-shot, delayed-publication protocol of boot.Controller."""
+def proposal(code, output):
+    """Serialize the returned words into the checked receipt format."""
     ensure(output, "no result")
     reason = output[0]
     if reason:
@@ -166,7 +166,13 @@ def journal(code, objects, catalog, output, checks=None):
         result = (len(output) - 2) // 6
         report = REPORT.pack(SEAL, 0, result, output[1], len(code))
         records = pack(f"<{6 * result}I", *output[2:])
-    if checks is not None and reason != 6:
+    return result, report, records
+
+
+def journal(code, objects, catalog, output, checks=None):
+    """Keep the one-shot, delayed-publication protocol of boot.Controller."""
+    result, report, records = proposal(code, output)
+    if checks is not None and output[0] != 6:
         checks[confirm(code, len(objects), catalog, result, report, records)] += 1
     return finish(code, objects, result, report, lambda _: records)
 

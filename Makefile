@@ -559,11 +559,12 @@ corpus-capture: sim boot-checker station
 	PYTHONPATH=tools:test python3 formal/corpus/suite.py "$(CORE)" --record
 	PYTHONPATH=tools:test python3 formal/corpus/host_suite.py "$(CORE)" --record
 
-.PHONY: tree-store tree-guard tree-lint tree-test tree-long tree-profile
+.PHONY: tree-store tree-guard tree-lint tree-test tree-long tree-profile tree-sweep
 tree-store: build/tree/store.so
 build/tree/store.so: tools/tree_store.cpp
 	mkdir -p $(@D)
-	$(CXX) -std=c++17 -Wall -Wextra -Werror -O3 -fPIC -shared $< -o $@
+	$(CXX) -std=c++17 -Wall -Wextra -Werror -O3 -fPIC -shared $< -o $@.tmp
+	mv $@.tmp $@
 tree-guard: build/tree-guard/guard.so
 build/tree-guard/guard.so: $(GUARD_RTL) $(SOURCES) test/guard.cpp test/guard_top.v
 	mkdir -p build
@@ -580,8 +581,11 @@ tree-long: tree-lint tree-store tree-guard boot-checker
 	PYTHONPATH=tools:board python3 test/tree_test.py TreeLong -v
 tree-profile: tree-store boot-checker
 	PYTHONPATH=tools:board python3 test/tree_test.py TreeProfile -v
+tree-sweep: tree-lint tree-store boot-checker
+	test -d "$(CORE)"
+	PYTHONPATH=tools:test python3 formal/corpus/tree_profile.py "$(CORE)"
 
 .PHONY: rocq-tree
 rocq-tree:
 	python3 formal/release/bundle.py --pdk
-	$(MAKE) -f formal/Makefile PNL="$(PINNED).v" GDS="$(PINNED).gds" tree-audit
+	$(MAKE) -f formal/Makefile PNL="$(PINNED).v" GDS="$(PINNED).gds" tree-system-audit

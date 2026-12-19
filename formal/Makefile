@@ -43,7 +43,7 @@ $(V)/PilotFiles.v: formal/pilot/embed.py $(P)/mapped.v $(P)/add.wasm | $(V)
 $(V)/%.v: formal/theories/%.v | $(V)
 	cp $< $@
 
-.PRECIOUS: $(V)/%.v
+.PRECIOUS: $(V)/%.v formal/theories/%.v
 $(V)/%.vo: $(V)/%.v
 	coqc $(FLAGS) $(LOAD) $<
 
@@ -1363,3 +1363,31 @@ $(V)/TreeQuota.vo: $(V)/TreeBudget.vo $(V)/TreeFault.vo $(V)/TreeRoute.vo
 $(V)/TreeTerminal.vo: $(V)/TreeQuota.vo $(V)/TreeBoard.vo
 $(V)/TreeHandoff.vo: $(V)/TreeTerminal.vo $(V)/TreeBench.vo
 $(V)/TreeTurns.vo: $(V)/TreeBenchCalls.vo $(V)/TreeEchoPort.vo
+$(V)/TreeGuest.vo: $(V)/TreeTurns.vo $(V)/TreeEchoWire.vo $(V)/TagChoice.vo
+$(V)/TreeSystem.vo: $(V)/TreeGuest.vo $(V)/TreeHandoff.vo $(V)/TreeEffects.vo
+$(V)/HeadShape.vo: $(V)/BusStep.vo $(V)/Peripheral.vo
+$(V)/GuestAccess.vo: $(V)/HeadShape.vo $(V)/Protection.vo $(V)/BoundedPort.vo
+$(V)/GuestImage.vo: $(V)/GuestAccess.vo $(V)/EchoReady.vo
+$(V)/GuestService.vo: $(V)/GuestImage.vo $(V)/EchoRoot.vo
+$(V)/GuestEffects.vo: $(V)/GuestService.vo $(V)/EchoHistory.vo
+$(V)/TreeEffects.vo: $(V)/GuestReplay.vo $(V)/TreeEchoSchedule.vo $(V)/EchoCheck.vo
+$(V)/GuestProgress.vo: $(V)/GuestService.vo $(V)/EchoReturn.vo
+$(V)/TreeOpen.vo: $(V)/GuestProgress.vo $(V)/TreeEchoWire.vo
+$(V)/TreePending.vo: $(V)/TreeOpen.vo $(V)/TreeSystem.vo
+$(V)/TreePeak.vo: $(V)/TreeTerminal.vo
+$(V)/TreeProfile.vo: $(V)/TreePeak.vo $(V)/TreeSystem.vo
+$(V)/GuestReplay.vo: $(V)/GuestEffects.vo $(V)/TreeEchoWire.vo
+$(V)/EndToEnd.vo: $(V)/TreePending.vo $(V)/TreeProfile.vo
+
+.PHONY: tree-system-report tree-system-audit
+tree-system-report: $(V)/EndToEnd.vo $(V)/TreeSystemAudit.v
+	cmp formal/guard/tree.aag $(TG)/guard/guard.aag
+	coqc $(FLAGS) $(LOAD) $(V)/TreeSystemAudit.v >$(B)/tree-system-assumptions.log
+	python3 formal/scripts/assumptions.py formal/corpus/assumptions.txt $(B)/tree-system-assumptions.log 92
+tree-system-audit: tree-report tree-system-report
+	coqchk -bytecode-compiler yes $(LOAD) Sable.EndToEnd >$(B)/tree-system-replay.log 2>&1 || { tail -20 $(B)/tree-system-replay.log; exit 1; }
+	tail -1 $(B)/tree-system-replay.log
+$(V)/TreeCache.vo: $(V)/TreeHeap.vo $(V)/IndexRam.vo
+$(V)/TreeFast.vo: $(V)/TreeCache.vo $(V)/TreeBudget.vo
+$(V)/TreeFinish.vo: $(V)/TreeFast.vo $(V)/TreeBoard.vo
+$(V)/TreeCompute.vo: $(V)/TreeFinish.vo $(V)/TreeQuota.vo

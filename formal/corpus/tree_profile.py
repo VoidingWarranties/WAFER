@@ -1,0 +1,96 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+"""Replay all official binaries on the evaluator's fast store model.
+
+Reconstruct the tests and frozen import catalogs independently of the
+evaluator. Check every decoded word using the extracted receipt checker.
+This is a differential storage test. The clock count is a prediction
+from the proved path lengths, not a measurement of a pin simulation.
+"""
+import argparse
+from collections import Counter
+from dataclasses import asdict
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+
+import suite
+from boot import confirm
+from treeboot import BUDGET, EVALUATOR, PROGRAM, profile, proposal
+
+
+def certificate(row):
+    code = bytes.fromhex(row["module"])
+    catalog = bytes.fromhex(row["catalog"])
+    count = row["count"]
+    output, stats = profile(code, count, catalog)
+    proposed = proposal(code, output)
+    checked = confirm(code, count, catalog, *proposed)
+    if checked != row["code"] or checked != 1 + output[0]:
+        raise ValueError(f"status disagreement: {checked} vs {row['code']}")
+    if max(stats.depth, stats.nodes) > BUDGET:
+        raise ValueError("unbounded store usage")
+    return dict(code=checked, output=suite.sha(proposed[1] + proposed[2]), **asdict(stats))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("core", type=Path)
+    parser.add_argument("--record", action="store_true", help="refresh reviewed storage measurements")
+    args = parser.parse_args()
+    if not __debug__:
+        parser.error("enable Python assertions")
+    table = suite.HERE / "tree.json"
+    manifest = json.loads((suite.HERE / "manifest.json").read_bytes())
+    raw = (suite.HERE / "hints.jsonl").read_bytes()
+    assert suite.sha(raw) == manifest["hints"]
+    assert subprocess.check_output(["wast2json", "--version"], text=True).strip() == manifest["wabt"]
+    hints = dict(map(json.loads, raw.splitlines()))
+    stats, results, largest = Counter(), Counter(), {}
+    digest = hashlib.sha256()
+    per_file = {}
+    samples = suite.BUILD / "tree.jsonl"
+    samples.parent.mkdir(parents=True, exist_ok=True)
+    with samples.open("wb") as stream:
+        for key, info in manifest["files"].items():
+            src = args.core / (key + ".wast")
+            assert suite.sha(src.read_bytes()) == info["source"], key
+            rows = suite.expand(src, hints[key], stats)
+            assert suite.sha(suite.encode(rows)) == info["sample"], key
+            moves = 0
+            for name, row in rows.items():
+                try:
+                    values = certificate(row)
+                except Exception as exc:
+                    raise RuntimeError(f"{key}:{row['line']} ({name})") from exc
+                encoded = suite.encode([name, values])
+                digest.update(encoded)
+                stream.write(encoded)
+                moves += values["moves"]
+                results["collections"] += values["collections"]
+                results[f"code_{values['code']}"] += 1
+                for what in ("moves", "depth", "nodes", "collections"):
+                    if what not in largest or values[what] > largest[what][1]:
+                        largest[what] = [name, values[what]]
+            per_file[key] = moves
+            print(f"{key}.wast verified {len(rows)} binaries, {moves} store operations", flush=True)
+            stream.flush()
+    assert stats == Counter(manifest["totals"])
+    for k in range(1, 7):
+        assert results[f"code_{k}"] == stats[f"code_{k}"]
+    count, total = stats["binaries"], sum(per_file.values())
+    result = dict(evaluator=EVALUATOR, program=PROGRAM, budget=BUDGET,
+                  measurements=digest.hexdigest(), binaries=count,
+                  totals=dict(sorted(results.items())), largest=largest,
+                  moves=total, active_clocks=704 * total + 242 * count, files=per_file)
+    report = json.dumps(result, indent=2) + "\n"
+    if args.record:
+        table.write_text(report)
+    else:
+        assert table.read_text() == report, "storage profile changed"
+    print("All receipts match", json.dumps({k: v for k, v in result.items() if k != "files"}))
+
+
+if __name__ == "__main__":
+    main()
