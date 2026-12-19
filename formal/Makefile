@@ -442,3 +442,11 @@ memory-audit: memory-report
 	coqchk -bytecode-compiler yes $(LOAD) Sable.MemoryStep >$(B)/memory-replay.log 2>&1 || { tail -20 $(B)/memory-replay.log; exit 1; }
 	tail -1 $(B)/memory-replay.log
 $(V)/BusStep.vo: $(V)/Snapshot.vo $(V)/Addresses.vo
+$(V)/SiliconAdd.vo: $(V)/Silicon.vo $(V)/MacroAdd.vo
+.PHONY: release-report release-audit
+release-report: $(V)/SiliconAdd.vo $(V)/SiliconAddAudit.v
+	coqc $(FLAGS) $(LOAD) $(V)/SiliconAddAudit.v >$(B)/release-assumptions.log
+	python3 formal/scripts/assumptions.py formal/release/assumptions.txt $(B)/release-assumptions.log 1
+release-audit: rtl-check silicon-report add-report release-report layout-negative
+	coqchk -bytecode-compiler yes $(LOAD) Sable.SiliconAdd Sable.Faults Sable.LayoutFaults Sable.DeviceFaults >$(B)/release-replay.log 2>&1 || { tail -20 $(B)/release-replay.log; exit 1; }
+	tail -1 $(B)/release-replay.log

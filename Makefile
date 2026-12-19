@@ -312,3 +312,19 @@ rocq-model:
 .PHONY: rocq-memory
 rocq-memory:
 	$(MAKE) -f formal/Makefile memory-audit
+
+# Pinned Kôika route. This does not use or overwrite runs/wokwi.
+RELEASE := build/rocq/release
+PINNED := $(RELEASE)/tt_submission/$(TOP)
+.PHONY: release-files release-signoff rocq-release
+release-files:
+	python3 formal/release/bundle.py --full
+
+release-signoff: release-files
+	python3 test/signoff.py $(RELEASE)/layout
+	python3 test/layout.py $(RELEASE)/tt_submission
+	python3 test/streamout.py $(RELEASE)/layout --submission $(RELEASE)/tt_submission
+
+rocq-release:
+	python3 formal/release/bundle.py --pdk
+	$(MAKE) -f formal/Makefile PNL="$(PINNED).v" GDS="$(PINNED).gds" release-audit

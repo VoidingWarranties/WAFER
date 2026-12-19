@@ -1,0 +1,146 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+"""Bind a specific route to its source and technology data. Run from the root."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import tempfile
+import zipfile
+
+TOP = "tt_um_wasm1_sable"
+HERE = Path(__file__).resolve().parent
+ARCHIVE = HERE / "route.zip"
+MANIFEST = HERE / "route.json"
+OUT = Path("build/rocq/release")
+PDK = Path("sky130A/libs.ref/sky130_fd_sc_hd")
+LIBRARY = ["lib/sky130_fd_sc_hd__tt_025C_1v80.lib", "gds/sky130_fd_sc_hd.gds",
+           "spice/sky130_fd_sc_hd.spice"]
+CIRCUIT = ["Hardware.v", "States.v", "Transfer.v", "Integer.v", "Floating.v",
+           "Numeric.v", "Decoder.v", "Control.v", "Processor.v", "Extract.v", "emit.ml"]
+INPUTS = ["info.yaml", "src/sable.v", "src/config.json", "src/signoff.sdc", "src/pnr.sdc",
+          *("formal/rtl/" + f for f in CIRCUIT)]
+GDS = f"tt_submission/{TOP}.gds"
+POWERED = f"tt_submission/{TOP}.v"
+HD = "8afc8346a57fe1ab7934ba5a6056ea8b43078e71"
+FLOW = "807bfaed31d85affadfa05e0cbb9f851604e1c59613c98165f0d0262001624a5"
+TT = "a329b99ef7e38e8c7953c06e2a02fb94bf67dbdd"
+
+
+def digest(path):
+    with Path(path).open("rb") as f:
+        return hashlib.file_digest(f, "sha256").hexdigest()
+
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def save(project, reports, pdk):
+    run = project / "runs/wokwi"
+    sub = project / "tt_submission"
+    config = json.loads((run / "resolved.json").read_text())
+    require(config["DESIGN_NAME"] == TOP and config["PDK"] == "sky130A", "wrong project")
+    require(json.loads((sub / "pdk.json").read_text())["PDK_VERSION"] == HD, "PDK pin")
+    for f in ["sable.v", "config.json", "pnr.sdc", "signoff.sdc"]:
+        require(digest(project / "src" / f) == digest(Path("src") / f), f"stale source {f}")
+    for path, rel in [(GDS, f"gds/{TOP}.gds"), (POWERED, f"pnl/{TOP}.pnl.v"),
+                      (f"tt_submission/{TOP}.lef", f"lef/{TOP}.lef")]:
+        require(digest(project / path) == digest(run / "final" / rel), f"mismatch for {path}")
+    paths = {str(p.relative_to(project)): p for p in sub.rglob("*") if p.is_file()}
+    for pattern in ["final/nl/*.v", "final/sdc/*.sdc", "final/sdf/*/*.sdf",
+                    "final/klayout_gds/*.gds", "*-openroad-stapostpnr/*/checks.rpt"]:
+        matches = sorted(run.glob(pattern))
+        require(matches, f"missing {pattern}")
+        for p in matches:
+            rel = str(p.relative_to(run)).removeprefix("final/")
+            paths["layout/" + rel] = p
+    paths["layout/final-metrics.json"] = run / "final/metrics.json"
+    paths["layout/resolved.json"] = run / "resolved.json"
+    for p in sorted(run.glob("*-openroad-stapostpnr/*/checks.rpt")):
+        log = p.with_name("sta-inputs.log")
+        src = log if log.exists() else p.with_name("sta.log")
+        with src.open("rb") as stream:
+            paths["layout/" + str(log.relative_to(run))] = stream.read(32768)
+    paths["layout/config_merged.json"] = project / "src/config_merged.json"
+    for p in reports.rglob("*"):
+        if p.is_file():
+            paths["reports/" + str(p.relative_to(reports))] = p
+    hashes = {}
+    with zipfile.ZipFile(ARCHIVE, "w") as z:
+        for name, source in sorted(paths.items()):
+            data = source if isinstance(source, bytes) else source.read_bytes()
+            hashes[name] = hashlib.sha256(data).hexdigest()
+            z.writestr(zipfile.ZipInfo(name), data, compress_type=zipfile.ZIP_DEFLATED,
+                       compresslevel=9)
+    meta = dict(format=1, top=TOP, source_commit=json.loads((sub / "commit_id.json").read_text())["commit"],
+                librelane_config_sha256=FLOW, open_pdks=HD, tt_support_tools=TT,
+                inputs={p: digest(p) for p in INPUTS},
+                pdk={str(PDK / f): digest(pdk / PDK / f) for f in LIBRARY},
+                archive=digest(ARCHIVE), files=hashes)
+    MANIFEST.write_text(json.dumps(meta, sort_keys=True, indent=2) + "\n")
+
+
+def extract(meta, full):
+    require(digest(ARCHIVE) == meta["archive"], "wrong route archive")
+    with zipfile.ZipFile(ARCHIVE) as z:
+        require(sorted(z.namelist()) == sorted(meta["files"]), "unexpected or duplicate member")
+        for name, expected in meta["files"].items():
+            path = OUT / name
+            require(OUT.resolve() in path.resolve().parents and ".." not in Path(name).parts,
+                    f"unsafe path {name}")
+            if not full and name not in (GDS, POWERED):
+                continue
+            if path.exists():
+                require(digest(path) == expected, f"changed file {path}")
+                continue
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with z.open(name) as src, tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as dst:
+                shutil.copyfileobj(src, dst)
+            tmp = Path(dst.name)
+            try:
+                require(digest(tmp) == expected, f"wrong content {name}")
+                tmp.replace(path)
+            finally:
+                tmp.unlink(missing_ok=True)
+    if full:
+        # Let the same STA scripts use the single archived copy of each SPEF.
+        for corner in ["min", "nom", "max"]:
+            name = f"{TOP}.{corner}.spef"
+            file = OUT / "tt_submission" / name
+            staged = OUT / "layout/spef" / corner / name
+            staged.parent.mkdir(parents=True, exist_ok=True)
+            if not staged.exists():
+                os.link(file, staged)
+            require(digest(file) == digest(staged), "SPEF copy changed")
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--full", action="store_true", help="also extract secondary views and reports")
+    ap.add_argument("--pdk", action="store_true", help="check all three PDK proof inputs")
+    ap.add_argument("--save", nargs=2, type=Path, metavar=("PROJECT", "REPORTS"),
+                    help="maintainer operation to replace the pinned route after review")
+    args = ap.parse_args()
+    pdk = Path(os.environ["PDK_ROOT"]) if args.pdk or args.save else None
+    if args.save:
+        save(*args.save, pdk)
+    meta = json.loads(MANIFEST.read_text())
+    require(meta["format"] == 1 and meta["top"] == TOP, "wrong release")
+    require(set(meta["inputs"]) == set(INPUTS), "source inventory")
+    require(set(meta["pdk"]) == {str(PDK / f) for f in LIBRARY}, "PDK inventory")
+    for name, expected in meta["inputs"].items():
+        require(digest(name) == expected, f"changed design input {name}")
+    if args.pdk:
+        for name, expected in meta["pdk"].items():
+            require(digest(pdk / name) == expected, f"changed technology input {name}")
+    extract(meta, args.full)
+    for name in [GDS, POWERED]:
+        print(meta["files"][name], OUT / name)
+
+
+if __name__ == "__main__":
+    main()

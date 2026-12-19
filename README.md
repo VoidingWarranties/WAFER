@@ -21,10 +21,25 @@ boundaries and binds imports. Only use trusted, validated store images.
 The [Kôika processor](formal/rtl/Processor.v) generates
 [the synthesizable Verilog](src/sable.v). The [proof build](formal/README.md)
 tracks the [implementation and verification plan](docs/plan.md) ([PDF](docs/plan.pdf)).
-The pilot and the full-processor compiler theorem have different scopes.
-The hand-written Verilog remains available for comparisons. The physical
-measurements and layout images below describe that reference revision.
-A full end-to-end Wasm-to-layout theorem is still open.
+The [routed Kôika build](formal/release/README.md) includes the exact
+[layout and gate files](formal/release/route.zip). Run `make rocq-release`
+to replay the physical proofs and the end-to-end addition example.
+The compiled circuit and netlist agree for all post-reset pin traces.
+The general Wasm refinement and validator correctness proofs remain open.
+
+## Kôika build
+
+The 3×4 layout measures 508.76 × 511.36 µm. It has 619 mapped flip-flops
+and 50,713 placed instances including fillers and taps. It passed all
+19 Tiny Tapeout prechecks locally and all nine signoff corners at 10 MHz.
+Worst setup and hold slack were +68.6625 ns and +0.0730 ns.
+The maximum fanout of 10 meets the signoff limit with zero spare loads.
+The separate placement target was 8. Delayed simulations of the
+31,233-clock board trace passed at all nine corners.
+
+The original hand-written Verilog remains available for comparisons.
+The linked guide, layout images and reference results below describe
+that earlier revision.
 
 The [integration guide](docs/guide.pdf) includes the pinout, boot waveform,
 store map and timing tables. Run `make guide` to rebuild `build/guide.pdf`
