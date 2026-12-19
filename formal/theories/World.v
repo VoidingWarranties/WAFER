@@ -17,7 +17,8 @@ Module World.
     let C:=declarations p in
     Build_t_context (tc_types_t C) (tc_func_t C) (tc_global C) (tc_table C) (tc_memory C)
       (map typeof (f_locs f)) labels (Some ret).
-  Definition static r a := (r=0 /\ a=0) \/ 6<=r.
+  (* Host replies in space 10 may change between instruction boundaries. *)
+  Definition static r a := (r=0 /\ a=0) \/ 6<=r<=9.
   Definition immutable p m :=
     forall r a,static r a -> Snapshot.get m r a=Snapshot.get (image p) r a.
   Definition sync (s:file) m :=

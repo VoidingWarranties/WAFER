@@ -793,3 +793,17 @@ execution-report: $(V)/Initial.vo $(V)/ExecutionAudit.v
 execution-audit: execution-report
 	coqchk -bytecode-compiler yes $(LOAD) Sable.Initial >$(B)/execution-replay.log 2>&1 || { tail -20 $(B)/execution-replay.log; exit 1; }
 	tail -1 $(B)/execution-replay.log
+$(V)/Frontier.vo: $(V)/Path.vo
+$(V)/Reductions.vo: $(V)/Flow.vo
+$(V)/Journey.vo: $(V)/Initial.vo $(V)/Frontier.vo $(V)/Reductions.vo
+$(V)/Transport.vo: $(V)/PortExtension.vo
+$(V)/Driver.vo: $(V)/Journey.vo $(V)/Transport.vo
+$(V)/Fragments.vo: $(V)/Frontier.vo
+$(V)/Behavior.vo: $(V)/Driver.vo $(V)/Fragments.vo $(V)/GateDialogue.vo
+.PHONY: behavior-report behavior-audit
+behavior-report: $(V)/Behavior.vo $(V)/BehaviorAudit.v
+	coqc $(FLAGS) $(LOAD) $(V)/BehaviorAudit.v >$(B)/behavior-assumptions.log
+	python3 formal/scripts/assumptions.py formal/behavior-assumptions.txt $(B)/behavior-assumptions.log 16
+behavior-audit: behavior-report
+	coqchk -bytecode-compiler yes $(LOAD) Sable.Behavior >$(B)/behavior-replay.log 2>&1 || { tail -20 $(B)/behavior-replay.log; exit 1; }
+	tail -1 $(B)/behavior-replay.log
