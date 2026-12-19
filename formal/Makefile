@@ -1104,3 +1104,49 @@ station-report: $(V)/StationDemo.vo $(V)/StationAudit.v
 station-audit: station-report
 	coqchk -bytecode-compiler yes $(LOAD) Sable.StationDemo >$(B)/station-replay.log 2>&1 || { tail -20 $(B)/station-replay.log; exit 1; }
 	tail -1 $(B)/station-replay.log
+$(V)/Burst.vo: $(V)/Machine.vo $(V)/BatchClock.vo $(V)/RamPort.vo $(V)/Protection.vo
+$(V)/BurstBoot.vo: $(V)/Burst.vo $(V)/BootRam.vo $(V)/BootReplay.vo
+$(V)/BankArray.vo: $(V)/BatchClock.vo $(V)/BusStep.vo
+$(V)/Quick.vo: $(V)/BankArray.vo
+$(V)/QuickLogic.v: $(V)/Logic.v | $(V)
+	sed -e 's/Require Export Mirror\./Require Export Quick./' \
+	  -e 's/^Import ListNotations Mirror\./Import ListNotations Mirror Quick./' \
+	  -e 's/Logic\.$$/QuickLogic./' -e 's/mirror_scope/quick_scope/g' \
+	  -e 's/Mirror.reset/Quick.reset/g' $< >$@
+$(V)/QuickLogic.vo: $(V)/Quick.vo
+$(V)/QuickClock.vo: $(V)/QuickLogic.vo $(V)/Burst.vo
+$(V)/Rapid.vo: $(V)/QuickClock.vo
+$(V)/RapidBoot.vo: $(V)/Rapid.vo $(V)/BurstBoot.vo
+$(V)/RapidCalls.vo: $(V)/RapidBoot.vo $(V)/StationWire.vo
+.PHONY: rapid-report rapid-audit
+rapid-report: $(V)/RapidReject.vo $(V)/RapidEdges.vo $(V)/Spin.vo $(V)/RapidAudit.v
+	cmp "$(PNL)" $(EQ)/input.pnl.v
+	cmp "$(GDS)" $(GEO)/chip.gds
+	coqc $(FLAGS) $(LOAD) $(V)/RapidAudit.v >$(B)/rapid-assumptions.log
+	python3 formal/scripts/assumptions.py formal/corpus/assumptions.txt $(B)/rapid-assumptions.log 47
+rapid-audit: rapid-report
+	coqchk -bytecode-compiler yes $(LOAD) Sable.RapidReject Sable.RapidEdges Sable.Spin >$(B)/rapid-replay.log 2>&1 || { tail -20 $(B)/rapid-replay.log; exit 1; }
+	tail -1 $(B)/rapid-replay.log
+$(V)/RapidEdges.vo: $(V)/RapidCalls.vo
+
+.PHONY: attest
+export CERT_INPUT CERT_CALLS
+attest: $(V)/RapidCalls.vo $(V)/RapidReject.vo $(PLUG)/sable_data.cmxs
+	cmp "$(PNL)" $(EQ)/input.pnl.v
+	cmp "$(GDS)" $(GEO)/chip.gds
+	PYTHONPATH=tools:test python3 formal/corpus/attest.py
+	coqc -noglob $(FLAGS) $(LOAD) -Q build/certificate Attest build/certificate/LocalProof.v
+	coqchk -bytecode-compiler yes $(LOAD) -Q build/certificate Attest Attest.LocalProof >build/certificate/replay.log 2>&1 || { tail -20 build/certificate/replay.log; exit 1; }
+	tail -1 build/certificate/replay.log
+$(V)/RapidReject.vo: $(V)/RapidBoot.vo
+
+.PHONY: corpus
+corpus: $(V)/RapidCalls.vo $(V)/RapidReject.vo $(PLUG)/sable_data.cmxs
+	cmp "$(PNL)" $(EQ)/input.pnl.v
+	cmp "$(GDS)" $(GEO)/chip.gds
+	test -d "$(CORE)"
+	PYTHONPATH=tools:test python3 formal/corpus/suite.py "$(CORE)"
+	python3 formal/corpus/prove.py --jobs $(JOBS)
+$(V)/RepeatPath.vo: $(V)/Burst.vo $(V)/Frontier.vo
+$(V)/LoopEntry.vo: $(V)/RapidCalls.vo
+$(V)/Spin.vo: $(V)/LoopEntry.vo $(V)/RepeatPath.vo

@@ -526,3 +526,23 @@ rocq-watchdog:
 rocq-station:
 	python3 formal/release/bundle.py --pdk
 	$(MAKE) -f formal/Makefile PNL="$(PINNED).v" GDS="$(PINNED).gds" station-audit
+
+.PHONY: rocq-rapid
+rocq-rapid:
+	python3 formal/release/bundle.py --pdk
+	$(MAKE) -f formal/Makefile PNL="$(PINNED).v" GDS="$(PINNED).gds" rapid-audit
+
+.PHONY: rocq-attest
+rocq-attest: sim boot-checker
+	python3 formal/release/bundle.py --pdk
+	$(MAKE) -f formal/Makefile PNL="$(PINNED).v" GDS="$(PINNED).gds" attest
+
+.PHONY: rocq-corpus corpus-capture
+rocq-corpus:
+	python3 formal/release/bundle.py --pdk
+	$(MAKE) -f formal/Makefile PNL="$(PINNED).v" GDS="$(PINNED).gds" corpus
+
+corpus-capture: sim boot-checker
+	test -d "$(CORE)"
+	PYTHONPATH=tools:test python3 formal/corpus/collect.py "$(CORE)" build/corpus/input
+	PYTHONPATH=tools:test python3 formal/corpus/suite.py "$(CORE)" --record
