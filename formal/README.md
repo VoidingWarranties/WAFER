@@ -354,6 +354,7 @@ are listed in the corresponding `*Audit.v` file.
 | `rocq-source` | Tie the boot and guest entry proofs to the exact powered netlist, routed GDS and cell results |
 | `rocq-receipt` | Check loader decisions and every staged word against the abstract installer, and [run the monitor](checker/README.md) |
 | `rocq-handover` | Prove isolation through partial requests, restricted-port replay, rollback and handoff from the boot macro to every admitted guest |
+| `rocq-system` | Combine a checked boot receipt with start, trap and repeated stateful exports on the exact powered macro |
 | `rocq-variables` | Constants, unreachable, nop, drop, select, local and global operations, stack slots and object packets |
 | `rocq-labels` | Block, loop and if/else records, end, explicit returns, direct, conditional and table branches |
 | `rocq-calls` | Cold entry, direct and indirect calls, native invocation, local clearing, frame restoration and final result delivery |

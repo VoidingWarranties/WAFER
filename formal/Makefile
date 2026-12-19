@@ -919,3 +919,17 @@ handover-report: $(V)/GateBoot.vo $(V)/GateBootAudit.v
 handover-audit: handover-report
 	coqchk -bytecode-compiler yes $(LOAD) Sable.GateBoot >$(B)/handover-replay.log 2>&1 || { tail -20 $(B)/handover-replay.log; exit 1; }
 	tail -1 $(B)/handover-replay.log
+$(V)/Rearm.vo: $(V)/Deploy.vo
+$(V)/BoundedPort.vo: $(V)/External.vo
+$(V)/Invocation.vo: $(V)/Rearm.vo $(V)/BoundedPort.vo $(V)/GateBoot.vo
+$(V)/Session.vo: $(V)/Invocation.vo $(V)/Handoff.vo
+$(V)/System.vo: $(V)/Session.vo
+.PHONY: system-report system-audit
+system-report: $(V)/System.vo $(V)/SystemAudit.v
+	cmp "$(PNL)" $(EQ)/input.pnl.v
+	cmp "$(GDS)" $(GEO)/chip.gds
+	coqc $(FLAGS) $(LOAD) $(V)/SystemAudit.v >$(B)/system-assumptions.log
+	python3 formal/scripts/assumptions.py formal/release/assumptions.txt $(B)/system-assumptions.log 17
+system-audit: system-report
+	coqchk -bytecode-compiler yes $(LOAD) Sable.System >$(B)/system-replay.log 2>&1 || { tail -20 $(B)/system-replay.log; exit 1; }
+	tail -1 $(B)/system-replay.log

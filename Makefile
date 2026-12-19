@@ -476,3 +476,7 @@ boot-cert-spec: sim boot-checker
 .PHONY: rocq-handover
 rocq-handover:
 	$(MAKE) -f formal/Makefile handover-audit
+
+.PHONY: rocq-system
+rocq-system:
+	$(MAKE) -f formal/Makefile system-audit
