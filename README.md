@@ -18,9 +18,20 @@ boundaries and binds imports. Only use trusted, validated store images.
 [Verification](docs/verification.md) ·
 [Physical results and electrical limits](docs/implementation.md)
 
-For a printable pinout, boot waveform, store map and timing tables, run
-`make guide`. It builds `build/guide.pdf` from [the integration guide](docs/guide.typ)
-with Typst 0.13.1, Open Sans and DejaVu Sans Mono.
+The [implementation and verification plan](docs/plan.md) ([PDF](docs/plan.pdf))
+describes the proposed Kôika processor, validator and loader written in Wasm,
+and proofs connecting WasmCert to the submitted layout. The current design
+uses Verilog and an external loader.
+
+The [integration guide](docs/guide.pdf) includes the pinout, boot waveform,
+store map and timing tables. Run `make guide` to rebuild `build/guide.pdf`
+from [the Typst source](docs/guide.typ) with Typst 0.13.1, Open Sans and
+DejaVu Sans Mono.
+
+See the [layout and verification figures](docs/sable-figures.pdf) for the
+cell placement, wiring layers and reference package. To highlight individual
+parts of the processor, download the [placement explorer](docs/sable-explorer.svg)
+and open it in a browser.
 
 ## Local results
 
