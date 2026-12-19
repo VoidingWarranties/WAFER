@@ -1,156 +1,136 @@
 # Physical implementation
 
-**tt_um_wasm1_sable** • sky130A • 3×4 tiles • 508.76 × 511.36 µm • 10 MHz
+The Kôika design fits the original **3 × 4 Tiny Tapeout tiles**. The
+macro is 508.76 × 511.36 µm on SKY130A. Its area is 0.26016 mm². It
+uses a single 10 MHz clock. All 19 applicable Tiny Tapeout prechecks
+passed locally. The [archive](../formal/release/route.zip) contains
+the exact candidate GDS and the powered netlist covered by the proof.
 
-![Routed Sable macro, rendered from the final GDS](layout.png)
+![Actual metal routing and vias of the Kôika processor](wiring.png)
 
-The layout passed all 19 applicable Tiny Tapeout prechecks locally.
-Magic reported zero DRC errors. Netgen matched the extracted and schematic
-circuits. OpenROAD ended with zero routing and antenna violations. Worst
-setup slack was +65.7200 ns and worst hold slack was
-+0.0566 ns at a 100 ns period. These results apply to
-the macro. Shuttle integration and physical testing are still required.
+KLayout rendered the [pinned GDS](../formal/release/route.json).
+Dark blue shows local interconnect and metal 1, teal shows metal 2,
+orange shows metal 3, and pale gold shows metal 4. White marks the pin
+rectangles. The 13 pairs of long vertical rails feed the rows of cells.
+The 43 small signal pins run along the top edge. These are on-die
+connections to the Tiny Tapeout harness. The package is shared.
+
+To reproduce the figure, use KLayout 0.29.12's Python package.
+
+```sh
+make release-files
+python3 formal/release/plot.py
+```
+
+The renderer checks the input digest and writes `build/wiring.png`.
+For the older floorplan, see the [reference build](reference-implementation.md).
 
 ## Electrical review
 
-**All nine signoff corners met the transition, capacitance and fanout
-limits.** A separate OpenSTA run measured the following values on the
-exported netlist and extracted wiring.
+Worst setup slack is **+68.6625 ns**. Worst hold slack is **+0.0730 ns**.
+The nine OpenSTA corners combine minimum, nominal and maximum interconnect
+parasitics with fast, typical and slow cell libraries. Each report has zero
+transition, capacitance and fanout violations at the signoff limits.
 
-| Constraint | Pin | Corner | Measured | Limit |
+| Wire model and cell corner | Setup (ns) | Hold (ns) |
+|---|---:|---:|
+| `min_ff_n40C_1v95` | +76.5029 | +0.0730 |
+| `min_tt_025C_1v80` | +74.7224 | +0.2769 |
+| `min_ss_100C_1v60` | +69.5676 | +0.7773 |
+| `nom_ff_n40C_1v95` | +76.3968 | +0.0747 |
+| `nom_tt_025C_1v80` | +74.5643 | +0.2793 |
+| `nom_ss_100C_1v60` | +69.1313 | +0.7876 |
+| `max_ff_n40C_1v95` | +76.2946 | +0.0767 |
+| `max_tt_025C_1v80` | +74.4184 | +0.2822 |
+| `max_ss_100C_1v60` | +68.6625 | +0.8003 |
+
+| Tightest constraint | Pin | Corner | Measured | Signoff limit |
 |---|---|---|---:|---:|
-| Transition | `wire3415/A` | `max_ss_100C_1v60` | 0.5662 ns | 0.7500 ns |
-| Capacitance | `_15736_/Y` | `max_ss_100C_1v60` | 4.676 fF | 20.152 fF |
-| Fanout | `clkbuf_2_0_0_clk/X` | `nom_tt_025C_1v80` | 9 | 10 |
+| Transition | `fanout3197/A` | `max_ss_100C_1v60` | 0.687732 ns | 0.750000 ns |
+| Capacitance | `_12393_/Y` | `max_ss_100C_1v60` | 4.019 fF | 15.574 fF |
+| Fanout | `max_cap3720/X` | `nom_tt_025C_1v80` | 10 | 10 |
 
-The capacitance entry is the smallest remaining margin relative to
-the applicable limit. A different pin can have a larger load.
+The capacitance row gives the smallest margin to a pin's own limit.
+The [placement target](../src/pnr.sdc) of eight loads leaves some
+room for diodes. The independent electrical CSV uses that target and
+reports −2. The [signoff constraints](../src/signoff.sdc) allow ten,
+leaving **zero spare loads** on the busiest net. Recheck any changes
+to the load or the design.
 
-During placement, [pnr.sdc](../src/pnr.sdc) limits fanout to 8.
-This leaves room for antenna diodes added later. At signoff,
-[signoff.sdc](../src/signoff.sdc) loads the standard constraints,
-including a fanout limit of 10. The table uses that final limit.
-The exported SDC still contains the placement target, so the independent
-CSV reports a margin of −1 for fanout 9. The margin against the signoff
-limit is +1. All nine `checks.rpt` files report zero fanout violations.
-
-For early sizing, the design uses a conservative wiring model in
-[config.json](../src/config.json). On a preliminary layout the maximum
-RC extraction gave about 0.21 fF/µm median total capacitance per unit
-length on signal nets from 10 to 100 µm. The planning values are 0.23,
-0.23, 0.27 and 0.24 fF/µm for met1 through met4. Signoff reads the
-extracted minimum, nominal and maximum SPEFs for the final wiring.
-
-Clock and data repeaters break up long routes. Synthesis and resizing
-exclude a set of small buffers and delay cells that produced slow
-edges in earlier trials.
-
-The table gives slack in nanoseconds. The last three columns count
-violating pins in each report. A net can appear at many pins and a pin
-can appear at several corners. The limits are 0.75 ns transition,
-0.2 pF or the stricter library limit, and fanout 10.
-
-| Wire model and cell corner | Setup | Hold | Slew | Load | Fanout |
-|---|---:|---:|---:|---:|---:|
-| `nom_tt_025C_1v80` | +75.6974 | +0.2382 | 0 | 0 | 0 |
-| `nom_ss_100C_1v60` | +66.2159 | +0.7029 | 0 | 0 | 0 |
-| `nom_ff_n40C_1v95` | +77.0927 | +0.0580 | 0 | 0 | 0 |
-| `min_tt_025C_1v80` | +75.8094 | +0.2347 | 0 | 0 | 0 |
-| `min_ss_100C_1v60` | +66.6905 | +0.6970 | 0 | 0 | 0 |
-| `min_ff_n40C_1v95` | +77.1683 | +0.0566 | 0 | 0 | 0 |
-| `max_tt_025C_1v80` | +75.5792 | +0.2434 | 0 | 0 | 0 |
-| `max_ss_100C_1v60` | +65.7200 | +0.7117 | 0 | 0 | 0 |
-| `max_ff_n40C_1v95` | +77.0099 | +0.0596 | 0 | 0 | 0 |
-
-The three RC extractions are crossed with typical (25 °C, 1.80 V),
-slow (100 °C, 1.60 V) and fast (−40 °C, 1.95 V) libraries. OpenSTA
-reported 9.5109 ns maximum input setup and 1.6159 ns maximum
-input hold. Clock-to-output arrival ranged from 1.1505 to 7.8842 ns.
-Allow for the shuttle mux, pads, clock skew, board and external controller
-in addition to these macro numbers. See [the interface timing
-method](verification.md#external-interface-timing).
+The worst macro input requirements were 9.691879 ns setup and 1.905136 ns
+hold, both on `uio_in[1]`. Output arrivals ranged from 1.232311 ns on
+`uo_out[0]` to 10.380602 ns on `uio_out[2]`. Budget for the mux, pads,
+clock skew, board and store separately. Slowing the clock cannot repair
+a hold violation. See the [measurement method](verification.md#external-interface-timing).
 
 ## Area, routing and power
 
-| Metric | Result |
-|---|---:|
-| Mapped logic cells before placement | 9,633 |
-| Mapped cell area before placement | 96,349.91 µm² |
-| Rising-edge flip-flops | 641 |
-| Cells excluding fill and taps, Tiny Tapeout report | 13,985 |
-| Instances including taps and fill | 51,326 |
-| Signal routing length | 754.614 mm |
-| Highest signal metal | met4 |
+| Metric | Reference Verilog | Kôika release |
+|---|---:|---:|
+| Mapped cells before placement | 9,633 | 9,586 |
+| Mapped area (µm²) | 96,349.91 | 95,128.736 |
+| Mapped rising-edge flip-flops | 641 | 619 |
+| Placed instances excluding taps and fill | 13,985 | 14,227 |
+| All placed instances | 51,326 | 50,713 |
+| Routed wire length (mm) | 754.614 | 783.097 |
+| Highest signal metal | met4 | met4 |
+| Worst hold (ns) | +0.0566 | +0.0730 |
 
-At nominal conditions, OpenSTA estimated 0.758 mW average
-power using [the gate replay](verification.md#replay-power-estimate)
-with activity recorded on all 48,527 modeled pins. This is a functional
-simulation estimate over 3.1233 ms at 10 MHz and excludes external
-storage. It is workload-dependent. Default activity gave 3.89 mW.
-The default-activity power-grid analysis reported 54.7 µV maximum VPWR drop
-and 62.4 µV maximum VGND rise. Workload activity and the real supply
-network can change those values. Seven unused inputs are intentional
-(`ena` and `uio_in[7:2]`). Zero critical pins were disconnected.
+The source has 623 state bits. Three LEB return bits duplicate others
+and one is constant under the proved reset invariant. This accounts for
+the 619 flip-flops in the final netlist. Synthesis area fell by 1.27%
+while the routes grew by 3.77%. No smaller outline has been qualified.
+
+At nominal conditions OpenSTA estimated 0.7563322 mW for the
+[board replay](verification.md#replay-power-estimate), using 48,756
+pin activities over 3.1233 ms. Default activity in the same OpenSTA
+run gave 5.754 mW. The flow's static grid analysis reported 41.52 µV
+maximum VPWR drop and 47.39 µV maximum VGND rise. Power is workload
+dependent and excludes the external store. Seven unused inputs
+(`ena` and `uio_in[7:2]`) are intentional. No critical pins were
+disconnected.
 
 ## Checks on the routed implementation
 
-- Yosys and ABC proved all 24 output bits and 641 next-state bits
-  equivalent to the generically synthesized logic under the documented
-  state mapping.
-- The [full WG 1.0 suite](verification.md#full-suite-on-the-routed-logic)
-  passed on the post-route cell functions and loader. Each of the
-  741,217,063 rising edges produced the same 24 output bits as the RTL.
-- The powered Sky130 netlist passed the cocotb pin test. It matched
-  every clock of the 31,233-clock all-opcode trace. Simulated with the
-  synthesized iCE40 external store, it produced 3,628,800 for 10!.
-- Both models returned 42 with the value or control stack exactly
-  full. Asking for one more slot trapped with status 9. All 42,807,742
-  clocks of the [boundary tests](verification.md#exact-stack-bounds)
-  matched between the routed logic and RTL.
-- [Routed delay simulations](verification.md#pin-replay-with-routed-delays)
-  matched the pin trace at all nine corners. The first clock rise and
-  fall and the first Q event at every register agreed with the expected
-  propagation times at 1 ps resolution. The rising clock arrival spanned
-  713 to 2392 ps across the nine corners.
-  Setup and hold were checked separately with static timing analysis.
-- The [Magic and KLayout GDS files](verification.md#comparing-the-two-layout-exporters)
-  matched in device and wiring geometry. The only polygon difference
-  was the 32.1456 µm² `areaid.lowTapDensity` marker on 81/14 generated
-  by Magic, the single layer excluded in the PDK comparison settings.
-  Both exports placed all 45 pin names correctly and covered all 69 LEF
-  pin rectangles. KLayout omitted 24 repeated supply labels.
-- KLayout found equal polygon coverage across all 35 layers in the
-  exported GDS and OASIS. Every distinct label string and position
-  matched. OASIS coalesced 2,588 duplicate labels at identical positions.
-  The LEF boundary agreed with both streams.
+* [Digital equivalence](../formal/theories/Routed.v) covers every input
+  trace after reset. SMTCoq checks the comparison of Kôika's circuit
+  with the powered structural netlist. A separate ABC comparison also
+  passed.
+* The [hierarchical checker](../formal/layout/README.md) reads the GDS
+  and accounts for 50,713 placed instances of 119 masters. It checks
+  1,989,487 rectangles and a partition into 38,842 components. The
+  [cell proofs](../formal/devices/README.md) use a digital switch model.
+* OpenROAD reported zero routing and antenna violations. Magic DRC and
+  Netgen LVS passed. An independent [stream extraction](../formal/physical/README.md)
+  matched the powered netlist with 45 top pins. Read the three device
+  warnings before using this extraction for other analysis.
+* Magic and KLayout agreed on all 69 LEF pin rectangles. Polygon XOR
+  found only the 32.1456 µm² `areaid.lowTapDensity` marker on layer
+  81/14, the documented exception. KLayout omitted 24 repeated supply
+  labels. GDS and OASIS agreed on all 35 layers and distinct labels.
+  OASIS coalesced 2,969 duplicate text copies.
+* The [WG gate replay](verification.md#full-suite-on-the-routed-logic)
+  matched all 24 output bits against the RTL on 741,217,063 clocks.
+  With SDF delays, the 31,233-clock all-opcode board trace passed at
+  all nine corners. The first register clock and data events matched
+  the extracted paths at 1 ps resolution. Rising-edge arrivals ranged
+  from 752 to 2,669 ps. Static timing analysis checks setup and hold.
 
 ## Build provenance
 
-- Hardening revision `eaa995690e2741cab05546dac539f1fccbf6beab`
-- Tiny Tapeout support tools `a329b99ef7e38e8c7953c06e2a02fb94bf67dbdd`
-- LibreLane 3.0.17, open_pdks `8afc8346a57fe1ab7934ba5a6056ea8b43078e71`
-- Precheck open_pdks `0536d02d875c8f67dd7cca3902ac457e62f20005`
-
-The local build used the checked-in design and the template-generated
-configuration. LibreLane ran in stages, using its saved output state
-to resume at each stage.
-
-A separate clean checkout of the hardening revision also completed
-the full flow in one invocation with two jobs. Its routing inputs
-matched byte for byte. The final GDS, DEF, LEF, SDC, two netlists,
-three SPEFs and nine SDFs [matched](verification.md#comparing-two-builds)
-after excluding creation timestamps. Both runs passed the checks
-in `make signoff`.
-
-The published source includes subsequent documentation and verification
-changes. The design sources and `info.yaml` match the hardening revision.
-See [reproduction steps](verification.md#physical-flow).
+The [release manifest](../formal/release/route.json) pins source
+revision `cc85494e248dc4478d75f4ec8ba86394c15b9f0b`, Tiny Tapeout tools
+`a329b99ef7e38e8c7953c06e2a02fb94bf67dbdd`, LibreLane 3.0.17 and open_pdks
+`8afc8346a57fe1ab7934ba5a6056ea8b43078e71`. The precheck used open_pdks
+`0536d02d875c8f67dd7cca3902ac457e62f20005`. All measurements refer to
+the archived candidate. Use [these build instructions](../formal/release/README.md)
+for the exact inputs. A fresh physical run needs its own proofs.
 
 ## Before ordering
 
-Choose an available shuttle position that accepts a 3×4 macro. A
-four-row block needs a suitable location across the multiplexer rows.
-Set the author and optional Discord account in `info.yaml`, check the
-module name, review the electrical results, then run the target
-shuttle's current workflows on the exact revision to be submitted.
-The local layout archive has no GitHub URL or workflow run ID.
+The design has no reserved shuttle slot or silicon measurements. Check
+availability for four adjacent rows, the shuttle template and the module
+name. Confirm the author and optional handle in `info.yaml`. Run the
+target workflows on the exact revision. Review timing under the actual
+mux and pad loads, reset sequencing, electrical conditions and the
+external controller. Any changed input needs a new binding and replay.

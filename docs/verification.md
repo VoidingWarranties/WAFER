@@ -1,7 +1,26 @@
 # Verification and layout
 
-See [physical implementation](implementation.md) for the layout,
-measured timing margins and electrical checks for the local build.
+See [physical implementation](implementation.md) for the Kôika layout,
+timing margins and electrical checks. [The original measurements](reference-implementation.md)
+describe the hand-written core.
+
+## Proof and simulation
+
+The [proof build](../formal/README.md) describes the dependency pins,
+WasmCert corrections and assumptions. With the proof tools installed,
+`make rocq-sable` checks the [release theorem](../formal/release/theorem.md)
+for arbitrary bounded inputs on the archived macro. Use
+`make release-signoff` for its independent geometry and signoff checks.
+Both use the verified files under `build/rocq/release`. The flow targets
+that read `runs/wokwi` or `tt_submission` inspect a local hardening run,
+which can be from a different revision.
+
+The simulation and synthesis targets use [the generated RTL](../src/sable.v).
+The Yosys SAT harnesses and 13 mutation tests below preserve their
+original hand-written reference. `make compare-rtl` compares all 623
+state inputs and 24 output bits at the cycle boundary and tests a
+deliberately changed pairing. The separate [SMTCoq proof](../formal/theories/Routed.v)
+connects Kôika's circuit to the powered implementation after reset.
 
 ## Reproducing the tests
 
@@ -38,7 +57,7 @@ in a virtual environment.
 | `make signoff` | Check routing, antenna, connectivity, Magic DRC, LVS, final constraints and all nine timing reports |
 | `make layout-check` | Compare the delivery GDS, OASIS and LEF from the Tiny Tapeout package |
 | `make stream-check` | Compare the independent Magic and KLayout GDS exports with one another and the LEF pin shapes |
-| `make timed` | After routing, run the pin replay with cell and wire delays and check clock arrivals at all 641 registers |
+| `make timed` | After routing, run the pin replay with cell and wire delays and check clock arrivals at every register |
 | `make gate-spec` | Run the full WG 1.0 suite on the extracted gate logic, comparing all 24 output bits with the RTL on every clock |
 | `make replay-hdl` | Icarus standalone, saved board vectors, every clock and the exact opcode set observed at the pins |
 | `make replay` | Regenerate the trace using Verilator, check it against the saved board vectors and run the Icarus replay |
@@ -489,13 +508,14 @@ internal pins. Each edge u → v gains s(v) − s(u) on both transition times.
 The shifts cancel along a path. All chip ports and register pins have
 shift zero. The script fails if it cannot preserve those endpoints.
 It reports how many parallel paths it combined and how many internal
-time references changed. The final Sable layout required no such
-adjustments at any of the nine corners.
+time references changed. The release route required a single internal
+adjustment in each of `nom_ff_n40C_1v95` and `max_ff_n40C_1v95`. The
+other seven corners required none.
 
 In addition to the pin comparison, the script independently sums the
 clock-tree delays and the first clock-to-Q delay from the SDF. It checks
 the first rising clock edge, falling edge and Q transition at **each of
-641 registers** against simulation at 1 ps resolution. This guards
+619 registers** on the release layout against simulation at 1 ps resolution. This guards
 against accidentally running the replay without delays.
 
 This test models propagation on the exercised paths. Inertial pulse

@@ -104,7 +104,17 @@ configured page capacity returns Wasm's i32 −1.
 
 ## Booting unprepared binaries
 
-For a controller with private boot storage, a staged handoff and separate
-start and invocation phases, see [the guard](guard.md). Its backend
-interface can be connected to external memory. The demonstration above
-keeps its existing single-image ROM.
+The [firewall](sable_guard.v) separates private boot storage, preparation,
+start and invocation. Compile it with `SABLE_TREE_BOOT` for the
+[verified evaluator](../formal/compiler/README.md). Its private backend
+stores an immutable program, input snapshots and a finite heap of pairs.
+The default configuration uses the [C boot protocol](guard.md). These
+two configurations have different memory permissions. Use
+`make tree-station-test` to connect the evaluator, actual RTL pins
+and an extracted controller. See [the station](../formal/station/README.md)
+for the external memory requirements. The closed example above keeps
+its single-image ROM.
+
+The proof covers the [guard circuit](../formal/guard/README.md) and
+the specified storage service. A board still needs working physical
+memory, a host and a way to seal the chosen inputs.

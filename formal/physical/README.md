@@ -1,11 +1,11 @@
 # Stream-based reference check
 
-Run on the existing macro before changing any build input. From the project
-root, with Magic, Netgen, Python and the selected open_pdks tree available,
-use an empty output directory.
+From the project root, with Magic, Netgen, Python and the selected
+open_pdks tree available, use an empty output directory.
 
 ```sh
-export SABLE_VIEWS="$PWD/tt_submission"
+make release-files
+export SABLE_VIEWS="$PWD/build/rocq/release/tt_submission"
 mkdir -p build/gds-lvs
 (cd build/gds-lvs && ../../formal/physical/extract.sh)
 ```
@@ -17,7 +17,18 @@ setup. The script rechecks the input hashes and examines the hierarchical
 comparison and pin sets. Keep the logs, JSON, feedback and extracted
 SPICE, including warnings.
 
-## Reference run
+## Kôika route
+
+The [release package](../release/README.md) contains the results under
+`reports/netgen` and `reports/signoff/final-gds`. Magic 8.3.715 and
+Netgen 1.5.337 matched the candidate with 13,976 top nets and 45 top
+pins. Netgen compared 116 named cell pairs below the top with five
+device primitives. Magic reported two warnings for `decap_3` and one
+for `diode_2`. The checker records these warnings. Review them before
+using this extraction independently. The [Rocq geometry proof](../layout/README.md)
+and [device checks](../devices/README.md) read the GDS independently.
+
+## Hand-written reference run
 
 The saved GDS had SHA-256
 `1f9c8b67e07502c6dba40aa844c28c2268360a8d0d1fa953ef9818bb9bb2ad9d`

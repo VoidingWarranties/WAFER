@@ -5,6 +5,13 @@ beat or one internal state. All logic uses the same clock. It has no RAM
 macros, PLLs, clock gates or generated clocks. All flops use synchronous
 reset. Operand and control stacks are indexed independently.
 
+The processor is written in [Kôika](../formal/rtl/), embedded in Rocq.
+The [schedule](../formal/rtl/Processor.v) samples the pins before a
+simultaneous update of the bus, instruction and arithmetic state. The
+53 instruction phases and 24 arithmetic states share one clock. The
+Tiny Tapeout flow reads [the generated Verilog](../src/sable.v).
+The earlier Verilog source remains a comparison target for `make compare-rtl`.
+
 ```text
      external store / host                     Tiny Tapeout macro
   ┌──────────────────────────┐   byte bus    ┌───────────────────────────────┐
@@ -33,7 +40,26 @@ positions in the binary. A constant-time lookup for each block, loop or if
 replaces forward scans for its matching delimiter. The host does not rewrite
 branches, execute numeric opcodes or compute memory addresses.
 
-The loader uses WABT in 1.0 mode and independently checks the opcode
+### Preparing an instance
+
+The [verified boot path](../formal/compiler/README.md) starts with a
+fixed 308-byte Wasm evaluator. Its immutable program decides syntax,
+typing, links, segment bounds and initialization records. The evaluator's
+single private import operates on pairs of references in external
+storage. The firewall revokes access to this service before guest
+execution. The controller checks the journal against the locked inputs,
+prepares the indexed image and resets the processor between entries.
+A start function runs once, before any exports become available.
+If start traps, the controller keeps the exports private. Effects it
+already committed to imported objects can remain visible.
+
+The [C boot path](../boot/README.md) compiles a second validator to
+Wasm and uses a checked receipt. Its time and storage limits differ.
+The universal loader theorem applies to the evaluator path. Both
+profiles limit the candidate and catalog to 1 MiB each.
+
+The [reference loader](../tools/sable.py) uses WABT in 1.0 mode and
+independently checks the opcode
 whitelist, single-byte block types, zero reserved bytes, custom section
 names and identical branch table label types. It matches import types,
 assigns canonical type IDs and checks all data and element bounds before
@@ -91,7 +117,10 @@ host-call, result and trap protocol.
 ## Shared arithmetic
 
 Integer and floating-point instructions use the same three 64-bit
-working registers and the same 65-bit adder in `src/numeric.v`. Separate
+working registers and the same [65-bit adder](../formal/rtl/Numeric.v).
+Its top bit is carry on addition and no-borrow on subtraction. Retaining
+it makes the quotient digit, square-root trial and high product bit
+available on the same edge. Separate
 combinational decoders classify inputs, recognize faults and supply
 simple results. The execution controller holds the operands and opcode
 until the arithmetic controller finishes. No other instruction issues
