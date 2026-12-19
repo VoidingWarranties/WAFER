@@ -41,14 +41,16 @@ images. No new ports appear on the Tiny Tapeout macro.
 
 ## Synchronous request interface
 
-A request has `req_header`, `req_addr` and `req_data` with the
+A request has `req_header`, `req_addr`, `req_data` and `req_fetch` with the
 [byte protocol's](../docs/bus.md) fields. The low data bits hold the
-little-endian payload. A transfer occurs on a rising edge with
+little-endian payload. The fetch bit identifies opcode reads. A transfer occurs on a rising edge with
 `req_valid && req_ready`. If `req_fault` is set on that edge, report the
 fault and suppress **all** side effects. The guard forwards a write only
 on the last payload beat. It fetches the entire `resp_data` word on the
 first read payload beat, then shifts the rest out internally. Response
-data and fault are ignored during waits. The backing store must enforce
+data and fault are ignored during waits. The input bus is zero outside
+an acknowledged, successful read. A rejected write consumes its private
+prefix and signals an error on the last byte, without a backing request. The backing store must enforce
 per-object bounds, global mutability, mailbox identity and sparse memory
 semantics. Keep guest objects disjoint from private boot storage even
 when their numeric addresses coincide.
@@ -58,6 +60,8 @@ when their numeric addresses coincide.
 ```sh
 make guard-test guard-formal guard-negative guard-synth
 make rocq-guard
+# With the formal build environment and exact routed inputs
+make rocq-serializer
 ```
 
 The first command checks a combined Verilator model, Yosys temporal
@@ -72,13 +76,27 @@ sequence in one generation. These include unique commit and start,
 monotonic revocation, trap behavior and necessary history for publication.
 [guard.py](../formal/scripts/guard.py) packs the phase table evaluated by
 Rocq. `make rocq-guard` compares the exact header and proves the result of
-every valid packed lookup and every unused-state entry. The full RTL input
-classifier and bit indexing still require a separate refinement proof.
+every valid packed lookup and every unused-state entry. The serializer proof below covers the running packet engine.
 
 [Transactions.v](../formal/theories/Transactions.v) proves the byte order
 of arbitrary 32-bit slot addresses and 64-bit values, packet conservation,
 atomic application with wait, fault and reset events, and the immutability
-of the input interval. It models one pending write at a time. The Rocq
-proofs and HDL induction are complementary evidence. The entire external
-store, the operation of the host and the FPGA bitstream are outside these
-proofs.
+of the input interval. It models one pending write at a time. [GuardPort.v](../formal/theories/GuardPort.v) defines the register
+equations between the byte bus and the record port. The following proofs
+connect these equations to the running macro.
+
+* `PacketState.boundary` and `Serializer.refine` prove that commands,
+  little-endian payloads, faults and events agree on every accepted edge.
+* `GuardTrace.powered` covers any finite service schedule, including
+  partial writes and arbitrarily many waits. `GuardTrace.no_deadlock`
+  guarantees the same answer once the number of ready opportunities
+  reaches the number of steps of a terminating run.
+* `FailStop.compare` identifies the prefix and address of a request refused
+  by the guard. `GuardSystem.fault` distinguishes a guard denial from
+  a failure of the host mailbox for a prepared invocation.
+* `GuardSystem.candidate` and `GuardSystem.publish` use the pinned ASIC
+  trace and the serializer to establish the meaning of checked loader
+  decisions and subsequent calls. Store installation, the choice of
+  permitted exports and host effects are contracts of the service.
+  A hardware implementation of that service and the FPGA bitstream
+  remain outside these proofs.

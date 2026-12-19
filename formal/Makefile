@@ -933,3 +933,19 @@ system-report: $(V)/System.vo $(V)/SystemAudit.v
 system-audit: system-report
 	coqchk -bytecode-compiler yes $(LOAD) Sable.System >$(B)/system-replay.log 2>&1 || { tail -20 $(B)/system-replay.log; exit 1; }
 	tail -1 $(B)/system-replay.log
+$(V)/GuardShift.vo: $(V)/Protection.vo
+$(V)/GuardPort.vo: $(V)/GuardShift.vo
+$(V)/PacketState.vo: $(V)/GuardPort.vo
+$(V)/Serializer.vo: $(V)/PacketState.vo
+$(V)/FailStop.vo: $(V)/Protection.vo
+$(V)/GuardTrace.vo: $(V)/Serializer.vo $(V)/FailStop.vo
+$(V)/GuardSystem.vo: $(V)/GuardTrace.vo $(V)/System.vo
+.PHONY: serializer-report serializer-audit
+serializer-report: $(V)/GuardSystem.vo $(V)/GuardSystemAudit.v
+	cmp "$(PNL)" $(EQ)/input.pnl.v
+	cmp "$(GDS)" $(GEO)/chip.gds
+	coqc $(FLAGS) $(LOAD) $(V)/GuardSystemAudit.v >$(B)/serializer-assumptions.log
+	python3 formal/scripts/assumptions.py formal/release/assumptions.txt $(B)/serializer-assumptions.log 22
+serializer-audit: serializer-report
+	coqchk -bytecode-compiler yes $(LOAD) Sable.GuardSystem >$(B)/serializer-replay.log 2>&1 || { tail -20 $(B)/serializer-replay.log; exit 1; }
+	tail -1 $(B)/serializer-replay.log

@@ -11,6 +11,8 @@ cases = [
     ("boot mailbox", "10: allowed = !boot_bank && wide", "10: allowed = wide"),
     ("lost reset", "mode <= cold_n ? following : IDLE", "mode <= following"),
     ("start bypass", "has_start ? WITH_START : COMMIT", "COMMIT"),
+    ("lost fetch", "fetching <= fetch", "fetching <= 0"),
+    ("stale input", "ack && !error && payload && !writing ?", "payload && !writing ?"),
     ("stall advance", "end else if (ack) begin", "end else if (offer) begin"),
 ]
 build = Path("build/guard-negative")

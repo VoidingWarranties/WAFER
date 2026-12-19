@@ -4,7 +4,7 @@ module guard_top (
     input wire clk, cold_n, sealed, prepared, prepare_ok, has_start, launch,
     output wire boot_bank, start_bank, preparing, published, ready, aborted, done,
     output wire [7:0] status,
-    output wire req_valid,
+    output wire req_valid, req_fetch,
     output wire [7:0] req_header,
     output wire [31:0] req_addr,
     output wire [63:0] req_data,

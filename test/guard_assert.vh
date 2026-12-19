@@ -5,6 +5,7 @@ reg f_seen = 0;
 reg f_past = 0;
 reg [3:0] f_len;
 reg [7:0] f_header;
+reg f_fetch;
 reg [31:0] f_addr;
 reg [63:0] f_value;
 reg [63:0] f_read;
@@ -20,12 +21,14 @@ always @(posedge clk) begin
     if (!core_rst_n || halt || interrupted || error) begin
         f_len <= 0;
         f_header <= 0;
+        f_fetch <= 0;
         f_addr <= 0;
         f_value <= 0;
         f_read <= 0;
     end else if (ack) begin
         if (f_len == 0) begin
             f_header <= tx;
+            f_fetch <= flags[7];
             f_addr <= 0;
             f_value <= 0;
         end
@@ -49,6 +52,7 @@ always @(posedge clk) begin
     assert(!aborted || !(core_rst_n || published || req_valid));
     assert(!preparing || !(core_rst_n || published || req_valid));
     assert(!error || ack);
+    if (!ack || error || !payload || writing) assert(rx == 0);
     if (!sealed || !cold_n) assert(!req_valid && !core_rst_n && !published);
     if (req_valid) begin
         assert(!first && incoming != req_header[7]);
@@ -84,6 +88,7 @@ always @(posedge clk) begin
         if ($past(req_valid && !req_ready) && cold_n && sealed &&
             tx == $past(tx) && flags == $past(flags)) begin
             assert(req_valid && req_header == $past(req_header));
+            assert(req_fetch == $past(req_fetch));
             assert(req_addr == $past(req_addr) && req_data == $past(req_data));
         end
     end
@@ -94,7 +99,7 @@ always @(posedge clk) begin
         assert(mode <= ABORT);
         assert(beat <= 5);
         assert(f_len == (beat == 5 ? 5 + {1'b0,idx} : {1'b0,beat}));
-        if (f_len > 0) assert(header == f_header);
+        if (f_len > 0) assert(header == f_header && req_fetch == f_fetch);
         if (beat < 5) assert(idx == 0);
         if (beat == 2) assert(address[31:24] == f_addr[7:0]);
         if (beat == 3) assert(address[31:16] == f_addr[15:0]);

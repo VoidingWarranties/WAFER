@@ -480,3 +480,7 @@ rocq-handover:
 .PHONY: rocq-system
 rocq-system:
 	$(MAKE) -f formal/Makefile system-audit
+
+.PHONY: rocq-serializer
+rocq-serializer:
+	$(MAKE) -f formal/Makefile serializer-audit

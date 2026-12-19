@@ -26,6 +26,7 @@ module sable_guard (
     output reg  [7:0]  status,
     output wire        req_valid,
     output wire [7:0]  req_header,
+    output wire        req_fetch,
     output wire [31:0] req_addr,
     output wire [63:0] req_data,
     input  wire        req_ready,
@@ -39,6 +40,7 @@ module sable_guard (
     reg [3:0] mode;
     reg [2:0] beat, idx;
     reg [7:0] header;
+    reg fetching;
     reg [31:0] address;
     reg [63:0] partial, response;
 
@@ -89,17 +91,21 @@ module sable_guard (
     wire format_ok = (first == (beat == 0)) && (incoming == (payload && !writing)) &&
                      (!fetch || (first && tx == 8'h01)) && !halt && !trapped;
     wire offer = core_rst_n && valid;
-    wire bad = !format_ok || (payload && !allowed);
     wire transfer = payload && (writing ? idx == last : idx == 0);
+    // Sample permissions at the transaction boundary. Even a denied write
+    // consumes its prefix privately and faults on the final byte.
+    wire bad = !format_ok || (transfer && !allowed);
     assign req_valid = offer && !bad && transfer;
     assign req_header = header;
+    assign req_fetch = fetching;
     assign req_addr = address;
     wire [63:0] assembled = partial | ({56'b0,tx} << {idx,3'b000});
     assign req_data = writing ? assembled : 0;
     wire ack = offer && (!req_valid || req_ready);
     wire error = ack && (bad || (req_valid && req_fault));
     assign handshake = {error,ack};
-    assign rx = (idx == 0) ? resp_data[7:0] : response[7:0];
+    assign rx = ack && !error && payload && !writing ?
+                ((idx == 0) ? resp_data[7:0] : response[7:0]) : 8'h00;
 
     wire interrupted = running && ((beat != 0 && !valid) || (halt && valid) ||
                                    (halt && (trapped != (tx != 0))));
@@ -125,9 +131,11 @@ module sable_guard (
             response <= 0;
             address <= 0;
             header <= 0;
+            fetching <= 0;
         end else if (ack) begin
             if (beat == 0) begin
                 header <= tx;
+                fetching <= fetch;
                 address <= 0;
                 partial <= 0;
                 idx <= 0;
