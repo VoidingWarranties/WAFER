@@ -463,3 +463,14 @@ packet-audit: packet-report
 	coqchk -bytecode-compiler yes $(LOAD) Sable.ReadPacket Sable.WritePacket >$(B)/packet-replay.log 2>&1 || { tail -20 $(B)/packet-replay.log; exit 1; }
 	tail -1 $(B)/packet-replay.log
 $(V)/Machine.vo: $(V)/ReadPacket.vo $(V)/WritePacket.vo
+$(V)/StackPort.vo: $(V)/Machine.vo $(V)/MemoryStep.vo
+$(V)/MemoryRun.vo: $(V)/StackPort.vo
+$(V)/PageRun.vo: $(V)/MemoryRun.vo
+.PHONY: memory-run-report memory-run-audit
+memory-run-report: $(V)/PageRun.vo $(V)/MemoryRunAudit.v
+	coqc $(FLAGS) $(LOAD) $(V)/MemoryRunAudit.v >$(B)/memory-run-assumptions.log
+	python3 formal/scripts/assumptions.py formal/boot-assumptions.txt $(B)/memory-run-assumptions.log 9
+memory-run-audit: memory-run-report
+	coqchk -bytecode-compiler yes $(LOAD) Sable.PageRun >$(B)/memory-run-replay.log 2>&1 || { tail -20 $(B)/memory-run-replay.log; exit 1; }
+	tail -1 $(B)/memory-run-replay.log
+$(V)/CodePort.vo: $(V)/Machine.vo $(V)/Reader.vo

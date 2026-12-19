@@ -332,3 +332,7 @@ rocq-release:
 .PHONY: rocq-packet
 rocq-packet:
 	$(MAKE) -f formal/Makefile packet-audit
+
+.PHONY: rocq-memory-run
+rocq-memory-run:
+	$(MAKE) -f formal/Makefile memory-run-audit
