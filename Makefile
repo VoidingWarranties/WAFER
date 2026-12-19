@@ -428,3 +428,7 @@ rocq-progress:
 .PHONY: rocq-activation
 rocq-activation:
 	$(MAKE) -f formal/Makefile activation-audit
+
+.PHONY: rocq-execution
+rocq-execution:
+	$(MAKE) -f formal/Makefile execution-audit

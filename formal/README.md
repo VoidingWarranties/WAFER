@@ -343,6 +343,7 @@ are listed in the corresponding `*Audit.v` file.
 | `rocq-arithmetic` | Exact coverage from 0x45 through 0xbf, WasmCert typing and a 314-clock bound from fetch for every numeric instruction |
 | `rocq-progress` | Binary grammar, WasmCert typing inversion, live object invariants and a common progress theorem for 161 non-control instructions |
 | `rocq-activation` | Progress for every opcode and delimiter under nested typed labels, including table dispatch and direct and indirect call arguments |
+| `rocq-execution` | Arbitrary call depth, descriptor resolution, activation entry, return, and witnessed frame or value exhaustion, starting from reset |
 | `rocq-variables` | Constants, unreachable, nop, drop, select, local and global operations, stack slots and object packets |
 | `rocq-labels` | Block, loop and if/else records, end, explicit returns, direct, conditional and table branches |
 | `rocq-calls` | Cold entry, direct and indirect calls, native invocation, local clearing, frame restoration and final result delivery |

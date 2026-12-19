@@ -778,3 +778,18 @@ activation-report: $(V)/Activation.vo $(V)/ActivationAudit.v
 activation-audit: activation-report
 	coqchk -bytecode-compiler yes $(LOAD) Sable.Activation >$(B)/activation-replay.log 2>&1 || { tail -20 $(B)/activation-replay.log; exit 1; }
 	tail -1 $(B)/activation-replay.log
+$(V)/Trail.vo: $(V)/Within.vo $(V)/Unwind.vo $(V)/Launch.vo
+$(V)/Procedures.vo: $(V)/Links.vo $(V)/Launch.vo
+$(V)/Enter.vo: $(V)/Procedures.vo $(V)/Trail.vo
+$(V)/Runtime.vo: $(V)/Enter.vo $(V)/Activation.vo
+$(V)/Leave.vo: $(V)/Runtime.vo
+$(V)/Invoke.vo: $(V)/Runtime.vo
+$(V)/Execution.vo: $(V)/Leave.vo $(V)/Invoke.vo
+$(V)/Initial.vo: $(V)/Execution.vo
+.PHONY: execution-report execution-audit
+execution-report: $(V)/Initial.vo $(V)/ExecutionAudit.v
+	coqc $(FLAGS) $(LOAD) $(V)/ExecutionAudit.v >$(B)/execution-assumptions.log
+	python3 formal/scripts/assumptions.py formal/boot-assumptions.txt $(B)/execution-assumptions.log 11
+execution-audit: execution-report
+	coqchk -bytecode-compiler yes $(LOAD) Sable.Initial >$(B)/execution-replay.log 2>&1 || { tail -20 $(B)/execution-replay.log; exit 1; }
+	tail -1 $(B)/execution-replay.log
