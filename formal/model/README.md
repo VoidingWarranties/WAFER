@@ -3,11 +3,16 @@
 The reference is the [WebAssembly 1.0 recommendation of 5 December
 2019](https://www.w3.org/TR/2019/REC-wasm-core-1-20191205/exec/numerics.html).
 We use WasmCert-Rocq v1.0 at `1fda06ea0d52caae1ece83af109b48a9838b3869`
-with two separate, exact diffs. The proof build checks both.
+with three separate, exact diffs. The proof build checks all three.
 
 1. [The port](../patches/wasm.patch) handles an equality proof for
    Coq 8.18. It changes no operational definition.
-2. [The semantic changes](../patches/wasm-mvp.patch) change numeric
+2. [The induction patch](../patches/wasm-induction.patch) proves the
+   same two inversion lemmas by ordinary induction on reductions of
+   constants and global reads. Upstream's dependent induction imports
+   the equality axiom `Eqdep.Eq_rect_eq.eq_rect_eq` into the determinacy
+   result. The new proof removes that dependency.
+3. [The semantic changes](../patches/wasm-mvp.patch) change numeric
    primitives used by reductions. The hardware proofs refer to this
    revised model. Review of its correspondence with the written
    specification remains part of the trust boundary.

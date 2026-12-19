@@ -24,7 +24,7 @@ libraries: dependencies
 $(KC): | dependencies
 	JOBS=$(JOBS) formal/scripts/libraries.sh koika
 
-$(WC): formal/patches/wasm.patch formal/patches/wasm-mvp.patch | dependencies
+$(WC): formal/patches/wasm.patch formal/patches/wasm-induction.patch formal/patches/wasm-mvp.patch | dependencies
 	JOBS=$(JOBS) formal/scripts/libraries.sh wasm
 
 $(V) $(P):
@@ -420,7 +420,8 @@ $(V)/Addresses.vo: $(V)/Cycle.vo
 .PHONY: upstream
 upstream: dependencies
 	JOBS=$(JOBS) formal/scripts/upstream.sh
-$(V)/ModelExamples.vo: $(WC)
+$(D)/wasm/theories/operations.vo: | $(WC)
+$(V)/ModelExamples.vo: $(D)/wasm/theories/operations.vo | $(WC)
 $(V)/ModelReview.vo: $(V)/ModelExamples.vo
 .PHONY: model-report model-audit
 model-report: $(V)/ModelReview.vo $(V)/ModelAudit.v
@@ -838,3 +839,18 @@ binary-report: $(V)/BinaryCases.vo $(V)/BinaryAudit.v
 binary-audit: binary-report
 	coqchk -bytecode-compiler yes $(LOAD) Sable.BinaryCases >$(B)/binary-replay.log 2>&1 || { tail -20 $(B)/binary-replay.log; exit 1; }
 	tail -1 $(B)/binary-replay.log
+$(V)/ModuleTypes.vo: $(V)/Binary.vo $(WC)
+$(V)/Mvp.vo: $(V)/ModuleTypes.vo
+$(V)/Catalog.vo: $(V)/Mvp.vo
+$(V)/Allocation.vo: $(V)/Catalog.vo
+$(V)/Initializer.vo: $(V)/Allocation.vo $(V)/Flow.vo
+$(V)/Instantiate.vo: $(V)/Initializer.vo
+$(V)/Install.vo: $(V)/Instantiate.vo
+$(V)/InstallCases.vo: $(V)/Install.vo $(V)/BinaryCases.vo
+.PHONY: install-report install-audit
+install-report: $(V)/InstallCases.vo $(V)/InstallAudit.v
+	coqc $(FLAGS) $(LOAD) $(V)/InstallAudit.v >$(B)/install-assumptions.log
+	python3 formal/scripts/assumptions.py formal/boot-assumptions.txt $(B)/install-assumptions.log 22
+install-audit: install-report
+	coqchk -bytecode-compiler yes $(LOAD) Sable.InstallCases >$(B)/install-replay.log 2>&1 || { tail -20 $(B)/install-replay.log; exit 1; }
+	tail -1 $(B)/install-replay.log

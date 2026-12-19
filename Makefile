@@ -445,3 +445,7 @@ rocq-endpoint:
 .PHONY: rocq-binary
 rocq-binary:
 	$(MAKE) -f formal/Makefile binary-audit
+
+.PHONY: rocq-install
+rocq-install:
+	$(MAKE) -f formal/Makefile install-audit

@@ -32,7 +32,9 @@ executables. The two source trees are shallow pinned Git checkouts.
 `scripts/dependencies.sh` checks the revisions and exact diff. The compatibility patch for
 WasmCert v1.0 handles the singleton `testop` constructor explicitly in
 the transparent equality proof. It retains the original statement,
-language datatypes, reductions and instantiation relation. A separate
+language datatypes, reductions and instantiation relation. The
+[induction patch](patches/wasm-induction.patch) keeps the proof of
+instantiation determinacy independent of the Eqdep axiom. A separate
 [semantic patch](patches/wasm-mvp.patch) fixes numeric operations and
 packed loads. Read the [model review](model/README.md) before using the
 results. Only the upstream reproducer uses the compatibility patch alone.
@@ -347,6 +349,7 @@ are listed in the corresponding `*Audit.v` file.
 | `rocq-behavior` | Whole-program WasmCert refinement and productive execution from arbitrary power-up and reset, including every finite stalled prefix |
 | `rocq-endpoint` | Pinned GDS, library and powered netlist with the general closed and host-service execution theorems |
 | `rocq-binary` | Full-consumption module grammar, UTF-8, LEB, two-way instruction decoding and unique source block indices including the exact boot ROM |
+| `rocq-install` | Executable reference installer with two-way validation, named linking, atomic failure and exact WasmCert instantiation |
 | `rocq-variables` | Constants, unreachable, nop, drop, select, local and global operations, stack slots and object packets |
 | `rocq-labels` | Block, loop and if/else records, end, explicit returns, direct, conditional and table branches |
 | `rocq-calls` | Cold entry, direct and indirect calls, native invocation, local clearing, frame restoration and final result delivery |

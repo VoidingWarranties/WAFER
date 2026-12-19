@@ -1,0 +1,23 @@
+diff --git a/theories/instantiation_properties.v b/theories/instantiation_properties.v
+index 4ac37fe..b6b41c6 100644
+--- a/theories/instantiation_properties.v
++++ b/theories/instantiation_properties.v
+@@ -948,2 +948,3 @@ Proof.
+-  dependent induction Hred; subst; try by repeat destruct vcs => //.
+-  { inversion H; subst; clear H; try by repeat destruct vs => //.
++  remember [::AI_basic (BI_const v)] as es0 eqn:U in Hred.
++  induction Hred; subst; try discriminate; try by do 4 destruct vcs => //.
++  { inversion H; subst; clear H; try by do 5 destruct vs => //.
+@@ -959,3 +959,0 @@ Proof.
+-    simpl in *.
+-    inversion H; subst; clear H.
+-    by eapply IHHred.
+@@ -985,2 +983,3 @@ Proof.
+-  dependent induction Hred; subst; try by repeat destruct vcs => //.
+-  { inversion H; subst; clear H; try by repeat destruct vs => //.
++  remember [::AI_basic (BI_get_global i)] as es0 eqn:U in Hred.
++  induction Hred; subst; try discriminate; try by do 4 destruct vcs => //.
++  { inversion H; subst; clear H; try by do 5 destruct vs => //.
+@@ -989 +988 @@ Proof.
+-  { by exists v. }
++  { inversion U;subst. by exists v. }
