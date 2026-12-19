@@ -1150,3 +1150,17 @@ corpus: $(V)/RapidCalls.vo $(V)/RapidReject.vo $(PLUG)/sable_data.cmxs
 $(V)/RepeatPath.vo: $(V)/Burst.vo $(V)/Frontier.vo
 $(V)/LoopEntry.vo: $(V)/RapidCalls.vo
 $(V)/Spin.vo: $(V)/LoopEntry.vo $(V)/RepeatPath.vo
+$(V)/EchoHost.vo: $(WC)
+$(V)/EchoWords.vo: $(V)/EchoHost.vo $(V)/RamPort.vo $(V)/Linear.vo
+$(V)/EchoRam.vo: $(V)/EchoWords.vo $(V)/Mailbox.vo
+$(V)/EchoReply.vo: $(V)/EchoRam.vo $(V)/HostService.vo $(V)/StackTypes.vo
+$(V)/HostPool.vo: $(V)/EchoHost.vo
+$(V)/HostCatalog.vo: $(V)/HostPool.vo $(V)/Claims.vo
+$(V)/EchoTyped.vo: $(V)/EchoReply.vo $(V)/Procedures.vo
+$(V)/HostSpace.vo: $(V)/HostPool.vo $(V)/Allocation.vo
+$(V)/HostFit.vo: $(V)/HostSpace.vo $(V)/Deploy.vo
+$(V)/EchoContract.vo: $(V)/EchoTyped.vo $(V)/BoundedPort.vo $(V)/CatalogBytes.vo
+$(V)/HostLink.vo: $(V)/HostCatalog.vo $(V)/Receipt.vo
+$(V)/HostPatch.vo: $(V)/SparseSegments.vo $(V)/HostFit.vo $(V)/HostLink.vo
+$(V)/HostImage.vo: $(V)/HostPatch.vo
+$(V)/HostModule.vo: $(V)/HostImage.vo $(V)/EchoContract.vo
