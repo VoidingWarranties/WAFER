@@ -600,3 +600,18 @@ labels-audit: labels-report
 	coqchk -bytecode-compiler yes $(LOAD) Sable.MoveTop >$(B)/labels-replay.log 2>&1 || { tail -20 $(B)/labels-replay.log; exit 1; }
 	tail -1 $(B)/labels-replay.log
 $(V)/CallPrefix.vo: $(V)/BranchPrefix.vo
+$(V)/TableClock.vo: $(V)/CallPrefix.vo
+$(V)/Signatures.vo: $(V)/TableClock.vo
+$(V)/FrameClock.vo: $(V)/MoveTop.vo $(V)/CallPrefix.vo
+$(V)/ClearLocals.vo: $(V)/FrameClock.vo $(V)/Variables.vo
+$(V)/NativeCall.vo: $(V)/ClearLocals.vo
+$(V)/ReturnClock.vo: $(V)/NativeCall.vo
+$(V)/Unwind.vo: $(V)/ReturnClock.vo
+$(V)/Launch.vo: $(V)/Unwind.vo
+.PHONY: calls-report calls-audit
+calls-report: $(V)/Signatures.vo $(V)/Launch.vo $(V)/CallsAudit.v
+	coqc $(FLAGS) $(LOAD) $(V)/CallsAudit.v >$(B)/calls-assumptions.log
+	python3 formal/scripts/assumptions.py formal/boot-assumptions.txt $(B)/calls-assumptions.log 18
+calls-audit: calls-report
+	coqchk -bytecode-compiler yes $(LOAD) Sable.Signatures Sable.Launch >$(B)/calls-replay.log 2>&1 || { tail -20 $(B)/calls-replay.log; exit 1; }
+	tail -1 $(B)/calls-replay.log

@@ -376,3 +376,7 @@ rocq-variables:
 .PHONY: rocq-labels
 rocq-labels:
 	$(MAKE) -f formal/Makefile labels-audit
+
+.PHONY: rocq-calls
+rocq-calls:
+	$(MAKE) -f formal/Makefile calls-audit
