@@ -7,7 +7,7 @@ from sable import Module
 
 ROOT = Path(__file__).resolve().parents[1]
 BUILD = ROOT / "build" / "companion"
-SOURCES = [*sorted((ROOT / "src").glob("*.v")),
+SOURCES = [ROOT / "src/sable.v",
            ROOT / "fpga/sable_store.v", ROOT / "test/store_tb.v"]
 
 
