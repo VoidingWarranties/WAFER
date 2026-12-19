@@ -273,3 +273,7 @@ guard-synth:
 
 rocq-guard:
 	$(MAKE) -f formal/Makefile guard-audit
+
+.PHONY: rocq-reference
+rocq-reference:
+	$(MAKE) -f formal/Makefile reference-audit

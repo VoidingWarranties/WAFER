@@ -178,3 +178,27 @@ guard-audit: guard-table $(V)/Transactions.vo $(V)/GuardAudit.v
 
 $(V)/Transactions.vo: $(V)/Wire.vo
 $(V)/Combinational.vo: $(V)/Processor.vo
+$(V)/Blast.vo: $(V)/Combinational.vo
+$(V)/Symbolic.vo: $(V)/Blast.vo
+$(V)/Aig.vo: $(V)/Symbolic.vo
+$(V)/Pins.vo: $(V)/Symbolic.vo
+$(B)/reference.ml: formal/gates/ExtractPins.v $(V)/Pins.vo
+	cp $< $(B)/
+	cd $(B) && coqc -q -R deps/koika/coq Koika -Q Sable Sable ExtractPins.v
+$(B)/nodes: $(B)/reference.ml formal/gates/nodes.ml
+	cp formal/gates/nodes.ml $(B)/
+	cd $(B) && ocamlfind ocamlopt -package zarith -linkpkg -w -3 -o nodes reference.mli reference.ml nodes.ml
+$(B)/source.aig: $(B)/nodes
+	$< > $@
+$(V)/Cut.vo: $(V)/Aig.vo $(V)/Pins.vo
+$(V)/GraphData.v: $(B)/source.aig formal/gates/embed.py
+	python3 formal/gates/embed.py $< > $@
+$(V)/Reference.vo: $(V)/Cut.vo $(V)/GraphData.vo
+
+.PHONY: reference-audit
+reference-audit: $(V)/Reference.vo $(V)/ReferenceAudit.v
+	coqc $(FLAGS) $(LOAD) $(V)/ReferenceAudit.v > $(B)/reference-assumptions.log
+	python3 formal/scripts/assumptions.py formal/gates/reference-axioms.txt $(B)/reference-assumptions.log 5
+	coqchk -bytecode-compiler yes -silent $(LOAD) Sable.Reference
+$(V)/Resolution.vo: $(V)/Aig.vo
+$(V)/Compare.vo: $(V)/Reference.vo $(V)/Resolution.vo

@@ -164,3 +164,36 @@ This proof covers preparation **of the loader**. Its effect on an arbitrary
 guest is outside this theorem. The restricted integer ROM decoder is
 independent of the guest validator. The file embedding and its digest
 check remain external.
+
+## Reference circuit at the clock boundary
+
+Run `make rocq-reference` after building the pinned libraries. This target
+does not invoke an RTL frontend, Yosys or a solver. It regenerates the
+candidate Boolean DAG, proves both directions of its interpretation,
+reviews the assumptions and replays the proof objects using `coqchk`
+with its bytecode compiler enabled.
+
+* `Combinational.compiled` relates each compiled Kôika result to the
+  corresponding combinational action by reasoning about port 0 reads,
+  simultaneous writes, the two-rule scheduler and compiler correctness.
+* `Blast` proves the word operations, including arithmetic and signed
+  comparisons, for symbolic bits in any suitable Boolean algebra.
+  `Symbolic.coverage` checks the actual processor uses only this fragment.
+  `Symbolic.circuit` applies the interpreter to the complete processor.
+* `Pins` assigns 18 variable input pins and 623 state positions. The
+  candidate cut retains 619 independent state bits. In the seven-bit
+  LEB return field, positions 2, 4 and 5 read bits 0, 3 and 1 respectively.
+  Bit 6 reads zero. This restricts the compared starting state. Preservation
+  and reset are separate obligations of the implementation comparison.
+* `Aig` verifies shared AND nodes, using SMTCoq literals and low-bit
+  inversion. Missing or misindexed nodes cannot establish a match.
+  `Reference.internal_circuit` checks the 647 results, ordered by the
+  register enumeration and then by ascending bit index. The last 24
+  positions are the three output buses. `Reference.covers_all_inputs`
+  constructs a satisfying assignment for every cut input, including both
+  values of reset and enable.
+
+The candidate producer uses OCaml extraction and Python packing. The
+proof checks every result again inside Rocq. Its additional assumptions
+are the reviewed integer and array primitives and their specifications
+in [the manifest](gates/reference-axioms.txt).
