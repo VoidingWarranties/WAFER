@@ -692,3 +692,18 @@ integral-report: $(V)/IntegralOp.vo $(V)/IntegralAudit.v
 integral-audit: integral-report
 	coqchk -bytecode-compiler yes $(LOAD) Sable.IntegralOp >$(B)/integral-replay.log 2>&1 || { tail -20 $(B)/integral-replay.log; exit 1; }
 	tail -1 $(B)/integral-replay.log
+$(V)/Unpack.vo: $(V)/FloatReal.vo
+$(V)/UnpackPair.vo: $(V)/Unpack.vo
+$(V)/Residual.vo: $(V)/FloatReal.vo
+$(V)/ProductClock.vo: $(V)/Residual.vo $(V)/UnpackPair.vo
+$(V)/Trial.vo: $(V)/Residual.vo $(V)/UnpackPair.vo
+$(V)/QuotientClock.vo: $(V)/Trial.vo
+$(V)/MulDivSpec.vo: $(V)/FloatReal.vo
+$(V)/FloatMulDiv.vo: $(V)/ProductClock.vo $(V)/QuotientClock.vo $(V)/MulDivSpec.vo
+.PHONY: float-products-report float-products-audit
+float-products-report: $(V)/FloatMulDiv.vo $(V)/FloatProductsAudit.v
+	coqc $(FLAGS) $(LOAD) $(V)/FloatProductsAudit.v >$(B)/float-products-assumptions.log
+	python3 formal/scripts/assumptions.py formal/boot-assumptions.txt $(B)/float-products-assumptions.log 14
+float-products-audit: float-products-report
+	coqchk -bytecode-compiler yes $(LOAD) Sable.FloatMulDiv >$(B)/float-products-replay.log 2>&1 || { tail -20 $(B)/float-products-replay.log; exit 1; }
+	tail -1 $(B)/float-products-replay.log

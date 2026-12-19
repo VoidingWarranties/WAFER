@@ -404,3 +404,7 @@ rocq-float-convert:
 .PHONY: rocq-integral
 rocq-integral:
 	$(MAKE) -f formal/Makefile integral-audit
+
+.PHONY: rocq-float-products
+rocq-float-products:
+	$(MAKE) -f formal/Makefile float-products-audit

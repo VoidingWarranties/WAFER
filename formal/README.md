@@ -337,6 +337,7 @@ are listed in the corresponding `*Audit.v` file.
 | `rocq-round` | Comparison-preserving sticky shifts, normalization, nearest-even rounding against Flocq and final encoding |
 | `rocq-float-convert` | Eight signed and unsigned integer-to-float instructions, promotion and demotion |
 | `rocq-integral` | The eight integral rounding instructions, their signed zero rules and tie handling |
+| `rocq-float-products` | Multiplication and division in both widths, including 63-digit recurrences and all special cases |
 | `rocq-variables` | Constants, unreachable, nop, drop, select, local and global operations, stack slots and object packets |
 | `rocq-labels` | Block, loop and if/else records, end, explicit returns, direct, conditional and table branches |
 | `rocq-calls` | Cold entry, direct and indirect calls, native invocation, local clearing, frame restoration and final result delivery |
