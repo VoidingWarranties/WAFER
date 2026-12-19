@@ -350,6 +350,7 @@ are listed in the corresponding `*Audit.v` file.
 | `rocq-endpoint` | Pinned GDS, library and powered netlist with the general closed and host-service execution theorems |
 | `rocq-binary` | Full-consumption module grammar, UTF-8, LEB, two-way instruction decoding and unique source block indices including the exact boot ROM |
 | `rocq-install` | Executable reference installer with two-way validation, named linking, atomic failure and exact WasmCert instantiation |
+| `rocq-deploy` | Check instantiation through reset, object addresses, blocks and signatures, including launch of the exact boot ROM for arbitrary bounded inputs |
 | `rocq-variables` | Constants, unreachable, nop, drop, select, local and global operations, stack slots and object packets |
 | `rocq-labels` | Block, loop and if/else records, end, explicit returns, direct, conditional and table branches |
 | `rocq-calls` | Cold entry, direct and indirect calls, native invocation, local clearing, frame restoration and final result delivery |

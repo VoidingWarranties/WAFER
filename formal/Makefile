@@ -854,3 +854,24 @@ install-report: $(V)/InstallCases.vo $(V)/InstallAudit.v
 install-audit: install-report
 	coqchk -bytecode-compiler yes $(LOAD) Sable.InstallCases >$(B)/install-replay.log 2>&1 || { tail -20 $(B)/install-replay.log; exit 1; }
 	tail -1 $(B)/install-replay.log
+$(V)/TypeKeys.vo: $(V)/Initial.vo $(V)/Binary.vo
+$(V)/Rows.vo: $(V)/TypeKeys.vo
+$(V)/PatchList.vo: $(V)/Rows.vo $(V)/Install.vo
+$(V)/Segments.vo: $(V)/PatchList.vo
+$(V)/StoreShape.vo: $(V)/Segments.vo
+$(V)/Materialize.vo: $(V)/StoreShape.vo
+$(V)/Descriptors.vo: $(V)/Materialize.vo
+$(V)/Deploy.vo: $(V)/Descriptors.vo
+$(V)/Exports.vo: $(V)/Deploy.vo
+$(V)/ClosedSource.vo: $(V)/Exports.vo $(V)/BinaryCases.vo
+$(V)/BootSource.vo: $(V)/ClosedSource.vo $(V)/BootInstance.vo
+$(V)/BootMemory.vo: $(V)/BootSource.vo
+$(V)/BootLaunch.vo: $(V)/BootMemory.vo
+$(V)/Examples.vo: $(V)/ClosedSource.vo
+.PHONY: deploy-report deploy-audit
+deploy-report: $(V)/BootLaunch.vo $(V)/Examples.vo $(V)/DeployAudit.v
+	coqc $(FLAGS) $(LOAD) $(V)/DeployAudit.v >$(B)/deploy-assumptions.log
+	python3 formal/scripts/assumptions.py formal/boot-assumptions.txt $(B)/deploy-assumptions.log 25
+deploy-audit: deploy-report
+	coqchk -bytecode-compiler yes $(LOAD) Sable.BootLaunch Sable.Examples >$(B)/deploy-replay.log 2>&1 || { tail -20 $(B)/deploy-replay.log; exit 1; }
+	tail -1 $(B)/deploy-replay.log
