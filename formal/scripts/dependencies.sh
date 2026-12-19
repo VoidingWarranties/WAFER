@@ -20,7 +20,14 @@ checkout() {
         if git -C "$root/$name" diff --quiet HEAD --; then
             git -C "$root/$name" apply --unidiff-zero "$patch"
         fi
-        git -C "$root/$name" diff -U0 --binary --no-color --no-ext-diff HEAD -- | cmp - "$patch"
+        local semantic=/dev/null
+        if [[ $name == wasm ]]; then
+            semantic="$PWD/formal/patches/wasm-mvp.patch"
+            if git -C "$root/$name" diff --quiet HEAD -- theories/numerics.v theories/operations.v; then
+                git -C "$root/$name" apply --unidiff-zero "$semantic"
+            fi
+        fi
+        git -C "$root/$name" diff -U0 --binary --no-color --no-ext-diff HEAD -- | cmp - <(cat "$patch" "$semantic")
     else
         git -C "$root/$name" diff --exit-code HEAD --
     fi

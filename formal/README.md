@@ -29,10 +29,13 @@ opam metadata, including OCaml 4.14.2, Coq 8.18.0, MathComp 1.18.0,
 CompCert 3.14, Flocq 4.1.4 and SMTCoq 2.2+8.18. Rebuilding the dependencies
 uses the upstream licenses. The proof build does not redistribute their
 executables. The two source trees are shallow pinned Git checkouts.
-`scripts/dependencies.sh` checks the revisions and exact diff. The single
-WasmCert v1.0 port handles the singleton `testop` constructor explicitly in
+`scripts/dependencies.sh` checks the revisions and exact diff. The compatibility patch for
+WasmCert v1.0 handles the singleton `testop` constructor explicitly in
 the transparent equality proof. It retains the original statement,
-language datatypes, reductions and instantiation relation.
+language datatypes, reductions and instantiation relation. A separate
+[semantic patch](patches/wasm-mvp.patch) fixes numeric operations and
+packed loads. Read the [model review](model/README.md) before using the
+results. Only the upstream reproducer uses the compatibility patch alone.
 
 ## Evidence for milestone A
 
@@ -197,6 +200,39 @@ The candidate producer uses OCaml extraction and Python packing. The
 proof checks every result again inside Rocq. Its additional assumptions
 are the reviewed integer and array primitives and their specifications
 in [the manifest](gates/reference-axioms.txt).
+
+## From clocks to execution
+
+* `make rocq-clock` checks [Clock](theories/Clock.v),
+  [Cycle](theories/Cycle.v), [PhysicalState](theories/PhysicalState.v)
+  and the pin protocol. The `N`-valued interpreter retains the original
+  Kôika action in each expression. [The mirroring script](scripts/mirror.py)
+  is an untrusted proof aid. Erasure must be definitionally equal to the
+  processor. The proof relates each register update to the scheduled rules
+  and the compiled circuit. The projected state omits observation wires
+  that are driven afresh every cycle.
+* [Peripheral](theories/Peripheral.v) uses the external pins alone. Reads
+  snapshot on the first payload byte, writes commit on the last.
+  [Closed](theories/Closed.v) proves that a successful finite run determines
+  every completed conversation, including exact transactions and terminal
+  state. It constructs a conversation for every schedule of finite waits.
+  A peer can still withhold ready forever. The fuel counts unstalled
+  clocks, including the sample of the final status.
+* [Snapshot](theories/Snapshot.v) supplies a sparse closed-world memory
+  for examples. [Addresses](theories/Addresses.v) checks the actual
+  access state against an unbounded end address, including the case
+  where the second 33-bit addition wraps, and proves the overflow and
+  success paths for growth.
+* `make rocq-add PNL=...` additionally replays
+  [MacroAdd.round_trip](theories/MacroAdd.v). It binds the same powered
+  gates to the pins, for any power-up state followed by reset. The test
+  reads a 39-byte Wasm module with its first opcode at byte 33.
+  [SampleImage](theories/SampleImage.v) checks decoding, WasmCert typing,
+  instantiation, export lookup and reduction. [FullAdd](theories/FullAdd.v)
+  proves the exact 18 events, 286 clocks and returned bits of this example.
+  The script and well-formed snapshot are specific to this guest. General
+  instruction refinement and the behavior of the loader on arbitrary
+  candidates are separate obligations.
 
 ## Physical implementation
 

@@ -1,0 +1,33 @@
+(* SPDX-License-Identifier: Apache-2.0 *)
+From Sable Require Import Snapshot Addresses.
+Print Assumptions Words.slice.
+Print Assumptions Words.zip.
+Print Assumptions Words.compare_ok.
+Print Assumptions Mirror.action.
+Print Assumptions Clock.erasure.
+Print Assumptions Clock.edge.
+Print Assumptions Clock.advance.
+Print Assumptions Clock.gates.
+Print Assumptions Cycle.dispatch_run.
+Print Assumptions Cycle.engine_case.
+Print Assumptions Cycle.arithmetic_case.
+Print Assumptions Cycle.actual.
+Print Assumptions PhysicalState.sample.
+Print Assumptions PhysicalState.sampled_outputs.
+Print Assumptions PhysicalState.wait_hardware.
+Print Assumptions PhysicalState.fault.
+Print Assumptions PhysicalState.recovered.
+Print Assumptions Closed.realizable.
+Print Assumptions Closed.unique.
+Print Assumptions Closed.exact_run.
+Print Assumptions Closed.gates.
+Print Assumptions Snapshot.immutable.
+Print Assumptions Snapshot.untouched.
+Print Assumptions Snapshot.little_endian.
+Print Assumptions Snapshot.zero_memory.
+Print Assumptions Snapshot.growth.
+Print Assumptions Addresses.outside.
+Print Assumptions Addresses.rejected.
+Print Assumptions Addresses.authorized.
+Print Assumptions Addresses.grow_ok.
+Print Assumptions Addresses.grow_failed.

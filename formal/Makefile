@@ -24,7 +24,7 @@ libraries: dependencies
 $(KC): | dependencies
 	JOBS=$(JOBS) formal/scripts/libraries.sh koika
 
-$(WC): | dependencies
+$(WC): formal/patches/wasm.patch formal/patches/wasm-mvp.patch | dependencies
 	JOBS=$(JOBS) formal/scripts/libraries.sh wasm
 
 $(V) $(P):
@@ -387,3 +387,46 @@ silicon-report: macro-report device-report cells-report layout-report $(V)/Silic
 silicon-audit: silicon-report layout-negative
 	coqchk -bytecode-compiler yes $(LOAD) Sable.Silicon Sable.Faults Sable.LayoutFaults Sable.DeviceFaults >$(B)/silicon-replay.log 2>&1 || { tail -20 $(B)/silicon-replay.log; exit 1; }
 	tail -1 $(B)/silicon-replay.log
+$(V)/Words.vo: $(V)/Blast.vo
+$(V)/Mirror.vo: $(V)/Words.vo
+$(V)/Logic.v: formal/scripts/mirror.py $(wildcard formal/rtl/*.v) | $(V)
+	python3 $< >$@
+$(V)/Logic.vo: $(V)/Mirror.vo
+$(V)/Clock.vo: $(V)/Logic.vo
+$(V)/Cycle.vo: $(V)/Clock.vo
+$(V)/PhysicalState.vo: $(V)/Cycle.vo $(V)/Symbolic.vo
+$(V)/Peripheral.vo: $(V)/PhysicalState.vo $(V)/Transactions.vo
+$(V)/Closed.vo: $(V)/Peripheral.vo
+$(V)/Snapshot.vo: $(V)/Closed.vo
+$(V)/SampleImage.vo: $(V)/BootDecode.vo $(V)/WasmPilot.vo
+$(V)/FullAdd.vo: $(V)/SampleImage.vo $(V)/Snapshot.vo
+$(V)/GateDialogue.vo: $(V)/Closed.vo $(V)/Sequential.vo
+$(V)/MacroAdd.vo: $(V)/FullAdd.vo $(V)/GateDialogue.vo $(V)/Routed.vo
+.PHONY: clock-report clock-audit add-report add-audit
+clock-report: $(V)/Addresses.vo $(V)/Snapshot.vo $(V)/FullAdd.vo $(V)/ClockAudit.v $(V)/FullAddAudit.v
+	coqc $(FLAGS) $(LOAD) $(V)/ClockAudit.v >$(B)/clock-assumptions.log
+	python3 formal/scripts/assumptions.py /dev/null $(B)/clock-assumptions.log 31
+	coqc $(FLAGS) $(LOAD) $(V)/FullAddAudit.v >$(B)/example-assumptions.log
+	python3 formal/scripts/assumptions.py formal/boot-assumptions.txt $(B)/example-assumptions.log 6
+clock-audit: clock-report
+	coqchk -bytecode-compiler yes $(LOAD) Sable.FullAdd Sable.Addresses >$(B)/clock-replay.log 2>&1 || { tail -20 $(B)/clock-replay.log; exit 1; }
+	tail -1 $(B)/clock-replay.log
+add-report: $(V)/MacroAdd.vo $(V)/MacroAddAudit.v
+	coqc $(FLAGS) $(LOAD) $(V)/MacroAddAudit.v >$(B)/macro-add-assumptions.log
+	python3 formal/scripts/assumptions.py formal/add-assumptions.txt $(B)/macro-add-assumptions.log 4
+add-audit: add-report
+	coqchk -bytecode-compiler yes $(LOAD) Sable.MacroAdd >$(B)/macro-add-replay.log 2>&1 || { tail -20 $(B)/macro-add-replay.log; exit 1; }
+	tail -1 $(B)/macro-add-replay.log
+$(V)/Addresses.vo: $(V)/Cycle.vo
+.PHONY: upstream
+upstream: dependencies
+	JOBS=$(JOBS) formal/scripts/upstream.sh
+$(V)/ModelExamples.vo: $(WC)
+$(V)/ModelReview.vo: $(V)/ModelExamples.vo
+.PHONY: model-report model-audit
+model-report: $(V)/ModelReview.vo $(V)/ModelAudit.v
+	coqc $(FLAGS) $(LOAD) $(V)/ModelAudit.v >$(B)/model-assumptions.log
+	python3 formal/scripts/assumptions.py formal/boot-assumptions.txt $(B)/model-assumptions.log 10
+model-audit: model-report
+	coqchk -bytecode-compiler yes $(LOAD) Sable.ModelReview >$(B)/model-replay.log 2>&1 || { tail -20 $(B)/model-replay.log; exit 1; }
+	tail -1 $(B)/model-replay.log

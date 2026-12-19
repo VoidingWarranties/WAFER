@@ -295,3 +295,16 @@ rocq-layout:
 	$(MAKE) -f formal/Makefile layout-audit
 rocq-silicon:
 	$(MAKE) -f formal/Makefile silicon-audit
+
+.PHONY: rocq-clock rocq-add
+rocq-clock:
+	$(MAKE) -f formal/Makefile clock-audit
+rocq-add:
+	$(MAKE) -f formal/Makefile add-audit
+
+.PHONY: rocq-upstream
+rocq-upstream:
+	$(MAKE) -f formal/Makefile upstream
+.PHONY: rocq-model
+rocq-model:
+	$(MAKE) -f formal/Makefile model-audit

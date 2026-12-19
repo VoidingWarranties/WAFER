@@ -1,0 +1,115 @@
+diff --git a/theories/numerics.v b/theories/numerics.v
+index d2adf7e..aa90b2c 100644
+--- a/theories/numerics.v
++++ b/theories/numerics.v
+@@ -918,35 +918,7 @@ Definition ixor : T -> T -> T := xor.
+-(** Return the result of shifting left the first number by the second. **)
+-Definition ishl (i1 i2 : T) : T :=
+-(* TODO: We could slightly improve the specification here to make it closer to the Wasm specification.
+-Something like:
+-[[
+-  let: k := (unsigned i1 mod wordsize)%Z in
+-  shl k i2.
+-]]
+-*)
+-  shl i1 i2.
+-
+-(** Return the result of shifting right the first number by the second. **)
+-(* TODO: Make it match better the specification. *)
+-Definition ishr_u : T -> T -> T := shru.
+-
+-(* TODO
+-(** Shift [i] by [k] bits, extended with the most significant bit of the original value. **)
+-Definition shift_signed l k :=
+-  if k is k.+1 then
+-    if l is d :: l then
+-      let: l := d :: d :: l (* TODO: Drop the last one. *) in
+-      shift_signed l k
+-    else l
+-  else l.
+-
+-Definition ishr_s (i1 i2 : T) :=
+-  let: k := unsigned i2 mod wordsize in
+-  let: r := shift_signed (convert_to_bits i1) k in
+-  (* TODO: convert back to a number. *)
+-
+-(* LATER
+-Lemma ishr_s_shr : forall i1 i2,
+-  ishr_s i1 i2 = shr i1 i2.
+-*)
+-*)
++(** WebAssembly 1.0 integer shifts reduce the unsigned count modulo N.
++    CompCert's shifts expect the caller to do this masking. **)
++Definition shift_count (i : T) :=
++  repr (Z.modulo (unsigned i) (Z.of_nat wordsize)).
++Definition ishl (i1 i2 : T) := shl i1 (shift_count i2).
++Definition ishr_u (i1 i2 : T) := shru i1 (shift_count i2).
++Definition ishr_s (i1 i2 : T) := shr i1 (shift_count i2).
+@@ -974 +946 @@ Definition Tmixin : mixin_of T := {|
+-     int_shr_s := shr (*TODO: ishr_s*) ;
++     int_shr_s := ishr_s ;
+@@ -1486,15 +1458,3 @@ Local Definition normalise_unit_test :=
+-(** Following the specification about [NaN] propagation, we define the function [nans]
+-  below.
+-  In the Wasm specification, it took a set of values: we translate this here as a list
+-  for simplicity.
+-  To keep the specification readable, we made this function deterministic, always
+-  returning the opaque value [unspec_nan] when in doubt.
+-  Because the value is opaque, one can’t use its actual value in any proof, but it may
+-  be misused in tests.
+-  Note that the opaque mechanism can be reversed in Coq: we are assuming here that users
+-  won’t try to do this. **)
+-Definition nans (zs : list T) : T :=
+-  let: zs := seq.filter is_nan zs in
+-  if seq.all is_canonical zs then
+-    unspec_canonical_nan
+-  else unspec_arithmetic_nan.
++(* A deterministic permitted result even for noncanonical inputs.
++   Sign-bit instructions are handled separately and preserve the payload. *)
++Definition nans (_ : list T) : T := canonical_nan false.
+@@ -1504,4 +1464 @@ Lemma nans_is_nan : forall zs,
+-Proof.
+-  move=> zs. rewrite /nans.
+-  by case: (seq.all is_canonical (seq.filter is_nan zs)).
+-Qed.
++Proof. reflexivity. Qed.
+@@ -1711 +1668 @@ Definition fdiv (z1 z2 : T) :=
+-  else if is_zero z2 && (sign z1 != sign z2) then pos_infinity
++  else if is_zero z2 && (sign z1 != sign z2) then neg_infinity
+@@ -1731,2 +1688 @@ Definition fcopysign (f1 f2 : T) :=
+-  if sign f1 == sign f2 then f1
+-  else opp f1.
++  set_sign (sign f2) f1.
+@@ -1748,0 +1705 @@ Definition fsqrt (z : T) :=
++  else if is_zero z then z
+@@ -1751 +1707,0 @@ Definition fsqrt (z : T) :=
+-  else if is_zero z then z
+@@ -1781 +1737 @@ Definition fnearest (z : T) :=
+-  else if cmp Clt z neg_zero && cmp Cgt z (normalise (-1) (-1)) then neg_zero
++  else if cmp Clt z neg_zero && cmp Cge z (normalise (-1) (-1)) then neg_zero
+@@ -1800 +1756 @@ Definition si64_trunc z :=
+-  Option.bind (to_int_range i64m Wasm_int.Int64.min_signed Wasm_int.Int32.max_signed) (trunco z).
++  Option.bind (to_int_range i64m Wasm_int.Int64.min_signed Wasm_int.Int64.max_signed) (trunco z).
+diff --git a/theories/operations.v b/theories/operations.v
+index 80e05bf..19ebe5d 100644
+--- a/theories/operations.v
++++ b/theories/operations.v
+@@ -354,6 +354,6 @@ Definition sign_extend (s : sx) (l : nat) (bs : bytes) : bytes :=
+-  (* TODO: implement sign extension *) bs.
+-(* TODO
+-  let: msb := msb (msbyte bytes) in
+-  let: byte := (match sx with sx_U => O | sx_S => if msb then -1 else 0) in
+-  bytes_takefill byte l bytes
+-*)
++  let negative := BinInt.Z.testbit (Integers.Byte.unsigned (List.last bs #00)) (BinInt.Z.of_nat 7) in
++  let fill := match s with
++              | SX_S => if negative then Integers.Byte.mone else #00
++              | SX_U => #00
++              end in
++  bytes_takefill fill l bs.
+@@ -635 +635 @@ Definition cvt_i32 (s : option sx) (v : value) : option i32 :=
+-    | Some SX_S => Wasm_float.float_ui32_trunc f32m c
++    | Some SX_S => Wasm_float.float_si32_trunc f32m c
+@@ -641 +641 @@ Definition cvt_i32 (s : option sx) (v : value) : option i32 :=
+-    | Some SX_S => Wasm_float.float_ui32_trunc f64m c
++    | Some SX_S => Wasm_float.float_si32_trunc f64m c
