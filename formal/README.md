@@ -364,7 +364,8 @@ are listed in the corresponding `*Audit.v` file.
 | `rocq-variables` | Constants, unreachable, nop, drop, select, local and global operations, stack slots and object packets |
 | `rocq-labels` | Block, loop and if/else records, end, explicit returns, direct, conditional and table branches |
 | `rocq-calls` | Cold entry, direct and indirect calls, native invocation, local clearing, frame restoration and final result delivery |
-| `rocq-host` | Lifting closed transactions to an extended port, call and reply packets, reloading page limits, host success and refusal |
+| `rocq-host-service` | Lifting closed transactions to an extended port, call and reply packets, reloading page limits, host success and refusal |
+| `rocq-host-sessions` | Typed stateful callbacks and guarded multi-call sessions. `rocq-host` runs both host audits. |
 
 [FloatWord.v](theories/FloatWord.v) proves the raw encoding directly
 from Flocq. In a finite nonzero number with mantissa *m* and exponent

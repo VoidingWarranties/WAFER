@@ -1256,3 +1256,80 @@ $(V)/TreeCheck.vo: $(V)/TreeParse.vo $(V)/TreeFold.vo
 $(V)/TreeValid.vo: $(V)/TreeCheck.vo
 $(V)/TreeEmit.vo: $(V)/TreeValid.vo $(V)/TreeOrder.vo
 $(V)/TreeBoot.vo: $(V)/TreeEmit.vo
+$(V)/TreeStore.vo: $(V)/Sapling.vo
+$(V)/TreeControl.vo: $(V)/TreeStore.vo
+$(B)/treeCode.ml: formal/compiler/ExportTree.v $(V)/TreeBoot.vo
+	cp $< $(B)/
+	cd $(B) && coqc $(FLAGS) -R deps/koika/coq Koika -R deps/wasm/theories Wasm -Q Sable Sable ExportTree.v
+$(B)/pack: formal/compiler/pack.ml $(B)/treeCode.ml
+	cp $< $(B)/
+	ulimit -s 262144 && cd $(B) && ocamlfind ocamlopt -package zarith -linkpkg -rectypes -w -3 -o pack treeCode.mli treeCode.ml pack.ml
+$(B)/prepare.rom: $(B)/pack
+	$< >$@
+$(V)/TreeROM.vo: $(V)/Sapling.vo $(V)/TreeSearch.vo
+$(V)/TreeImage.vo: $(V)/TreeImage.v $(V)/TreeROM.vo $(V)/TreeBoot.vo $(V)/TreeControl.vo $(PLUG)/sable_data.cmxs $(B)/prepare.rom boot/prepare.rom
+	cmp $(B)/prepare.rom boot/prepare.rom
+	coqc $(FLAGS) $(LOAD) $(V)/TreeImage.v
+$(V)/TreeWasm.vo: $(V)/HostModule.vo $(V)/TreeControl.vo
+$(V)/TreeBus.vo: $(V)/TreeWasm.vo $(V)/Rapid.vo $(V)/TreePermit.vo
+$(V)/TreeCut.vo: $(V)/TreeBus.vo
+$(V)/TreePath.vo: $(V)/TreeCut.vo
+$(V)/TreePermit.vo: $(V)/Protection.vo
+
+# The two FPGA builds differ at the private global and mailbox permissions.
+TG := $(B)/tree
+TREE_GUARD := GuardPort PacketState Serializer FailStop GuardTrace GuardLogic GuardMode GuardWords GuardNext GuardFile GuardCheck GuardRange GuardRun GuardBus GuardPhase GuardStore GuardLink GuardFabric GuardEvents
+$(addsuffix .v,$(addprefix $(V)/Tree,$(TREE_GUARD))): $(V)/Tree%.v: formal/theories/%.v formal/compiler/guard.py | $(V)
+	python3 formal/compiler/guard.py $< $@
+$(V)/TreeGuardPort.vo: $(V)/TreePermit.vo $(V)/GuardShift.vo
+$(V)/TreePacketState.vo: $(V)/TreeGuardPort.vo
+$(V)/TreeSerializer.vo: $(V)/TreePacketState.vo
+$(V)/TreeFailStop.vo: $(V)/TreePermit.vo
+$(V)/TreeGuardTrace.vo: $(V)/TreeSerializer.vo $(V)/TreeFailStop.vo
+$(V)/TreeGuardLogic.vo: $(V)/BitNet.vo $(V)/TreeGuardPort.vo $(V)/GuardBits.vo
+$(TG)/guardReference.ml: formal/guard/ExtractGuard.v $(V)/TreeGuardLogic.vo formal/compiler/guard.py
+	mkdir -p $(TG)
+	python3 formal/compiler/guard.py $< $(TG)/ExtractGuard.v
+	cd $(TG) && coqc $(FLAGS) -R ../deps/koika/coq Koika -R ../deps/wasm/theories Wasm -Q ../Sable Sable ExtractGuard.v
+$(TG)/guard.aig: $(TG)/guardReference.ml formal/guard/guardNodes.ml formal/compiler/guard.py
+	python3 formal/compiler/guard.py formal/guard/guardNodes.ml $(TG)/guardNodes.ml
+	cd $(TG) && ocamlfind ocamlopt -package zarith -linkpkg -w -3 -o guardNodes guardReference.mli guardReference.ml guardNodes.ml && ./guardNodes >guard.aig
+$(TG)/guard/yosys.aag: fpga/sable_guard.v fpga/guard_table.vh formal/guard/guard.ys
+	mkdir -p $(TG)/guard
+	sed -e 's|read_verilog |read_verilog -DSABLE_TREE_BOOT |' -e 's|$(GU)/|$(TG)/guard/|' formal/guard/guard.ys >$(TG)/guard.ys
+	yosys -ql $(TG)/convert.log $(TG)/guard.ys
+$(TG)/guard/GuardData.v: $(TG)/guard/yosys.aag $(TG)/guard.aig $(B)/sweep formal/guard/propose.py $(wildcard formal/gates/*.py)
+	cp $(B)/sweep $(TG)/
+	python3 formal/guard/propose.py --build $(TG)
+$(V)/TreeGuardData.v: $(TG)/guard/GuardData.v formal/guard/tree.aag
+	cmp formal/guard/tree.aag $(TG)/guard/guard.aag
+	cp $< $@
+$(V)/TreeGuardData.vo: $(PLUG)/sable_data.cmxs
+$(V)/TreeGuardMode.vo: $(V)/TreeGuardLogic.vo $(V)/Handoff.vo
+$(V)/TreeGuardWords.vo: $(V)/TreeGuardMode.vo
+$(V)/TreeGuardNext.vo: $(V)/TreeGuardWords.vo
+$(V)/TreeGuardFile.vo: $(V)/Aiger.vo $(V)/TreeGuardData.vo $(V)/Format.vo
+$(V)/TreeGuardCheck.vo: $(V)/TreeGuardFile.vo $(V)/TreeGuardNext.vo $(V)/Compare.vo
+$(V)/TreeGuardRange.vo: $(V)/TreeGuardCheck.vo
+$(V)/TreeGuardRun.vo: $(V)/TreeGuardRange.vo
+$(V)/TreeGuardBus.vo: $(V)/TreeGuardRun.vo
+$(V)/TreeGuardPhase.vo: $(V)/TreeGuardBus.vo
+$(V)/TreeGuardStore.vo: $(V)/TreeGuardPhase.vo $(V)/TreeGuardTrace.vo
+$(V)/TreeGuardLink.vo: $(V)/TreeGuardStore.vo
+$(V)/TreeGuardFabric.vo: $(V)/TreeGuardLink.vo
+$(V)/TreeGuardEvents.vo: $(V)/TreeGuardFabric.vo
+$(V)/TreeHost.vo: $(V)/TreeWasm.vo $(V)/TreeSearch.vo
+$(V)/TreeSteps.vo: $(V)/TreeHost.vo
+$(V)/TreeLoop.vo: $(V)/TreeSteps.vo
+$(V)/TreeDelivery.vo: $(V)/TreePath.vo $(V)/TreeLoop.vo $(V)/TreeImage.vo $(V)/SiliconExecution.vo
+.PHONY: tree-report tree-audit
+tree-report: $(V)/TreeDelivery.vo $(V)/TreeAudit.v
+	python3 formal/compiler/check.py
+	cmp $(B)/prepare.rom boot/prepare.rom
+	cmp "$(PNL)" $(EQ)/input.pnl.v
+	cmp "$(GDS)" $(GEO)/chip.gds
+	coqc $(FLAGS) $(LOAD) $(V)/TreeAudit.v >$(B)/tree-assumptions.log
+	python3 formal/scripts/assumptions.py formal/corpus/assumptions.txt $(B)/tree-assumptions.log 39
+tree-audit: tree-report
+	coqchk -bytecode-compiler yes $(LOAD) Sable.TreeDelivery >$(B)/tree-replay.log 2>&1 || { tail -20 $(B)/tree-replay.log; exit 1; }
+	tail -1 $(B)/tree-replay.log

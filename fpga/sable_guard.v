@@ -75,13 +75,23 @@ module sable_guard (
             3: allowed = wide && address < 32767;
             4: allowed = size_ok && !hi[32] && (!boot_bank ||
                          (hi < BOOT_SIZE && !(writing && protected_input)));
+`ifdef SABLE_TREE_BOOT
+            // The immutable-tree evaluator has no globals.
+            5: allowed = !boot_bank && wide;
+`else
             5: allowed = wide && (!boot_bank ||
                          (address < BOOT_GLOBALS && (!writing || address == 0)));
+`endif
             6: allowed = !writing && wide && (!boot_bank || address < BOOT_FUNCTIONS);
             7: allowed = !boot_bank && !writing && last == 3;
             8: allowed = !boot_bank && !writing && wide;
             9: allowed = !writing && wide && (!boot_bank || {1'b0,address} < BOOT_CODE);
+`ifdef SABLE_TREE_BOOT
+            // A dedicated private slot. No guest callbacks in boot.
+            10: allowed = wide && (!boot_bank || address == 0);
+`else
             10: allowed = !boot_bank && wide;
+`endif
             default: allowed = 0;
         endcase
     end

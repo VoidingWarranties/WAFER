@@ -396,8 +396,8 @@ rocq-labels:
 rocq-calls:
 	$(MAKE) -f formal/Makefile calls-audit
 
-.PHONY: rocq-host
-rocq-host:
+.PHONY: rocq-host-service
+rocq-host-service:
 	$(MAKE) -f formal/Makefile host-audit
 
 .PHONY: rocq-float-fast
@@ -533,8 +533,10 @@ rocq-rapid:
 	python3 formal/release/bundle.py --pdk
 	$(MAKE) -f formal/Makefile PNL="$(PINNED).v" GDS="$(PINNED).gds" rapid-audit
 
-.PHONY: rocq-host
-rocq-host:
+.PHONY: rocq-host rocq-host-sessions
+rocq-host: rocq-host-service
+	$(MAKE) rocq-host-sessions
+rocq-host-sessions:
 	python3 formal/release/bundle.py --pdk
 	$(MAKE) -f formal/Makefile PNL="$(PINNED).v" GDS="$(PINNED).gds" echo-audit
 
@@ -556,3 +558,30 @@ corpus-capture: sim boot-checker station
 	PYTHONPATH=tools:test python3 formal/corpus/collect.py "$(CORE)" build/corpus/input
 	PYTHONPATH=tools:test python3 formal/corpus/suite.py "$(CORE)" --record
 	PYTHONPATH=tools:test python3 formal/corpus/host_suite.py "$(CORE)" --record
+
+.PHONY: tree-store tree-guard tree-lint tree-test tree-long tree-profile
+tree-store: build/tree/store.so
+build/tree/store.so: tools/tree_store.cpp
+	mkdir -p $(@D)
+	$(CXX) -std=c++17 -Wall -Wextra -Werror -O3 -fPIC -shared $< -o $@
+tree-guard: build/tree-guard/guard.so
+build/tree-guard/guard.so: $(GUARD_RTL) $(SOURCES) test/guard.cpp test/guard_top.v
+	mkdir -p build
+	verilator -cc --exe --build -j 2 -Wall -Wno-DECLFILENAME -Wno-UNUSEDPARAM -Ifpga -DSABLE_TREE_BOOT -CFLAGS "-fPIC" \
+	  -LDFLAGS "-shared" --Mdir build/tree-guard --top-module guard_top \
+	  $(SOURCES) fpga/sable_guard.v test/guard_top.v $(abspath test/guard.cpp) -o guard.so
+tree-lint:
+	verilator --lint-only -Wall -Wno-UNUSEDPARAM -DSABLE_TREE_BOOT -Ifpga fpga/sable_guard.v
+	iverilog -g2005 -Wall -DSABLE_TREE_BOOT -Ifpga -tnull fpga/sable_guard.v
+	python3 formal/compiler/check.py
+tree-test: tree-lint sim tree-store tree-guard boot-checker
+	PYTHONPATH=tools:board python3 test/tree_test.py TreeProfile TreePins -v
+tree-long: tree-lint tree-store tree-guard boot-checker
+	PYTHONPATH=tools:board python3 test/tree_test.py TreeLong -v
+tree-profile: tree-store boot-checker
+	PYTHONPATH=tools:board python3 test/tree_test.py TreeProfile -v
+
+.PHONY: rocq-tree
+rocq-tree:
+	python3 formal/release/bundle.py --pdk
+	$(MAKE) -f formal/Makefile PNL="$(PINNED).v" GDS="$(PINNED).gds" tree-audit

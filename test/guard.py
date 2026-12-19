@@ -10,6 +10,8 @@ from sable import Bus, Function, Global, I32, Memory
 
 
 class Rack:
+    library = Path("build/guard/guard.so")
+    boot_port = BootBus
     service_type = ct.CFUNCTYPE(ct.c_int, ct.c_int, ct.c_int, ct.c_uint32,
                                ct.POINTER(ct.c_uint64))
 
@@ -19,11 +21,15 @@ class Rack:
         packed, self.objects = catalogue(imports)
         self.catalog = packed
         self.checked_reports = [0] * 7 if checked else None
-        self.boot = self.bus = BootBus(self.code, packed, len(self.objects))
+        self.boot = self.bus = self.boot_port(self.code, packed, len(self.objects))
         self.bank = 0
         self.fault, self.reject = fault, reject
         self.calls, self.results, self.events = iter(calls), [], []
         self.instance = self.exports = self.error = None
+
+    def capture(self):
+        return readout(self.boot, self.code, self.objects, self.catalog,
+                       self.boot.result(), self.checked_reports)
 
     def serve(self, bank, header, address, value):
         try:
@@ -34,9 +40,8 @@ class Rack:
                 if self.reject:
                     return 0
                 try:
-                    journal = readout(self.boot, self.code, self.objects, self.catalog,
-                                      self.boot.result(), self.checked_reports)
-                except StorageFault as e:
+                    journal = self.capture()
+                except self.rejections as e:
                     # Complete the denial handshake before raising on the host.
                     self.error = e
                     return 0
@@ -80,10 +85,12 @@ class Rack:
             self.error = e
             return -1
 
+    rejections = (StorageFault,)
+
     def run(self, seed=0xb007, limit=250_000_000):
         if not self.boot.active or not 0 <= limit < 1 << 64:
             raise ValueError("spent boot or invalid cycle budget")
-        lib = ct.CDLL(str(Path("build/guard/guard.so").resolve()))
+        lib = ct.CDLL(str(self.library.resolve()))
         counts = (ct.c_uint64 * 6)()
         lib.drive.argtypes = [self.service_type, ct.POINTER(ct.c_uint64), ct.c_uint64,
                               ct.c_uint32]

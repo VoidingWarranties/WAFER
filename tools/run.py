@@ -23,13 +23,17 @@ def library(gates=False):
 
 
 class Simulator:
-    def __init__(self, seed=0, limit=100_000_000, trace=False, *, gates=False, boot=False,
-                 checked_boot=False):
+    def __init__(self, seed=0, limit=None, trace=False, *, gates=False, boot=False,
+                 checked_boot=False, tree_boot=False):
+        if limit is None:
+            limit = 3_000_000_000 if tree_boot else 100_000_000
         if not 0 <= limit < 1 << 64:
             raise ValueError("cycle limit must fit an unsigned 64-bit counter")
         self.seed, self.limit, self.trace = seed, limit, trace
         self.gates = gates
-        self.boot = boot or checked_boot
+        self.boot = boot or checked_boot or tree_boot
+        self.tree_boot = tree_boot
+        self.tree_stats = None
         self.checked_boot = checked_boot
         self.checked_reports = [0] * 7
         self.boot_cycles = 0
@@ -41,7 +45,11 @@ class Simulator:
     def instantiate(self, binary, imports=None):
         if self.boot:
             from boot import Controller
-            self.controller = Controller(self)
+            if self.tree_boot:
+                from treeboot import run_loader
+                self.controller = Controller(self, run_loader)
+            else:
+                self.controller = Controller(self)
             return self.controller.instantiate(binary, imports)
         m = Module(binary, imports)
         if m.start is not None:
@@ -98,21 +106,26 @@ if __name__ == "__main__":
     p.add_argument("export")
     p.add_argument("bits", nargs="*", type=lambda s: int(s, 0), help="argument bits")
     p.add_argument("--seed", type=int, default=0, help="nonzero for random bus stalls")
-    p.add_argument("--limit", type=int, default=100_000_000)
+    p.add_argument("--limit", type=int, help="per-invocation clock budget")
     p.add_argument("--trace", action="store_true")
     p.add_argument("--gates", action="store_true", help="use the netlist built by make gate-sim")
-    p.add_argument("--boot", action="store_true", help="run the frozen Wasm loader on the core")
+    loader = p.add_mutually_exclusive_group()
+    loader.add_argument("--boot", action="store_true", help="run the compact Wasm loader on the core")
+    loader.add_argument("--tree-boot", action="store_true",
+                        help="clock the verified Wasm evaluator and frozen tree program (slow)")
     p.add_argument("--checked-boot", action="store_true",
                    help="run boot and require agreement with the extracted Rocq checker")
     options = p.parse_args()
     sim = Simulator(options.seed, options.limit, options.trace, gates=options.gates,
-                    boot=options.boot, checked_boot=options.checked_boot)
+                    boot=options.boot, checked_boot=options.checked_boot, tree_boot=options.tree_boot)
     try:
         mod = sim.instantiate(options.module)
         answer = sim.invoke(mod, options.export, options.bits)
         print("void" if answer is None else f"{answer} (0x{answer:x})")
         print(f"{sim.cycles} clocks including reset and start")
-        if options.boot:
+        if sim.boot:
             print(f"{sim.boot_cycles} loader clocks")
+        if sim.tree_stats is not None:
+            print(sim.tree_stats)
     except Trap as e:
         p.exit(1, f"trap {e.code} ({e}) after {sim.cycles} clocks\n")
