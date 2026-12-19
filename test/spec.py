@@ -118,13 +118,46 @@ def step(sim, c, directory, registry, instances):
             raise AssertionError(f"missing trap {result}")
 
 
-def suite(files, full, gates=False, boot=False, checked=False):
-    boot = boot or checked
-    name = ("boot-" if boot else "") + ("gate-" if gates else "") + "spec"
-    if checked:
-        name = "checked-"+name
-    sim = Simulator(seed=0x51a7, limit=2_000_000_000 if boot else 500_000_000,
-                    gates=gates, boot=boot, checked_boot=checked)
+class ProfiledTree(Simulator):
+    """Accelerate the boot loop and keep the actual journal, start and guest."""
+
+    def __init__(self, gates):
+        super().__init__(seed=0x51a7, limit=500_000_000, gates=gates, checked_boot=True)
+        self.storage = dict(inputs=0, moves=0, collections=0, max_depth=0, max_nodes=0)
+
+    def prepare(self, sim, code, objects, catalog):
+        import treeboot
+
+        output, stats = treeboot.profile(code, len(objects), catalog)
+        self.storage["inputs"] += 1
+        self.storage["moves"] += stats.moves
+        self.storage["collections"] += stats.collections
+        self.storage["max_depth"] = max(self.storage["max_depth"], stats.depth)
+        self.storage["max_nodes"] = max(self.storage["max_nodes"], stats.nodes)
+        return treeboot.journal(code, objects, catalog, output, sim.checked_reports)
+
+    def instantiate(self, binary, imports=None):
+        from boot import Controller
+
+        self.controller = Controller(self, self.prepare)
+        return self.controller.instantiate(binary, imports)
+
+
+def suite(files, full, gates=False, boot=False, checked=False, tree_profile=False):
+    if not __debug__:
+        raise RuntimeError("the conformance suite requires Python assertions")
+    name = ("gate-" if gates else "") + "spec"
+    if tree_profile:
+        name = "tree-" + name
+        sim = ProfiledTree(gates)
+        checked = True
+    else:
+        boot = boot or checked
+        name = ("boot-" if boot else "") + name
+        if checked:
+            name = "checked-"+name
+        sim = Simulator(seed=0x51a7, limit=2_000_000_000 if boot else 500_000_000,
+                        gates=gates, boot=boot, checked_boot=checked)
     counts = Counter()
     summary = {}
     failures = 0
@@ -149,7 +182,12 @@ def suite(files, full, gates=False, boot=False, checked=False):
     opcodes = {0, 1, 2, 3, 4, 5, *range(11, 18), 26, 27, *range(32, 37), *range(40, 192)}
     print(counts, "cycles", sim.cycles, "failures", failures)
     print(len(sim.executed), "opcodes, missing", [hex(x) for x in sorted(opcodes-sim.executed)])
-    if boot:
+    if tree_profile:
+        print("Accelerated boot", sim.storage, "guest pin clocks", sim.cycles)
+        if sim.storage["inputs"] != sum(sim.checked_reports):
+            print("Missing receipt for a profiled boot")
+            return 1
+    elif boot:
         print(sim.boot_cycles, "loader clocks,", sim.cycles - sim.boot_cycles, "guest clocks")
     if checked:
         print("checked reports", sum(sim.checked_reports), sim.checked_reports[1:])
@@ -158,7 +196,9 @@ def suite(files, full, gates=False, boot=False, checked=False):
     if full:
         report = dict(files=summary, passed=dict(counts), failures=failures,
                       clocks=sim.cycles, opcodes=sorted(sim.executed))
-        if boot:
+        if tree_profile:
+            report.update(boot_store=sim.storage, guest_clocks=sim.cycles)
+        elif boot:
             report.update(boot_clocks=sim.boot_cycles, boot_opcodes=sorted(sim.boot_executed),
                           guest_clocks=sim.cycles-sim.boot_cycles)
         if checked:
@@ -173,7 +213,10 @@ def suite(files, full, gates=False, boot=False, checked=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--gates", action="store_true", help="use the netlist built by make gate-sim")
-    parser.add_argument("--boot", action="store_true", help="run Sable's loader through the pins")
+    loaders = parser.add_mutually_exclusive_group()
+    loaders.add_argument("--boot", action="store_true", help="run Sable's loader through the pins")
+    loaders.add_argument("--tree-profile", action="store_true",
+                         help="accelerate tree boot, check receipts and clock the guest through the pins")
     parser.add_argument("--checked-boot", action="store_true",
                         help="also require the extracted checker before handoff")
     parser.add_argument("paths", type=Path, nargs="+", help="WG core directory or WAST files")
@@ -184,4 +227,5 @@ if __name__ == "__main__":
         paths = sorted(paths[0].glob("*.wast"))
     if not paths:
         sys.exit("supply the wg-1.0 test/core directory or individual .wast files")
-    sys.exit(suite(paths, full, options.gates, options.boot, options.checked_boot))
+    sys.exit(suite(paths, full, options.gates, options.boot, options.checked_boot,
+                   options.tree_profile))

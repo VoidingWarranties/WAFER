@@ -594,6 +594,14 @@ tree-sweep: tree-lint tree-store boot-checker
 	test -d "$(CORE)"
 	PYTHONPATH=tools:test python3 formal/corpus/tree_profile.py "$(CORE)"
 
+.PHONY: tree-spec tree-gate-spec
+tree-spec: sim tree-lint tree-store boot-checker
+	test -d "$(CORE)"
+	PYTHONPATH=tools python3 test/spec.py --tree-profile "$(CORE)"
+tree-gate-spec: gate-sim tree-lint tree-store boot-checker
+	test -d "$(CORE)"
+	PYTHONPATH=tools python3 test/spec.py --tree-profile --gates "$(CORE)"
+
 .PHONY: tree-station tree-station-test tree-station-long tree-station-sweep rocq-tree
 tree-station: tree-guard
 	python3 formal/release/bundle.py --pdk
