@@ -718,3 +718,16 @@ root-report: $(V)/FloatRoot.vo $(V)/RootAudit.v
 root-audit: root-report
 	coqchk -bytecode-compiler yes $(LOAD) Sable.FloatRoot >$(B)/root-replay.log 2>&1 || { tail -20 $(B)/root-replay.log; exit 1; }
 	tail -1 $(B)/root-replay.log
+$(V)/AlignBits.vo: $(V)/FloatReal.vo
+$(V)/AlignClock.vo: $(V)/AlignBits.vo
+$(V)/AddMagnitude.vo: $(V)/AlignBits.vo
+$(V)/AddSpec.vo: $(V)/AddMagnitude.vo $(V)/MulDivSpec.vo
+$(V)/AddControl.vo: $(V)/AddSpec.vo
+$(V)/FloatAdd.vo: $(V)/AddControl.vo $(V)/AlignClock.vo
+.PHONY: float-add-report float-add-audit
+float-add-report: $(V)/FloatAdd.vo $(V)/FloatAddAudit.v
+	coqc $(FLAGS) $(LOAD) $(V)/FloatAddAudit.v >$(B)/float-add-assumptions.log
+	python3 formal/scripts/assumptions.py formal/boot-assumptions.txt $(B)/float-add-assumptions.log 11
+float-add-audit: float-add-report
+	coqchk -bytecode-compiler yes $(LOAD) Sable.FloatAdd >$(B)/float-add-replay.log 2>&1 || { tail -20 $(B)/float-add-replay.log; exit 1; }
+	tail -1 $(B)/float-add-replay.log
