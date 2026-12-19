@@ -303,6 +303,79 @@ preconditions include a live frame, valid stack height and an intact
 byte cursor. The instruction lemmas alone do not establish that every
 boot or guest program maintains all of these conditions.
 
+## Following one instruction
+
+The proofs use the original byte PC. A successful instruction establishes
+`Retire.at_pc` for the next instruction. The stack relation lists the top
+value first. `Retire.path` witnesses a chain of actual clock ticks with
+the responder idle at both ends. `Path.completes` appends a checked suffix
+to such a prefix. `Unwind.reported` turns a trap path into a completed
+pin conversation. An unbounded wait may prevent the next transfer.
+
+For arithmetic, [NumericInstruction.lift](theories/NumericInstruction.v)
+requires both an operational WasmCert reduction and a bounded calculation
+from the issued operands. Its conclusion covers opcode fetch, one or two
+pops, arithmetic, result writeback or fault, preservation of lower slots
+and the next PC. The bounds count 29 clocks before issue for a unary
+operation, 43 for a binary operation, and up to 14 after calculation.
+The arithmetic proofs use the same 65-bit two's complement adder in
+[Carry.v](theories/Carry.v), including its no-borrow output.
+
+Each target below checks the indicated `Print Assumptions` reports and
+runs an independent `coqchk` replay. In each family, the theorem names
+are listed in the corresponding `*Audit.v` file.
+
+| Make target | Scope |
+|---|---|
+| `rocq-numeric-path` | Issue, frozen operands, internal steps, progress, writeback and faults |
+| `rocq-direct` | Bitwise operations, eqz, wrap, both extensions, four bit-exact reinterprets |
+| `rocq-comparison` | Wraparound add and subtract, all 20 integer relations |
+| `rocq-mul-div` | Multiplication, division and remainder in both widths, including zero divisor and signed overflow |
+| `rocq-shift-count` | Rotations, shifts with masked counts, clz, ctz and popcnt |
+| `rocq-float-fast` | Exact binary32 and binary64 fields, abs, neg, copysign, comparisons, min and max |
+| `rocq-variables` | Constants, unreachable, nop, drop, select, local and global operations, stack slots and object packets |
+| `rocq-labels` | Block, loop and if/else records, end, explicit returns, direct, conditional and table branches |
+| `rocq-calls` | Cold entry, direct and indirect calls, native invocation, local clearing, frame restoration and final result delivery |
+| `rocq-host` | Lifting closed transactions to an extended port, call and reply packets, reloading page limits, host success and refusal |
+
+[FloatWord.v](theories/FloatWord.v) proves the raw encoding directly
+from Flocq. In a finite nonzero number with mantissa *m* and exponent
+*e*, the magnitude field is `(e − emin) × 2^mw + m`, where *mw* is 23
+or 52. This also holds for subnormals. [FloatOrder.v](theories/FloatOrder.v)
+proves the magnitude comparison against `Binary.Bcompare`. The signed
+zero rules and the unordered case are handled separately. Sign operations
+retain all payload bits, including those of signaling NaNs.
+
+### Control and external services
+
+[Launch.main](theories/Launch.v) starts from the cleared machine. It
+reads the two boot words, looks up the descriptor, pushes a return record,
+initializes local slots and establishes the first fetch. The initial
+arguments are preloaded in ascending addresses. A nested call uses the
+live operand suffix, with the last argument nearest the top.
+[ClearLocals.run](theories/ClearLocals.v) covers partial allocation
+before stack exhaustion. A return restores BP and CP from the live
+function frame even when intervening labels remain on the control stack.
+A result is copied using the **old** top pointer.
+
+The control lemmas separate byte decoding and record manipulation from
+WasmCert's administrative reductions. They assume the supplied block
+map, descriptors, continuation addresses and signature dictionary match
+the instance. The indirect-call proof includes a bad index, a null entry
+and a type mismatch. A duplicate-free dictionary of full signatures
+permits duplicate module type entries to share an ID. The caller must
+maintain this invariant when an imported table changes.
+
+[HostService.invoke](theories/HostService.v) is conditional on the
+explicit `service` contract. A successful callback must implement
+WasmCert's `host_application` for the selected instance and arguments,
+preserve private slots, return a represented store and supply updated
+page limits. The callback runs on final accepted write. Its result read
+cannot rerun the callback. A refusal yields status 10 and the storage
+state from before the refused write. Distinguishing an application trap
+from a transport fault requires external evidence. These obligations
+are not a proof of an arbitrary host program or storage implementation.
+
 ## Physical implementation
 
 * [Powered netlist and clock traces](gates/README.md)

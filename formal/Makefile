@@ -626,3 +626,19 @@ host-report: $(V)/HostService.vo $(V)/HostAudit.v
 host-audit: host-report
 	coqchk -bytecode-compiler yes $(LOAD) Sable.HostService >$(B)/host-replay.log 2>&1 || { tail -20 $(B)/host-replay.log; exit 1; }
 	tail -1 $(B)/host-replay.log
+$(V)/FloatWord.vo: $(V)/WasmWord.vo
+$(V)/FloatIssue.vo: $(V)/FloatWord.vo
+$(V)/FloatStart.vo: $(V)/FloatIssue.vo
+$(V)/FloatSign.vo: $(V)/FloatStart.vo
+$(V)/FloatFields.vo: $(V)/FloatSign.vo
+$(V)/FloatOrder.vo: $(V)/FloatFields.vo
+$(V)/FloatCompare.vo: $(V)/FloatOrder.vo
+$(V)/FloatSpecial.vo: $(V)/FloatCompare.vo
+$(V)/FloatMin.vo: $(V)/FloatSpecial.vo
+.PHONY: float-fast-report float-fast-audit
+float-fast-report: $(V)/FloatMin.vo $(V)/FloatFastAudit.v
+	coqc $(FLAGS) $(LOAD) $(V)/FloatFastAudit.v >$(B)/float-fast-assumptions.log
+	python3 formal/scripts/assumptions.py formal/boot-assumptions.txt $(B)/float-fast-assumptions.log 16
+float-fast-audit: float-fast-report
+	coqchk -bytecode-compiler yes $(LOAD) Sable.FloatMin >$(B)/float-fast-replay.log 2>&1 || { tail -20 $(B)/float-fast-replay.log; exit 1; }
+	tail -1 $(B)/float-fast-replay.log
