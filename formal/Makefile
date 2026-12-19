@@ -547,3 +547,15 @@ comparison-audit: comparison-report
 	tail -1 $(B)/comparison-replay.log
 $(V)/Stages.vo: $(V)/Carry.vo $(V)/IntegerIssue.vo
 $(V)/Multiply.vo: $(V)/Stages.vo $(V)/IntegerAdd.vo
+$(V)/LongDivision.vo: $(V)/WasmWord.vo
+$(V)/DivideClock.vo: $(V)/LongDivision.vo $(V)/Stages.vo $(V)/IntegerAdd.vo
+$(V)/DivControl.vo: $(V)/DivideClock.vo
+$(V)/DivPath.vo: $(V)/DivControl.vo
+$(V)/DivSpec.vo: $(V)/DivPath.vo $(V)/IntegerCompare.vo
+.PHONY: mul-div-report mul-div-audit
+mul-div-report: $(V)/Multiply.vo $(V)/DivSpec.vo $(V)/MultiplyDivideAudit.v
+	coqc $(FLAGS) $(LOAD) $(V)/MultiplyDivideAudit.v >$(B)/mul-div-assumptions.log
+	python3 formal/scripts/assumptions.py formal/boot-assumptions.txt $(B)/mul-div-assumptions.log 13
+mul-div-audit: mul-div-report
+	coqchk -bytecode-compiler yes $(LOAD) Sable.Multiply Sable.DivSpec >$(B)/mul-div-replay.log 2>&1 || { tail -20 $(B)/mul-div-replay.log; exit 1; }
+	tail -1 $(B)/mul-div-replay.log

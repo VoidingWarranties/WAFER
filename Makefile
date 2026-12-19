@@ -360,3 +360,7 @@ rocq-direct:
 .PHONY: rocq-comparison
 rocq-comparison:
 	$(MAKE) -f formal/Makefile comparison-audit
+
+.PHONY: rocq-mul-div
+rocq-mul-div:
+	$(MAKE) -f formal/Makefile mul-div-audit
