@@ -68,7 +68,10 @@ let generate numeric =
     line "wire _unused = &{1'b0, ena, uio_in[7:2]};"
   );
   let state = if numeric then List.filter numeric_reg registers else Processor.fields in
-  List.iter (fun r -> line "reg %s%s;" (range (width r)) (name r)) state;
+  List.iter (fun r ->
+    (* Preserve the binary phase representation for the state mapping. *)
+    let attr = match r with NState | State -> "(* fsm_encoding = \"none\" *) " | _ -> "" in
+    line "%sreg %s%s;" attr (range (width r)) (name r)) state;
   let nets = Hashtbl.create 4001 in
   let wire sz rhs =
     let key = (sz,rhs) in
@@ -79,7 +82,28 @@ let generate numeric =
        line "wire %s%s = %s;" (range sz) id rhs;
        Hashtbl.add nets key id; id
   in
-  let rec bare = function CAnnot (_,_,v) -> bare v | v -> v in
+  let rec bare = function
+    | CAnnot (_,_,v) | CBundleRef (_,_,_,_,_,v) -> bare v
+    | v -> v in
+  (* A chain of equality tests on ONE selector with DISTINCT literal keys
+     implements a total case. Keep the default explicit. Other tests retain
+     the original priority. No synthesis-only parallel_case assertions. *)
+  let casewire n sel rows default =
+    let rows = List.filter (fun (_,x) -> x <> default) rows in
+    if rows = [] then default else
+    let key = n, "case " ^ sel ^ " " ^ default ^ " " ^
+      String.concat " " (List.map (fun (k,x) -> k ^ ":" ^ x) rows) in
+    match Hashtbl.find_opt nets key with
+    | Some id -> id
+    | None ->
+        let id = sprintf "w%d" (Hashtbl.length nets) in
+        line "reg %s%s;" (range n) id;
+        line "always @* case (%s)" sel;
+        List.iter (fun (k,x) -> line "    %s: %s = %s;" k id x) rows;
+        line "    default: %s = %s;" id default;
+        line "endcase";
+        Hashtbl.add nets key id; id
+  in
   (* Keep intentional truncations explicit for strict lint. The unused
      bits appear only under a constant-zero reduction and synthesize away. *)
   let slices = Hashtbl.create 64 and whole = Hashtbl.create 64 in
@@ -98,6 +122,21 @@ let generate numeric =
        let result = compute c in
        Memo.add memo c result;
        result
+  and chain sel rows c =
+    let stop () = sel,List.rev rows,c in
+    match bare c with
+    | CMux (_,p,a,b) ->
+        (match bare p with
+         | CBinop (EqBits (width,false),x,v) ->
+             (match bare v with
+              | CConst (n,bs) when n=width ->
+                  let s = visit x in
+                  let k = const n bs in
+                  if (sel = "" || sel = s) && not (List.mem_assoc k rows)
+                  then chain s ((k,a)::rows) b else stop ()
+              | _ -> stop ())
+         | _ -> stop ())
+    | _ -> stop ()
   and compute c =
     match c with
     | CAnnot (_,_,v) | CBundleRef (_,_,_,_,_,v) -> visit v
@@ -111,8 +150,14 @@ let generate numeric =
        (match port with UI -> "ui_in" | UIO -> "uio_in" | RstN -> "rst_n" | Ena -> "ena")
     | CExternal _ -> failwith "foreign operation with an argument"
     | CMux (n,p,a,b) ->
-        let sel = used (visit p) in let x = used (visit a) in let y = used (visit b) in
-        if x = y then x else wire n (sprintf "%s ? %s : %s" sel x y)
+        (match chain "" [] c with
+         | sel,(_::_::_::_ as rows),d ->
+             let arms = List.map (fun (k,v) -> k,used (visit v)) rows in
+             let default = used (visit d) in
+             casewire n (used sel) arms default
+         | _ ->
+             let sel = used (visit p) in let x = used (visit a) in let y = used (visit b) in
+             if x = y then x else wire n (sprintf "%s ? %s : %s" sel x y))
     | CUnop (op,arg) ->
         let x = visit arg in
         (match op with
