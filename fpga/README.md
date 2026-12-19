@@ -101,3 +101,10 @@ preserves memory and globals, resets the core and selects the requested
 export. The final outputs stay stable until system reset. Access beyond
 the configured stack allocation returns bus fault 10. Growth beyond the
 configured page capacity returns Wasm's i32 −1.
+
+## Booting unprepared binaries
+
+For a controller with private boot storage, a staged handoff and separate
+start and invocation phases, see [the guard](guard.md). Its backend
+interface can be connected to external memory. The demonstration above
+keeps its existing single-image ROM.

@@ -242,3 +242,34 @@ boot-test: sim
 .PHONY: rocq-boot
 rocq-boot:
 	$(MAKE) -f formal/Makefile boot-audit
+
+GUARD_RTL = fpga/sable_guard.v fpga/guard_table.vh
+.PHONY: guard guard-test guard-lint
+guard: build/guard/guard.so
+guard-lint:
+	verilator --lint-only -Wall -Ifpga fpga/sable_guard.v
+	iverilog -g2005 -Wall -Ifpga -tnull fpga/sable_guard.v
+build/guard/guard.so: $(GUARD_RTL) $(SOURCES) test/guard.cpp test/guard_top.v
+	mkdir -p build
+	verilator -cc --exe --build -j 2 -Wall -Wno-DECLFILENAME -Ifpga -CFLAGS "-fPIC" \
+	  -LDFLAGS "-shared" --Mdir build/guard --top-module guard_top \
+	  $(SOURCES) fpga/sable_guard.v test/guard_top.v $(abspath test/guard.cpp) -o guard.so
+guard-test: guard-lint guard
+	PYTHONPATH=tools:board python3 test/guard.py -v
+
+.PHONY: guard-formal
+guard-formal:
+	mkdir -p build
+	yosys -ql build/guard-sat.log test/guard.ys
+	grep SUCCESS build/guard-sat.log
+.PHONY: guard-negative guard-synth rocq-guard
+guard-negative:
+	python3 test/guard_mutations.py
+
+guard-synth:
+	mkdir -p build/guard
+	yosys -ql build/guard/synth.log -p 'read_verilog -Ifpga fpga/sable_guard.v; synth_ice40 -top sable_guard -json build/guard/store.json; check -assert; stat'
+	grep 'SB_LUT4 ' build/guard/synth.log | tail -1
+
+rocq-guard:
+	$(MAKE) -f formal/Makefile guard-audit

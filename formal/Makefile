@@ -162,3 +162,18 @@ boot-audit: $(V)/BootInstance.vo $(V)/BootAudit.v
 	coqc $(FLAGS) $(LOAD) $(V)/BootAudit.v > $(B)/boot-assumptions.log
 	python3 formal/scripts/assumptions.py formal/boot-assumptions.txt $(B)/boot-assumptions.log 4
 	coqchk -silent $(LOAD) Sable.BootInstance
+$(V)/GuardBits.v: $(V)/Handoff.vo formal/scripts/guard.py boot/prepare.wasm boot/prepare.json tools/boot.py
+	PYTHONPATH=tools python3 formal/scripts/guard.py
+$(B)/guard_table.vh: $(V)/GuardBits.v
+	test -f $@ || PYTHONPATH=tools python3 formal/scripts/guard.py
+.PHONY: guard-table
+guard-table: $(V)/GuardBits.vo $(B)/guard_table.vh
+	cmp $(B)/guard_table.vh fpga/guard_table.vh
+
+.PHONY: guard-audit
+guard-audit: guard-table $(V)/Transactions.vo $(V)/GuardAudit.v
+	coqc $(FLAGS) $(LOAD) $(V)/GuardAudit.v > $(B)/guard-assumptions.log
+	python3 formal/scripts/assumptions.py formal/rtl/assumptions.txt $(B)/guard-assumptions.log 13
+	coqchk -silent $(LOAD) Sable.GuardBits Sable.Transactions
+
+$(V)/Transactions.vo: $(V)/Wire.vo

@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: Apache-2.0
+read_verilog -formal -Ifpga -Itest -DSABLE_GUARD_FORMAL fpga/sable_guard.v
+prep -flatten -top sable_guard
+async2sync
+chformal -lower
+memory_map
+opt_clean
+sat -seq 1 -tempinduct -maxsteps 4 -prove-asserts -verify
