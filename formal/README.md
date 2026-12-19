@@ -345,6 +345,7 @@ are listed in the corresponding `*Audit.v` file.
 | `rocq-activation` | Progress for every opcode and delimiter under nested typed labels, including table dispatch and direct and indirect call arguments |
 | `rocq-execution` | Arbitrary call depth, descriptor resolution, activation entry, return, and witnessed frame or value exhaustion, starting from reset |
 | `rocq-behavior` | Whole-program WasmCert refinement and productive execution from arbitrary power-up and reset, including every finite stalled prefix |
+| `rocq-endpoint` | Pinned GDS, library and powered netlist with the general closed and host-service execution theorems |
 | `rocq-variables` | Constants, unreachable, nop, drop, select, local and global operations, stack slots and object packets |
 | `rocq-labels` | Block, loop and if/else records, end, explicit returns, direct, conditional and table branches |
 | `rocq-calls` | Cold entry, direct and indirect calls, native invocation, local clearing, frame restoration and final result delivery |

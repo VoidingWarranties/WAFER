@@ -436,3 +436,8 @@ rocq-execution:
 .PHONY: rocq-behavior
 rocq-behavior:
 	$(MAKE) -f formal/Makefile behavior-audit
+
+.PHONY: rocq-endpoint
+rocq-endpoint:
+	python3 formal/release/bundle.py --pdk
+	$(MAKE) -f formal/Makefile PNL="$(PINNED).v" GDS="$(PINNED).gds" endpoint-audit

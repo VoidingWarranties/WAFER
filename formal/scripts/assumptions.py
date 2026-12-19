@@ -14,6 +14,9 @@ for line in Path(report).read_text().splitlines():
         name = line.split()[0]
         if not re.fullmatch(r"[\w.']+", name):
             raise SystemExit(f"unrecognized line in assumptions report {line!r}")
+        # WasmCert also exports an int, so the same built-in is sometimes qualified.
+        if name == "PrimInt63.int":
+            name = "int"
         axioms.add(name)
 if reports != int(count):
     raise SystemExit(f"expected {count} assumption reports, saw {reports}")

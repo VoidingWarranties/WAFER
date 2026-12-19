@@ -807,3 +807,17 @@ behavior-report: $(V)/Behavior.vo $(V)/BehaviorAudit.v
 behavior-audit: behavior-report
 	coqchk -bytecode-compiler yes $(LOAD) Sable.Behavior >$(B)/behavior-replay.log 2>&1 || { tail -20 $(B)/behavior-replay.log; exit 1; }
 	tail -1 $(B)/behavior-replay.log
+$(V)/Callback.vo: $(V)/Behavior.vo $(V)/HostService.vo
+$(V)/ReplyState.vo: $(V)/Callback.vo
+$(V)/ReplyPath.vo: $(V)/ReplyState.vo
+$(V)/External.vo: $(V)/ReplyPath.vo
+$(V)/SiliconExecution.vo: $(V)/External.vo $(V)/Silicon.vo
+.PHONY: endpoint-report endpoint-audit
+endpoint-report: $(V)/SiliconExecution.vo $(V)/SiliconExecutionAudit.v
+	cmp "$(PNL)" $(EQ)/input.pnl.v
+	cmp "$(GDS)" $(GEO)/chip.gds
+	coqc $(FLAGS) $(LOAD) $(V)/SiliconExecutionAudit.v >$(B)/endpoint-assumptions.log
+	python3 formal/scripts/assumptions.py formal/release/assumptions.txt $(B)/endpoint-assumptions.log 10
+endpoint-audit: endpoint-report
+	coqchk -bytecode-compiler yes $(LOAD) Sable.SiliconExecution >$(B)/endpoint-replay.log 2>&1 || { tail -20 $(B)/endpoint-replay.log; exit 1; }
+	tail -1 $(B)/endpoint-replay.log
