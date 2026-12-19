@@ -11,6 +11,10 @@ hand-written reference files remain available alongside generated RTL.
   for the physical and functional proofs. [The statement and its premises](release/theorem.md)
   cover both clients. [`PanelExamples.transactions`](theories/PanelExamples.v)
   exhibits physical runs with exact input bytes and observations.
+* [`RelayExamples.routed`](theories/RelayExamples.v) gives continuous
+  physical runs of four [linked scripts](corpus/shared.md), including
+  the trapping start in `linking.wast`. Use `make rocq-relay CORE=...`.
+  The external service keeps a separate guard context per published guest.
 * [`SableProof.sable`](theories/SableProof.v) joins the digital macro,
   evaluator, indexed storage, external firewall and a typed host.
   Use `make rocq-tree` after installing the toolchain below and the

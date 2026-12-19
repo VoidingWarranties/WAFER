@@ -1498,3 +1498,39 @@ sable-replay: $(V)/PanelExamples.vo
 	  grep -Fx "  checking cst:Sable.$${t%.*}.$$t" $(B)/sable-replay.log || exit 1; done
 	tail -1 $(B)/sable-replay.log
 sable-audit: tree-report tree-system-report tree-runner-report metal-report panel-report panel-witness sable-replay
+$(V)/RelaySteps.vo: $(V)/EchoHost.vo $(V)/Install.vo
+$(V)/RelayWorld.vo: $(V)/RelayFixed.vo $(V)/HostCatalog.vo $(V)/Entry.vo
+$(V)/RelayCases.vo: $(V)/RelayWorld.vo
+$(V)/TreeLedger.vo: $(V)/TreeDuration.vo
+$(V)/RelayFees.vo: $(V)/TreeLedger.vo $(V)/RelayWorld.vo
+$(V)/RelayCatalog.vo: $(V)/RelayWorld.vo
+$(V)/RelayGate.vo: $(V)/RelayCatalog.vo $(V)/TreeClient.vo $(V)/TreeProfile.vo
+$(V)/RelayFunds.vo: $(V)/RelayFees.vo $(V)/RelayCases.vo
+$(V)/RelayImage.vo: $(V)/RelayWorld.vo
+$(V)/PulseRun.vo: $(V)/QuickClock.vo
+$(V)/RelayBank.vo: $(V)/RelayImage.vo
+$(V)/RelayEqual.vo: $(V)/RelayBank.vo $(V)/RelayFixed.vo
+$(V)/RelayFixed.vo: $(V)/RelaySteps.vo
+$(V)/RelayPromise.vo: $(V)/RelayBank.vo $(V)/RelayFixed.vo
+$(V)/RelayScreen.vo: $(V)/PulseRun.vo $(V)/RelayEqual.vo $(V)/RelayPromise.vo
+$(V)/RelayClock.vo: $(V)/RelayGate.vo $(V)/RelayFees.vo $(V)/RelayScreen.vo $(V)/PanelEnvironment.vo
+$(V)/RelayRack.vo: $(V)/RelayClock.vo
+$(V)/RelayTurn.vo: $(V)/RelayRack.vo
+$(V)/RelayLaunch.vo: $(V)/RelayTurn.vo
+$(V)/RelayChain.vo: $(V)/RelayLaunch.vo
+$(V)/RelayTest.vo: $(V)/RelayClock.vo $(V)/RelayCases.vo
+$(V)/RelayExamples.vo: $(V)/RelayChain.vo $(V)/RelayTest.vo $(V)/RelayFunds.vo $(V)/ReleaseProof.vo
+
+.PHONY: relay-report relay-replay relay-audit
+relay-report: $(V)/RelayExamples.vo $(V)/RelayAudit.v
+	coqc $(FLAGS) $(LOAD) $(V)/RelayAudit.v >$(B)/relay-assumptions.log
+	python3 formal/scripts/assumptions.py formal/corpus/assumptions.txt $(B)/relay-assumptions.log 44
+relay-replay: $(V)/RelayExamples.vo
+	ulimit -s 262144 && coqchk -bytecode-compiler yes $(LOAD) Sable.RelayExamples >$(B)/relay-replay.log 2>&1 || { tail -20 $(B)/relay-replay.log; exit 1; }
+	for t in RelayExamples.routed RelayChain.all RelayClock.funded RelayRack.updated RelayLaunch.entered RelayTurn.play \
+	  RelayTest.linking RelayTest.imports RelayTest.elem RelayTest.exports RelayFunds.linking RelayFunds.imports \
+	  RelayFunds.elem RelayFunds.exports RelayScreen.checked RelaySteps.executes TreeLedger.bounded ReleaseProof.sable \
+	  MetalProof.routed LayoutInstance.hierarchical_lvs Routed.powered_macro; do \
+	  grep -Fx "  checking cst:Sable.$${t%.*}.$$t" $(B)/relay-replay.log || exit 1; done
+	tail -1 $(B)/relay-replay.log
+relay-audit: relay-report relay-replay

@@ -353,6 +353,17 @@ rocq-sable:
 	python3 formal/release/bundle.py --pdk
 	$(MAKE) -f formal/Makefile PNL="$(PINNED).v" GDS="$(PINNED).gds" sable-audit
 
+.PHONY: relay-cases rocq-relay corpus-coverage
+corpus-coverage:
+	test -d "$(CORE)"
+	PYTHONPATH=tools:test python3 formal/corpus/coverage.py "$(CORE)"
+relay-cases:
+	test -d "$(CORE)"
+	PYTHONPATH=tools:test python3 formal/corpus/relay.py "$(CORE)"
+rocq-relay: relay-cases
+	python3 formal/release/bundle.py --pdk
+	$(MAKE) -f formal/Makefile PNL="$(PINNED).v" GDS="$(PINNED).gds" relay-audit
+
 .PHONY: rocq-packet
 rocq-packet:
 	$(MAKE) -f formal/Makefile packet-audit

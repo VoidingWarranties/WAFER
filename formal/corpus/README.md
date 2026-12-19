@@ -80,5 +80,8 @@ registered i64 identity call in `imports.wast`. It leaves 55 commands with
 catalog-bearing instances to the separate multi-instance tests. These need
 additional active instances, pre-existing storage or direct global reads.
 Use `--hosted` for all three stages, as the make target does.
+The [shared-store proofs](shared.md) include the other 55 commands,
+the calls after sharing, all registrations and the direct global reads.
+Their [index](coverage.json) distinguishes overlap from additional coverage.
 
 The loop proof in [Spin](../theories/Spin.v) uses a different certificate. After a finite prefix, every period returns to the same registers, link and extensionally equal store. Induction gives arbitrarily long finite observations and excludes an eventual halt. [RapidEdges](../theories/RapidEdges.v) covers the address limits, growth and selected failures separately.

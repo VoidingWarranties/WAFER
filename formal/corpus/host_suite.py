@@ -24,35 +24,39 @@ def batches(file, data, counts):
     with tempfile.TemporaryDirectory() as tmp:
         directory = Path(tmp)
         commands = compile_wast(file, directory)
-        active, jobs = {}, {}
-        for c in commands:
-            kind = c["type"]
-            if "filename" in c and c.get("module_type") != "text":
-                name = c["filename"]
-                r = data[name]
-                if r["count"]:
-                    # In imports.wast the only action that calls a
-                    # registered function uses test.func-i64->i64. Its
-                    # behavior is precisely the first i64 argument.
-                    deps = set(imports(directory / name))
-                    independent = deps <= {"spectest"} or (
-                        file.stem == "imports" and deps == {"spectest", "test"})
-                    jobs[name] = []
-                    active_job = (name, independent)
-                else:
-                    active_job = None
-                if kind == "module":
-                    active[None] = active[c.get("name")] = active_job
-            elif "action" in c:
-                action = c["action"]
-                job = active[action.get("module")]
-                if job is None:
-                    continue
-                name, independent = job
-                if not independent or action["type"] != "invoke":
-                    counts["registered_actions"] += 1
-                    continue
-                jobs[name].append(c)
+        return assign(file, data, counts, commands, directory)
+
+
+def assign(file, data, counts, commands, directory):
+    active, jobs = {}, {}
+    for c in commands:
+        kind = c["type"]
+        if "filename" in c and c.get("module_type") != "text":
+            name = c["filename"]
+            r = data[name]
+            if r["count"]:
+                # In imports.wast the only action that calls a
+                # registered function uses test.func-i64->i64. Its
+                # behavior is precisely the first i64 argument.
+                deps = set(imports(directory / name))
+                independent = deps <= {"spectest"} or (
+                    file.stem == "imports" and deps == {"spectest", "test"})
+                jobs[name] = []
+                active_job = (name, independent)
+            else:
+                active_job = None
+            if kind == "module":
+                active[None] = active[c.get("name")] = active_job
+        elif "action" in c:
+            action = c["action"]
+            job = active[action.get("module")]
+            if job is None:
+                continue
+            name, independent = job
+            if not independent or action["type"] != "invoke":
+                counts["registered_actions"] += 1
+                continue
+            jobs[name].append(c)
     return jobs
 
 
