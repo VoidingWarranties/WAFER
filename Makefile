@@ -267,6 +267,7 @@ station: guard
 	$(MAKE) -f formal/Makefile PNL="$(PINNED).v" GDS="$(PINNED).gds" station
 station-test: station
 	python3 test/station.py -v
+	PYTHONPATH=tools python3 test/station_host.py -v
 station-spec: station
 	test -d "$(CORE)"
 	PYTHONPATH=tools python3 test/station_spec.py "$(CORE)"

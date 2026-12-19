@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-(* CLI and pin transport for the extracted closed-module controller.
-   Logical memory, type selection and boot decisions are all in Station. *)
-module S = Runtime.Station
+(* CLI and pin transport for the two extracted services. The callbacks,
+   memory, type selection and boot decisions are all in Gallina. *)
+module S = Runtime.Runner
 type service = int -> int -> int -> int64 -> int * int64
 external drive : service -> int -> int -> int * (int * int * int * int * int * int)
   = "sable_drive"
@@ -18,11 +18,11 @@ let unhex s =
   String.init (n/2) (fun i ->
     Char.chr (int_of_string ("0x" ^ String.sub s (i*2) 2))) |> bytes
 
-let source path =
+let source label path =
   let channel = open_in_bin path in
   Fun.protect ~finally:(fun () -> close_in_noerr channel) (fun () ->
     let size = in_channel_length channel in
-    if size > 1 lsl 20 then failwith "candidate exceeds 1 MiB";
+    if size > 1 lsl 20 then failwith (label ^ " exceeds 1 MiB");
     bytes (really_input_string channel size))
 
 type operation = Get of Z.t list | Call of Z.t list * Z.t list
@@ -44,26 +44,44 @@ let parse () =
       in values [] tail
     | _ -> failwith "expected --call, --hex-name, --get or --get-hex"
   in
-  let rec options seed limit = function
-    | "--seed"::n::tail -> options (int_of_string n) limit tail
-    | "--limit"::n::tail -> options seed (int_of_string n) tail
+  let rec options seed limit catalog = function
+    | "--seed"::n::tail -> options (int_of_string n) limit catalog tail
+    | "--limit"::n::tail -> options seed (int_of_string n) catalog tail
+    | "--catalog"::n::file::tail ->
+      if Option.is_some catalog then failwith "duplicate catalog";
+      let count = Z.of_string n in
+      if n="" || Z.sign count<0 || Z.numbits count>32 then failwith "bad catalog count";
+      options seed limit (Some (count, source "catalog" file)) tail
+    | "--catalog"::_ -> failwith "expected --catalog COUNT FILE"
     | path::rest ->
       if seed<0 || seed>0xffffffff || limit<0 then failwith "bad seed or limit";
-      (seed, limit, source path, invocations [] rest)
-    | [] -> failwith "usage: sable-run [--seed N] [--limit N] FILE [--get NAME | --call NAME [BITS ...]] ..."
-  in options 0 100_000_000 (List.tl (Array.to_list Sys.argv))
+      (seed, limit, catalog, source "candidate" path, invocations [] rest)
+    | [] -> failwith "usage: sable-run [--seed N] [--limit N] [--catalog COUNT FILE] FILE [--get NAME | --call NAME [BITS ...]] ..."
+  in options 0 100_000_000 None (List.tl (Array.to_list Sys.argv))
 
 let require why = function Some x -> x | None -> failwith why
 
+(* The final event log uses the host's chronological order even for a
+   trapping start. Each argument is printed with its exact scalar type. *)
+let callback args =
+  let scalar (tag,bits) =
+    let name = match Z.to_int tag with
+      | 127 -> "i32" | 126 -> "i64" | 125 -> "f32" | 124 -> "f64"
+      | _ -> failwith "invalid scalar type" in
+    Printf.sprintf "[\"%s\",\"0x%s\"]" name (Z.format "%x" bits)
+  in
+  Printf.printf "{\"event\":\"callback\",\"args\":[%s]}\n%!"
+    (String.concat "," (List.map scalar args))
+
 let main () =
-  let seed,limit,code,requests = parse () in
-  let state = ref (S.initial code) in
+  let seed,limit,catalog,code,requests = parse () in
+  let state = ref (S.initial code catalog) in
   let pending = ref requests in
   let rec issue () =
     match !pending with
     | [] -> (0,0L)
     | Get name::tail ->
-      let bits = require "unknown global" (Runtime.GlobalRead.fetch !state name) in
+      let bits = require "unknown global" (S.fetch !state name) in
       Printf.printf "{\"event\":\"get\",\"bits\":\"0x%s\"}\n%!" (Z.format "%x" bits);
       pending := tail;
       issue ()
@@ -103,22 +121,23 @@ let main () =
     | _ -> failwith "unknown service"
   in
   let status,(total,boot,start,guest,waits,records) = drive response limit seed in
+  List.iter callback (S.history !state);
   let outcome,raw,reason,exit_code =
     if status=0 then ("complete",0,0,0)
     else if status = -11 then ("timeout",0,0,4)
     else if status >= 256 then begin
       let raw = status-256 in
       let why = Z.to_int (S.failure !state (z raw)) in
-      let label = match !state with
-        | S.Starting _ -> if raw=10 then "store" else if raw=9 then "stack" else "start-trap"
-        | S.Loading _ | S.Aborted _ ->
+      let label = match S.current !state with
+        | S.Start -> if raw=10 then "store" else if raw=9 then "stack" else "start-trap"
+        | S.Boot | S.Aborted ->
           (match why with
            | 1 -> "malformed" | 2 -> "invalid" | 3 -> "unlinked" | 4 -> "segment"
            | 5 -> "workspace" | 7 -> "capacity"
-           | _ -> (match !state,raw with
-                   | S.Loading _,10 -> "store" | S.Loading _,9 -> "stack"
+           | _ -> (match S.current !state,raw with
+                   | S.Boot,10 -> "store" | S.Boot,9 -> "stack"
                    | _ -> "disagreement"))
-        | _ -> "aborted" in
+        | S.Active -> "aborted" in
       (label,raw,why,3)
     end else failwith (Printf.sprintf "pin protocol %d" status)
   in

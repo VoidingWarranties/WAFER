@@ -1074,7 +1074,7 @@ $(V)/Station.vo: $(V)/Entry.vo $(V)/BootRam.vo $(V)/RamLink.vo
 
 # Extract the checked record store and command interface. The Verilator
 # wrapper below supplies only top-level handshakes and input arguments.
-$(B)/runtime.ml: formal/station/ExportStation.v $(V)/GlobalRead.vo
+$(B)/runtime.ml: formal/station/ExportStation.v $(V)/Runner.vo
 	cp $< $(B)/ExportStation.v
 	cd $(B) && coqc $(FLAGS) -R deps/koika/coq Koika -R deps/wasm/theories Wasm -Q Sable Sable ExportStation.v
 
@@ -1164,3 +1164,15 @@ $(V)/HostLink.vo: $(V)/HostCatalog.vo $(V)/Receipt.vo
 $(V)/HostPatch.vo: $(V)/SparseSegments.vo $(V)/HostFit.vo $(V)/HostLink.vo
 $(V)/HostImage.vo: $(V)/HostPatch.vo
 $(V)/HostModule.vo: $(V)/HostImage.vo $(V)/EchoContract.vo
+$(V)/EchoGuest.vo: $(V)/HostModule.vo $(V)/Session.vo
+$(V)/EchoBoot.vo: $(V)/HostModule.vo $(V)/BootSeed.vo $(V)/RamRead.vo
+$(V)/EchoPort.vo: $(V)/EchoBoot.vo $(V)/EchoGuest.vo $(V)/BootRam.vo $(V)/RamLink.vo
+$(V)/EchoChoice.vo: $(V)/EchoGuest.vo $(V)/Entry.vo
+$(V)/EchoReady.vo: $(V)/EchoChoice.vo
+$(V)/EchoRoot.vo: $(V)/EchoReady.vo $(V)/Burst.vo
+$(V)/EchoReturn.vo: $(V)/EchoRoot.vo
+$(V)/EchoHistory.vo: $(V)/EchoReturn.vo
+$(V)/EchoSchedule.vo: $(V)/EchoHistory.vo $(V)/GuardSession.vo
+$(V)/EchoWire.vo: $(V)/EchoSchedule.vo $(V)/BenchCalls.vo $(V)/EchoPort.vo
+$(V)/EchoStation.vo: $(V)/EchoPort.vo $(V)/EchoChoice.vo $(V)/GlobalRead.vo
+$(V)/Runner.vo: $(V)/EchoStation.vo

@@ -7,7 +7,7 @@ import tempfile
 import unittest
 
 
-def simulate(code, *calls, seed=0, limit=100_000_000, rc=0):
+def simulate(code, *calls, seed=0, limit=100_000_000, rc=0, catalog=None, events=None):
     with tempfile.TemporaryDirectory() as folder:
         src = Path(folder) / "program.wasm"
         if isinstance(code, str):
@@ -15,7 +15,13 @@ def simulate(code, *calls, seed=0, limit=100_000_000, rc=0):
         else:
             src.write_bytes(code)
         cmd = ["prlimit", "--as=1073741824", "--stack=268435456", "--",
-               "build/rocq/sable-run", "--seed", str(seed), "--limit", str(limit), src]
+               "build/rocq/sable-run", "--seed", str(seed), "--limit", str(limit)]
+        if catalog is not None:
+            count, blob = catalog
+            path = src.with_suffix(".catalog")
+            path.write_bytes(blob)
+            cmd.extend(["--catalog", str(count), path])
+        cmd.append(src)
         for name, *vs in calls:
             if name is None:
                 cmd.extend(["--get-hex", vs[0].encode().hex()])
@@ -25,6 +31,8 @@ def simulate(code, *calls, seed=0, limit=100_000_000, rc=0):
         if p.returncode != rc:
             raise AssertionError((p.returncode, p.stdout, p.stderr))
         rows = [json.loads(line) for line in p.stdout.splitlines()]
+        if events is not None:
+            events.extend(rows)
     if rc == 2:
         return p.stderr
     results = [(e.get("status"), None if e["bits"] is None else int(e["bits"], 16))
