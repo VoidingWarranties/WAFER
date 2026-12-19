@@ -5,7 +5,7 @@ Import ListNotations Words WasmWord NumericInstruction.
 Module WordConversion.
   Local Open Scope N_scope.
   Theorem wrap x :
-    refines 167 (one (VAL_int64 x)) (BI_cvtop T_i32 CVO_convert T_i64 None)
+    refines 167 (one (VAL_int64 x)) (BI_cvtop T_i32 CVO_convert T_i64 (Some SX_U))
       2 (ok (VAL_int32 (wasm_wrap x))).
   Proof.
     apply lift;[reflexivity|reflexivity|apply rs_convert_success;reflexivity|].

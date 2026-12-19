@@ -731,3 +731,14 @@ float-add-report: $(V)/FloatAdd.vo $(V)/FloatAddAudit.v
 float-add-audit: float-add-report
 	coqchk -bytecode-compiler yes $(LOAD) Sable.FloatAdd >$(B)/float-add-replay.log 2>&1 || { tail -20 $(B)/float-add-replay.log; exit 1; }
 	tail -1 $(B)/float-add-replay.log
+$(V)/ArithmeticRow.vo: $(V)/FloatTrunc.vo $(V)/FromInteger.vo $(V)/Resize.vo $(V)/IntegralOp.vo $(V)/FloatMulDiv.vo $(V)/FloatRoot.vo $(V)/FloatAdd.vo $(V)/FloatMin.vo $(V)/ShiftClock.vo $(V)/CountClock.vo $(V)/WordConversion.vo
+$(V)/ArithmeticTable.vo: $(V)/ArithmeticRow.vo $(V)/Multiply.vo
+$(V)/NumericCatalog.vo: $(V)/ArithmeticTable.vo
+.PHONY: arithmetic-report arithmetic-audit
+arithmetic-report: $(V)/OpcodeTyping.vo $(V)/ArithmeticAudit.v
+	coqc $(FLAGS) $(LOAD) $(V)/ArithmeticAudit.v >$(B)/arithmetic-assumptions.log
+	python3 formal/scripts/assumptions.py formal/boot-assumptions.txt $(B)/arithmetic-assumptions.log 8
+arithmetic-audit: arithmetic-report
+	coqchk -bytecode-compiler yes $(LOAD) Sable.OpcodeTyping >$(B)/arithmetic-replay.log 2>&1 || { tail -20 $(B)/arithmetic-replay.log; exit 1; }
+	tail -1 $(B)/arithmetic-replay.log
+$(V)/OpcodeTyping.vo: $(V)/NumericCatalog.vo
