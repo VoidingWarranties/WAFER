@@ -65,6 +65,9 @@ class Rack:
                 self.bus = Bus(self.instance, *item)
                 return 1
             assert bank == self.bank
+            if header & 256:
+                assert (header & 255) == 1
+            header &= 255
             if self.fault and self.fault(bank, header, address):
                 return 1
             space, size = header & 15, 1+((header >> 4) & 7)

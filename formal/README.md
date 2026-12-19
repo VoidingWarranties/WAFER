@@ -360,6 +360,7 @@ are listed in the corresponding `*Audit.v` file.
 | `rocq-producer` | Execute the shipped boot bytes in Rocq and prove exact results for named cases and arbitrary 16-byte custom and data payloads |
 | `rocq-continuous` | Carry gate and guard latch state through loading, start, traps, and successive mutable-global calls with WasmCert reductions |
 | `rocq-watchdog` | Classify every bounded boot window, including seal loss mid-packet, and prove two-sided cycle thresholds |
+| `rocq-station` | [Extracted controller](station/README.md), sparse memory, exact tagged service and stateful WasmCert results |
 | `rocq-variables` | Constants, unreachable, nop, drop, select, local and global operations, stack slots and object packets |
 | `rocq-labels` | Block, loop and if/else records, end, explicit returns, direct, conditional and table branches |
 | `rocq-calls` | Cold entry, direct and indirect calls, native invocation, local clearing, frame restoration and final result delivery |

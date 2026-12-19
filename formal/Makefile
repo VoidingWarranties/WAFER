@@ -1059,3 +1059,48 @@ watchdog-report: $(V)/Deadline.vo $(V)/WindowAudit.v
 watchdog-audit: watchdog-report
 	coqchk -bytecode-compiler yes $(LOAD) Sable.Deadline >$(B)/watchdog-replay.log 2>&1 || { tail -20 $(B)/watchdog-replay.log; exit 1; }
 	tail -1 $(B)/watchdog-replay.log
+$(V)/IndexRam.vo: $(V)/Snapshot.vo
+$(V)/RamPort.vo: $(V)/IndexRam.vo
+$(V)/RamLink.vo: $(V)/GuardLink.vo $(V)/RamPort.vo
+$(V)/RamRead.vo: $(V)/RamPort.vo $(V)/CaptureLog.vo
+$(V)/BootRam.vo: $(V)/RamRead.vo $(V)/BootSeed.vo
+$(V)/RamRig.vo: $(V)/RamLink.vo $(V)/BootRam.vo $(V)/Deadline.vo
+$(V)/SparseBank.vo: $(V)/IndexRam.vo $(V)/Rows.vo $(V)/PatchList.vo
+$(V)/SparseSegments.vo: $(V)/Materialize.vo $(V)/SparseBank.vo
+$(V)/SparseGuest.vo: $(V)/SparseSegments.vo $(V)/ClosedSource.vo
+$(V)/RamGuest.vo: $(V)/SparseGuest.vo $(V)/RamPort.vo $(V)/Session.vo
+$(V)/Entry.vo: $(V)/RamGuest.vo $(V)/RamRead.vo
+$(V)/Station.vo: $(V)/Entry.vo $(V)/BootRam.vo $(V)/RamLink.vo
+
+# Extract the checked record store and command interface. The Verilator
+# wrapper below supplies only top-level handshakes and input arguments.
+$(B)/runtime.ml: formal/station/ExportStation.v $(V)/GlobalRead.vo
+	cp $< $(B)/ExportStation.v
+	cd $(B) && coqc $(FLAGS) -R deps/koika/coq Koika -R deps/wasm/theories Wasm -Q Sable Sable ExportStation.v
+
+$(B)/runtime.cmx: $(B)/runtime.ml
+	ulimit -s 262144 && cd $(B) && ocamlfind ocamlopt -rectypes -package zarith -w -3 -c runtime.mli runtime.ml
+
+$(B)/sable-run: $(B)/runtime.cmx formal/station/bridge.c formal/station/sable_run.ml build/guard/guard.so
+	cp formal/station/{bridge.c,sable_run.ml} $(B)/
+	cd $(B) && ocamlopt -ccopt -Wall -ccopt -Wextra -c bridge.c
+	cd $(B) && ocamlfind ocamlopt -rectypes -package zarith -linkpkg -o sable-run \
+	  runtime.cmx sable_run.ml bridge.o ../guard/guard.o ../guard/Vguard_top__ALL.a \
+	  ../guard/verilated.o ../guard/verilated_threads.o -cclib -lstdc++ -cclib -latomic -cclib -lpthread
+
+.PHONY: station
+station: $(B)/sable-run
+$(V)/RamTurns.vo: $(V)/Station.vo $(V)/BenchMeaning.vo $(V)/Window.vo
+$(V)/GlobalRead.vo: $(V)/Station.vo
+$(V)/StationEnd.vo: $(V)/RamTurns.vo $(V)/RamRig.vo $(V)/GlobalRead.vo
+$(V)/StationWire.vo: $(V)/StationEnd.vo
+$(V)/StationDemo.vo: $(V)/StationWire.vo $(V)/BenchAdd.vo $(V)/BenchCounter.vo
+.PHONY: station-report station-audit
+station-report: $(V)/StationDemo.vo $(V)/StationAudit.v
+	cmp "$(PNL)" $(EQ)/input.pnl.v
+	cmp "$(GDS)" $(GEO)/chip.gds
+	coqc $(FLAGS) $(LOAD) $(V)/StationAudit.v >$(B)/station-assumptions.log
+	python3 formal/scripts/assumptions.py formal/release/assumptions.txt $(B)/station-assumptions.log 40
+station-audit: station-report
+	coqchk -bytecode-compiler yes $(LOAD) Sable.StationDemo >$(B)/station-replay.log 2>&1 || { tail -20 $(B)/station-replay.log; exit 1; }
+	tail -1 $(B)/station-replay.log

@@ -7,10 +7,15 @@ using Service = int (*)(int, int, W, U*);
 
 // The host sees only a bank, a complete store request, and handoff events.
 extern "C" int drive(Service service, U *counts, U limit, W random) {
-    Vguard_top top;
+    // A single core needs one thread. Avoid reserving one stack per
+    // machine CPU when the caller enforces an address-space budget.
+    VerilatedContext context;
+    context.threads(1);
+    Vguard_top top(&context);
     U &cycles = counts[0], &boot = counts[1], &start = counts[2], &guest = counts[3];
     U &stalls = counts[4], &transfers = counts[5];
     bool waiting = false;
+    bool fetch = false;
     W addr = 0;
     int header = 0;
     U data = 0;
@@ -45,12 +50,12 @@ extern "C" int drive(Service service, U *counts, U limit, W random) {
                 if (!code) return 0;
                 top.launch = 1;
             }
-            if (waiting && (!top.req_valid || top.req_header != header ||
+            if (waiting && (!top.req_valid || top.req_header != header || top.req_fetch != fetch ||
                             top.req_addr != addr || top.req_data != data)) return -8;
             waiting = false;
             if (top.req_valid) {
                 if (!top.core_rst_n) return -9;
-                data = top.req_data; header = top.req_header; addr = top.req_addr;
+                data = top.req_data; header = top.req_header; addr = top.req_addr; fetch = top.req_fetch;
                 if ((random & 3) == 1) {
                     // Noise on the response and fault pins must be ignored.
                     top.resp_data = random; top.req_fault = 1;
@@ -58,7 +63,7 @@ extern "C" int drive(Service service, U *counts, U limit, W random) {
                 } else {
                     top.req_ready = 1;
                     int bank = top.boot_bank ? 0 : top.start_bank ? 1 : 2;
-                    int status = service(bank, header, addr, &data);
+                    int status = service(bank, header | (int(fetch) << 8), addr, &data);
                     if (status < 0) return -10;
                     top.req_fault = status != 0;
                     top.resp_data = data;

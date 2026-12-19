@@ -261,6 +261,16 @@ guard-test: guard-lint guard
 guard-cert-test: guard boot-checker
 	PYTHONPATH=tools:board python3 test/guard_checked.py -v
 
+.PHONY: station station-test station-spec
+station: guard
+	python3 formal/release/bundle.py --pdk
+	$(MAKE) -f formal/Makefile PNL="$(PINNED).v" GDS="$(PINNED).gds" station
+station-test: station
+	python3 test/station.py -v
+station-spec: station
+	test -d "$(CORE)"
+	PYTHONPATH=tools python3 test/station_spec.py "$(CORE)"
+
 .PHONY: guard-formal
 guard-formal:
 	mkdir -p build
@@ -511,3 +521,8 @@ rocq-continuous:
 rocq-watchdog:
 	python3 formal/release/bundle.py --pdk
 	$(MAKE) -f formal/Makefile PNL="$(PINNED).v" GDS="$(PINNED).gds" watchdog-audit
+
+.PHONY: rocq-station
+rocq-station:
+	python3 formal/release/bundle.py --pdk
+	$(MAKE) -f formal/Makefile PNL="$(PINNED).v" GDS="$(PINNED).gds" station-audit
