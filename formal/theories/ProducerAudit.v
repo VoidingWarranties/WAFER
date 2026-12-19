@@ -1,0 +1,33 @@
+(* SPDX-License-Identifier: Apache-2.0 *)
+From Sable Require Import BootAddition BootMalformed BootValidation BootLinkage BootSegments BootEncoding BootStart BootTrap PayloadCheck PayloadMemory.
+Print Assumptions BatchClock.next.
+Print Assumptions BatchClock.pads.
+Print Assumptions BatchRun.same.
+Print Assumptions BootSparse.exact.
+Print Assumptions BootSeed.exact.
+Print Assumptions BootSeed.executes.
+Print Assumptions BootReplay.result.
+Print Assumptions BootReplay.prepared.
+Print Assumptions BootReplay.rejected.
+Print Assumptions Correspondence.trace.
+Print Assumptions Footprint.replay.
+Print Assumptions BootVariation.switch.
+Print Assumptions BootVariation.response.
+Print Assumptions BootAddition.add.
+Print Assumptions BootMalformed.empty.
+Print Assumptions BootMalformed.truncated.
+Print Assumptions BootMalformed.excluded.
+Print Assumptions BootValidation.limits.
+Print Assumptions BootValidation.locals.
+Print Assumptions BootLinkage.missing.
+Print Assumptions BootLinkage.provided.
+Print Assumptions BootSegments.past_end.
+Print Assumptions BootEncoding.nonminimal.
+Print Assumptions BootEncoding.header.
+Print Assumptions BootStart.committing.
+Print Assumptions BootTrap.trapping.
+Print Assumptions OpaquePayload.custom_answer.
+Print Assumptions OpaquePayload.active_answer.
+Print Assumptions PayloadCheck.ignored.
+Print Assumptions PayloadCheck.copied.
+Print Assumptions PayloadMemory.installed.

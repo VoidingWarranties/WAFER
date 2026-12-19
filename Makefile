@@ -493,3 +493,7 @@ rocq-serializer:
 rocq-fpga:
 	python3 formal/release/bundle.py --pdk
 	$(MAKE) -f formal/Makefile PNL="$(PINNED).v" GDS="$(PINNED).gds" fpga-audit
+
+.PHONY: rocq-producer
+rocq-producer:
+	$(MAKE) -f formal/Makefile producer-audit

@@ -995,3 +995,37 @@ fpga-audit: fpga-report
 	coqchk -bytecode-compiler yes $(LOAD) Sable.GuardSession Sable.GuardFaults >$(B)/fpga-replay.log 2>&1 || { tail -20 $(B)/fpga-replay.log; exit 1; }
 	tail -1 $(B)/fpga-replay.log
 $(V)/GuardFaults.vo: $(V)/GuardCheck.vo
+$(V)/Batch.vo: $(V)/Mirror.vo
+$(V)/BatchLogic.v: $(V)/Logic.v | $(V)
+	sed -e 's/Require Export Mirror\./Require Export Batch./' \
+	  -e 's/^Import ListNotations Mirror\./Import ListNotations Mirror Batch./' \
+	  -e 's/Logic\.$$/BatchLogic./' -e 's/mirror_scope/batch_scope/g' \
+	  -e 's/Mirror.reset/Batch.reset/g' $< >$@
+$(V)/BatchLogic.vo: $(V)/Batch.vo
+$(V)/BatchClock.vo: $(V)/BatchLogic.vo $(V)/PhysicalState.vo
+$(V)/BatchRun.vo: $(V)/BatchClock.vo $(V)/Closed.vo
+$(V)/BootSparse.vo: $(V)/BootLaunch.vo
+$(V)/BootSeed.vo: $(V)/BootSparse.vo $(V)/BatchRun.vo $(V)/Protection.vo
+$(V)/BootReplay.vo: $(V)/BootSeed.vo $(V)/Publication.vo $(V)/InstallCases.vo
+$(V)/BootCases.vo: $(V)/BootReplay.vo
+$(V)/BootAddition.vo: $(V)/BootCases.vo
+$(V)/BootMalformed.vo: $(V)/BootCases.vo
+$(V)/BootValidation.vo: $(V)/BootCases.vo
+$(V)/BootLinkage.vo: $(V)/BootCases.vo
+$(V)/BootSegments.vo: $(V)/BootCases.vo
+$(V)/BootEncoding.vo: $(V)/BootCases.vo
+$(V)/BootStart.vo: $(V)/BootCases.vo
+$(V)/BootTrap.vo: $(V)/BootCases.vo
+$(V)/Correspondence.vo: $(V)/Closed.vo
+$(V)/Footprint.vo: $(V)/Correspondence.vo $(V)/Protection.vo
+$(V)/BootVariation.vo: $(V)/BootCases.vo $(V)/Footprint.vo
+$(V)/OpaquePayload.vo: $(V)/BootVariation.vo
+$(V)/PayloadCheck.vo: $(V)/OpaquePayload.vo
+$(V)/PayloadMemory.vo: $(V)/OpaquePayload.vo
+.PHONY: producer-report producer-audit
+producer-report: $(V)/BootAddition.vo $(V)/BootMalformed.vo $(V)/BootValidation.vo $(V)/BootLinkage.vo $(V)/BootSegments.vo $(V)/BootEncoding.vo $(V)/BootStart.vo $(V)/BootTrap.vo $(V)/PayloadCheck.vo $(V)/PayloadMemory.vo $(V)/ProducerAudit.v
+	coqc $(FLAGS) $(LOAD) $(V)/ProducerAudit.v >$(B)/producer-assumptions.log
+	python3 formal/scripts/assumptions.py formal/boot-assumptions.txt $(B)/producer-assumptions.log 31
+producer-audit: producer-report
+	coqchk -bytecode-compiler yes $(LOAD) Sable.BootAddition Sable.BootMalformed Sable.BootValidation Sable.BootLinkage Sable.BootSegments Sable.BootEncoding Sable.BootStart Sable.BootTrap Sable.PayloadCheck Sable.PayloadMemory >$(B)/producer-replay.log 2>&1 || { tail -20 $(B)/producer-replay.log; exit 1; }
+	tail -1 $(B)/producer-replay.log
