@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
+# Fetch only the pinned upstream trees. No global changes to a Coq installation.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+root="${SABLE_DEPS:-$PWD/build/rocq/deps}"
+mkdir -p "$root"
+checkout() {
+    local name=$1 repo=$2 ref=$3 rev=$4
+    if [[ ! -d "$root/$name/.git" ]]; then
+        git clone --quiet --depth 1 --branch "$ref" "https://github.com/$repo.git" "$root/$name"
+    fi
+    if [[ $(git -C "$root/$name" rev-parse HEAD) != "$rev" ]]; then
+        git -C "$root/$name" fetch --depth 1 origin "$rev"
+        git -C "$root/$name" checkout --detach --quiet "$rev"
+    fi
+    test "$(git -C "$root/$name" rev-parse HEAD)" = "$rev"
+    local patch="$PWD/formal/patches/$name.patch"
+    if [[ -s $patch ]]; then
+        if git -C "$root/$name" diff --quiet HEAD --; then
+            git -C "$root/$name" apply --unidiff-zero "$patch"
+        fi
+        git -C "$root/$name" diff -U0 --binary --no-color --no-ext-diff HEAD -- | cmp - "$patch"
+    else
+        git -C "$root/$name" diff --exit-code HEAD --
+    fi
+    printf '%s %s\n' "$name" "$rev"
+}
+checkout wasm WasmCert/WasmCert-Rocq v1.0 1fda06ea0d52caae1ece83af109b48a9838b3869
+checkout koika mit-plv/koika master 8921e30434d9e351c49df84c9aa14e72b0456ad0

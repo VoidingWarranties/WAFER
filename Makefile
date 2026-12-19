@@ -189,3 +189,11 @@ standalone:
 guide:
 	mkdir -p build
 	typst compile --root . docs/guide.typ build/guide.pdf
+
+# Kernel-checked proof development is separate from the Yosys SAT harnesses.
+.PHONY: rocq-pilot rocq-audit
+rocq-pilot:
+	$(MAKE) -f formal/Makefile pilot pilot-sim
+
+rocq-audit:
+	$(MAKE) -f formal/Makefile audit

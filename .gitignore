@@ -19,3 +19,8 @@ __pycache__/
 *.fst
 *.vcd
 *.vvp
+
+# Rocq's arithmetic tactic caches
+/.lia.cache
+/.nia.cache
+/.nra.cache

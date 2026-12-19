@@ -1,0 +1,19 @@
+diff --git a/theories/datatypes_properties.v b/theories/datatypes_properties.v
+index 96290bf..d3f0275 100644
+--- a/theories/datatypes_properties.v
++++ b/theories/datatypes_properties.v
+@@ -196 +196,13 @@ Definition basic_instruction_eq_dec : forall e1 e2 : basic_instruction,
+-Proof. decidable_equality_using basic_instruction_rect'. Defined.
++Proof.
++  (* Coq 8.18 no longer injects the singleton testop field. *)
++  move=> x; induction x using basic_instruction_rect' => y; destruct y;
++    first [ by right; discriminate
++          | match goal with
++            | |- {BI_testop ?v ?t = BI_testop ?w ?u} + {_} =>
++              destruct t, u; destruct (value_type_eq_dec v w);
++              [subst; left; reflexivity | right; congruence]
++            end
++          | decide_equality_injection;
++            first [ by apply: TProp.Forall_forall_eq_dec
++                  | decidable_equality ] ].
++Defined.
