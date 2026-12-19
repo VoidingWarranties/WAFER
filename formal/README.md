@@ -2,7 +2,7 @@
 
 The [implementation plan](../docs/plan.md) defines the target and its
 acceptance criteria. Development outputs live under `build/rocq`. The
-submitted-view directory and the Verilog in `src` remain the reference.
+hand-written reference files remain available alongside generated RTL.
 
 ## Replaying the pilot
 
@@ -137,3 +137,30 @@ Berkeley TestFloat inputs, nine integration tests, 100 stateful exports,
 the stack limits and 19,270 WG commands over 741,217,063 clocks. The
 73-file WG report matched the reference byte for byte and included all
 172 opcodes. These tests use the original loader and store.
+
+## Frozen boot image
+
+The [boot guide](../boot/README.md) gives the ABI and regression commands.
+`make rocq-boot` builds the literal byte and descriptor inputs, checks
+four assumption reports and runs `coqchk` on `Sable.BootInstance`.
+
+* [Reader.v](theories/Reader.v) proves that successful bounded LEB
+  reads consume an input prefix, consume at least one and at most
+  ceiling(width/7) bytes and satisfy the requested mathematical range.
+* [BootDecode.v](theories/BootDecode.v) decodes exactly the permitted
+  bootstrap shapes to WasmCert syntax. It checks section and body sizes,
+  complete consumption, instruction immediates and nested block boundaries.
+* [BootImage.v](theories/BootImage.v) recomputes the type list, function
+  entries, locals, block records, globals, address exports, limits and data
+  from the literal ROM. The checked equality and WasmCert's sound type
+  checker establish `BootImage.frozen_rom`.
+* [BootInstance.v](theories/BootInstance.v) uses the WasmCert instantiation
+  theorem for the empty host. It proves successful installation with no
+  imports or start, then resolves `prepare` to invocation of function 0
+  with the same store and the new instance. The four transitive assumptions
+  are listed in [boot-assumptions.txt](boot-assumptions.txt).
+
+This proof covers preparation **of the loader**. Its effect on an arbitrary
+guest is outside this theorem. The restricted integer ROM decoder is
+independent of the guest validator. The file embedding and its digest
+check remain external.

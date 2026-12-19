@@ -23,13 +23,21 @@ def library(gates=False):
 
 
 class Simulator:
-    def __init__(self, seed=0, limit=100_000_000, trace=False, *, gates=False):
+    def __init__(self, seed=0, limit=100_000_000, trace=False, *, gates=False, boot=False):
         self.seed, self.limit, self.trace = seed, limit, trace
         self.gates = gates
+        self.boot = boot
+        self.boot_cycles = 0
+        self.boot_executed = set()
+        self.controller = None
         self.cycles = 0
         self.executed = set()
 
     def instantiate(self, binary, imports=None):
+        if self.boot:
+            from boot import Controller
+            self.controller = Controller(self)
+            return self.controller.instantiate(binary, imports)
         m = Module(binary, imports)
         if m.start is not None:
             self.invoke(m, m.start)
@@ -37,6 +45,9 @@ class Simulator:
 
     def invoke(self, module, entry, args=()):
         bus = Bus(module, entry, args, lambda f, a: self.invoke(f.owner, f, a))
+        return self._drive(bus)
+
+    def _drive(self, bus, *, loader=False):
         errors = []
 
         @ACCESS
@@ -49,7 +60,7 @@ class Simulator:
                 else:
                     value[0] = bus.read(space, addr, size)
                     if flags & 128:
-                        self.executed.add(value[0])
+                        (self.boot_executed if loader else self.executed).add(value[0])
                         if self.trace:
                             print(f"pc={addr:08x} op={value[0]:02x}")
                 return 0
@@ -60,6 +71,8 @@ class Simulator:
         cycles = U()
         status = library(self.gates).invoke(access, ct.byref(cycles), self.limit, self.seed)
         self.cycles += cycles.value
+        if loader:
+            self.boot_cycles += cycles.value
         if status == -8:
             raise RuntimeError(f"gate and RTL output mismatch at clock {cycles.value}")
         if errors:
@@ -80,12 +93,15 @@ if __name__ == "__main__":
     p.add_argument("--limit", type=int, default=100_000_000)
     p.add_argument("--trace", action="store_true")
     p.add_argument("--gates", action="store_true", help="use the netlist built by make gate-sim")
+    p.add_argument("--boot", action="store_true", help="run the frozen Wasm loader on the core")
     options = p.parse_args()
-    sim = Simulator(options.seed, options.limit, options.trace, gates=options.gates)
+    sim = Simulator(options.seed, options.limit, options.trace, gates=options.gates, boot=options.boot)
     try:
         mod = sim.instantiate(options.module)
         answer = sim.invoke(mod, options.export, options.bits)
         print("void" if answer is None else f"{answer} (0x{answer:x})")
         print(f"{sim.cycles} clocks including reset and start")
+        if options.boot:
+            print(f"{sim.boot_cycles} loader clocks")
     except Trap as e:
         p.exit(1, f"trap {e.code} ({e}) after {sim.cycles} clocks\n")

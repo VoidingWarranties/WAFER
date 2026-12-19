@@ -149,3 +149,16 @@ processor-audit: $(V)/Processor.vo $(V)/ProcessorAudit.v
 	coqc $(FLAGS) $(LOAD) $(V)/ProcessorAudit.v >$(B)/processor-assumptions.log
 	python3 formal/scripts/assumptions.py formal/rtl/assumptions.txt $(B)/processor-assumptions.log 3
 	coqchk -silent $(LOAD) Sable.Processor
+
+$(V)/BootDecode.vo: $(V)/Reader.vo $(WC)
+
+$(V)/BootFiles.v: formal/scripts/embed_boot.py boot/prepare.json boot/prepare.wasm tools/boot.py | $(V)
+	PYTHONPATH=tools python3 $< >$@
+$(V)/BootImage.vo: $(V)/BootDecode.vo $(V)/BootFiles.vo
+$(V)/BootInstance.vo: $(V)/BootImage.vo
+
+.PHONY: boot-audit
+boot-audit: $(V)/BootInstance.vo $(V)/BootAudit.v
+	coqc $(FLAGS) $(LOAD) $(V)/BootAudit.v > $(B)/boot-assumptions.log
+	python3 formal/scripts/assumptions.py formal/boot-assumptions.txt $(B)/boot-assumptions.log 4
+	coqchk -silent $(LOAD) Sable.BootInstance

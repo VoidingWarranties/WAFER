@@ -70,8 +70,14 @@ def step(sim, c, directory, registry, instances):
                 assert p.returncode, "text accepted"
             else:
                 try:
-                    Module(path, registry)
-                except ValidationError:
+                    if sim.boot:
+                        sim.instantiate(path, registry)
+                    else:
+                        Module(path, registry)
+                except ValidationError as e:
+                    if sim.boot:
+                        from boot import Malformed, Invalid
+                        assert isinstance(e, Malformed if ty == "assert_malformed" else Invalid), e
                     return
                 raise AssertionError("binary accepted")
             return
@@ -112,9 +118,10 @@ def step(sim, c, directory, registry, instances):
             raise AssertionError(f"missing trap {result}")
 
 
-def suite(files, full, gates=False):
-    name = "gate-spec" if gates else "spec"
-    sim = Simulator(seed=0x51a7, limit=500_000_000, gates=gates)
+def suite(files, full, gates=False, boot=False):
+    name = ("boot-" if boot else "") + ("gate-" if gates else "") + "spec"
+    sim = Simulator(seed=0x51a7, limit=2_000_000_000 if boot else 500_000_000,
+                    gates=gates, boot=boot)
     counts = Counter()
     summary = {}
     failures = 0
@@ -139,11 +146,16 @@ def suite(files, full, gates=False):
     opcodes = {0, 1, 2, 3, 4, 5, *range(11, 18), 26, 27, *range(32, 37), *range(40, 192)}
     print(counts, "cycles", sim.cycles, "failures", failures)
     print(len(sim.executed), "opcodes, missing", [hex(x) for x in sorted(opcodes-sim.executed)])
+    if boot:
+        print(sim.boot_cycles, "loader clocks,", sim.cycles - sim.boot_cycles, "guest clocks")
     if gates and failures == 0:
         print("Matched 24 gate and RTL output bits on", sim.cycles, "rising edges")
     if full:
         report = dict(files=summary, passed=dict(counts), failures=failures,
                       clocks=sim.cycles, opcodes=sorted(sim.executed))
+        if boot:
+            report.update(boot_clocks=sim.boot_cycles, boot_opcodes=sorted(sim.boot_executed),
+                          guest_clocks=sim.cycles-sim.boot_cycles)
         Path(f"build/{name}-report.json").write_text(json.dumps(report, indent=2) + "\n")
         if len(files) != 73 or sim.executed != opcodes or sum(counts.values()) != 19270:
             print("Incomplete wg-1.0 coverage. Check the suite revision and WABT version.")
@@ -154,6 +166,7 @@ def suite(files, full, gates=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--gates", action="store_true", help="use the netlist built by make gate-sim")
+    parser.add_argument("--boot", action="store_true", help="run Sable's loader through the pins")
     parser.add_argument("paths", type=Path, nargs="+", help="WG core directory or WAST files")
     options = parser.parse_args()
     paths = options.paths
@@ -162,4 +175,4 @@ if __name__ == "__main__":
         paths = sorted(paths[0].glob("*.wast"))
     if not paths:
         sys.exit("supply the wg-1.0 test/core directory or individual .wast files")
-    sys.exit(suite(paths, full, options.gates))
+    sys.exit(suite(paths, full, options.gates, options.boot))

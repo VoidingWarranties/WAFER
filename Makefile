@@ -212,3 +212,33 @@ rocq-update:
 	$(MAKE) -f formal/Makefile rtl
 	cp build/rocq/sable.v src/sable.v
 	cp build/rocq/numeric.v formal/rtl/numeric_test.v
+
+.PHONY: boot-build boot-update boot-check
+BOOT_CFLAGS := --target=wasm32 -mcpu=mvp -Oz -ffreestanding -nostdlib -fno-builtin \
+	-std=c11 -Wall -Wextra -Werror -Wl,--no-entry,--strip-all,-z,stack-size=65536 \
+	-Wl,--initial-memory=8388608,--max-memory=8388608 \
+	-Wl,--export=candidate,--export=catalog,--export=journal,--export=report
+build/boot/prepare.wasm: boot/prepare.c Makefile
+	mkdir -p build/boot
+	$(CLANG) $(BOOT_CFLAGS) $< -o $@
+
+build/boot/prepare.json: build/boot/prepare.wasm boot/freeze.py tools/sable.py
+	PYTHONPATH=tools python3 boot/freeze.py $< $@
+boot-build: build/boot/prepare.json
+boot-update: boot-build
+	cp build/boot/prepare.{wasm,json} boot/
+boot-check: boot-build
+	cmp boot/prepare.wasm build/boot/prepare.wasm
+	cmp boot/prepare.json build/boot/prepare.json
+
+.PHONY: boot-spec boot-test
+boot-spec: sim
+	test -d "$(CORE)"
+	PYTHONPATH=tools python3 test/spec.py --boot "$(CORE)"
+
+boot-test: sim
+	PYTHONPATH=tools:board python3 test/boot_test.py -v
+
+.PHONY: rocq-boot
+rocq-boot:
+	$(MAKE) -f formal/Makefile boot-audit

@@ -36,7 +36,13 @@ cell placement, wiring layers and reference package. To highlight individual
 parts of the processor, download the [placement explorer](docs/sable-explorer.svg)
 and open it in a browser.
 
-## Local results
+The [boot ROM](boot/README.md) now runs on the processor. Enable it with
+`python3 tools/run.py --boot module.wasm export` after `make sim`.
+`make rocq-boot` checks the exact loader image, WasmCert typing,
+instantiation and entry point. This is separate from proving every
+possible guest validation decision.
+
+## Reference results
 
 The RTL and loader passed all **19,270 commands** in the 73 WG 1.0 core
 tests. Repeating the suite with the routed gate logic produced identical
