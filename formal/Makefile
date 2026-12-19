@@ -707,3 +707,14 @@ float-products-report: $(V)/FloatMulDiv.vo $(V)/FloatProductsAudit.v
 float-products-audit: float-products-report
 	coqchk -bytecode-compiler yes $(LOAD) Sable.FloatMulDiv >$(B)/float-products-replay.log 2>&1 || { tail -20 $(B)/float-products-replay.log; exit 1; }
 	tail -1 $(B)/float-products-replay.log
+$(V)/RootBits.vo: $(V)/Trial.vo
+$(V)/RootClock.vo: $(V)/RootBits.vo
+$(V)/RootStart.vo: $(V)/RootClock.vo
+$(V)/FloatRoot.vo: $(V)/RootStart.vo $(V)/MulDivSpec.vo
+.PHONY: root-report root-audit
+root-report: $(V)/FloatRoot.vo $(V)/RootAudit.v
+	coqc $(FLAGS) $(LOAD) $(V)/RootAudit.v >$(B)/root-assumptions.log
+	python3 formal/scripts/assumptions.py formal/boot-assumptions.txt $(B)/root-assumptions.log 13
+root-audit: root-report
+	coqchk -bytecode-compiler yes $(LOAD) Sable.FloatRoot >$(B)/root-replay.log 2>&1 || { tail -20 $(B)/root-replay.log; exit 1; }
+	tail -1 $(B)/root-replay.log

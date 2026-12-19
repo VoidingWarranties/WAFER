@@ -408,3 +408,7 @@ rocq-integral:
 .PHONY: rocq-float-products
 rocq-float-products:
 	$(MAKE) -f formal/Makefile float-products-audit
+
+.PHONY: rocq-root
+rocq-root:
+	$(MAKE) -f formal/Makefile root-audit
