@@ -140,15 +140,15 @@ synth: $(B)/sable.v
 	test -f "$(LIBERTY)"
 	yosys -ql $(B)/synth.log -p 'read_verilog $<; synth -flatten -top $(TOP) -noabc; dfflibmap -liberty $(LIBERTY); abc -liberty $(LIBERTY); clean; stat -liberty $(LIBERTY); write_verilog -noattr -noexpr $(B)/mapped.v'
 	grep -A2 'Chip area' $(B)/synth.log
-$(V)/ProcessorAudit.vo: $(V)/Processor.vo
+$(V)/ProcessorAudit.vo: $(V)/Combinational.vo
 .PHONY: rtl-check processor-audit
 rtl-check: rtl-lint
 	cmp $(B)/sable.v src/sable.v
 	cmp $(B)/numeric.v formal/rtl/numeric_test.v
-processor-audit: $(V)/Processor.vo $(V)/ProcessorAudit.v
+processor-audit: $(V)/Combinational.vo $(V)/ProcessorAudit.v
 	coqc $(FLAGS) $(LOAD) $(V)/ProcessorAudit.v >$(B)/processor-assumptions.log
-	python3 formal/scripts/assumptions.py formal/rtl/assumptions.txt $(B)/processor-assumptions.log 3
-	coqchk -silent $(LOAD) Sable.Processor
+	python3 formal/scripts/assumptions.py formal/rtl/assumptions.txt $(B)/processor-assumptions.log 6
+	coqchk -silent $(LOAD) Sable.Combinational
 
 $(V)/BootDecode.vo: $(V)/Reader.vo $(WC)
 
@@ -177,3 +177,4 @@ guard-audit: guard-table $(V)/Transactions.vo $(V)/GuardAudit.v
 	coqchk -silent $(LOAD) Sable.GuardBits Sable.Transactions
 
 $(V)/Transactions.vo: $(V)/Wire.vo
+$(V)/Combinational.vo: $(V)/Processor.vo
