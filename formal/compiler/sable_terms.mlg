@@ -1,0 +1,77 @@
+(* SPDX-License-Identifier: Apache-2.0 *)
+(* Read-only input to a proof generator. This plugin cannot declare
+   constants. The proof it helps produce imports no plugin. *)
+DECLARE PLUGIN "sable_terms.syntax"
+{
+open Names
+open Constr
+open Stdarg
+
+let dump root path =
+  let seen = Hashtbl.create 2048 in
+  let queue = Queue.create () in
+  let env = Global.env () in
+  let oc = open_out path in
+  let id g =
+    let name = try Libnames.string_of_path (Nametab.path_of_global g)
+      with Not_found -> match g with
+        | GlobRef.ConstRef c -> Constant.to_string c
+        | _ -> CErrors.user_err (Pp.str "cannot resolve inductive name") in
+    if not (Hashtbl.mem seen name) then
+      (Hashtbl.add seen name (); Queue.add (name,g) queue);
+    name in
+  let const c = id (GlobRef.ConstRef (Constant.make1 (Constant.canonical c))) in
+  let ind (m,n) = id (GlobRef.IndRef (MutInd.make1 (MutInd.canonical m),n)) in
+  let out = output_string oc in
+  let num i = out (string_of_int i) in
+  let str s = Printf.fprintf oc "%S" s in
+  let comma () = out "," in
+  let many f ts = Array.iter (fun t -> comma (); f t) ts in
+  let rec write t =
+    match Constr.kind t with
+    | Cast (t,_,_) -> write t
+    | Rel n -> num n
+    | Sort _ -> str "*"
+    | Const (c,_) -> str (const c)
+    | Ind (i,_) -> str (ind i)
+    | Construct ((i,n),_) -> out "[\"K\",";str (ind i);comma ();num (n-1);out "]"
+    | Proj (p,t) -> out "[\"J\","; str (const (Projection.constant p));comma ();write t;out "]"
+    | App (f,ts) -> out "[\"A\",";write f;many write ts;out "]"
+    | Prod (_,a,b) -> out "[\"D\",";write a;comma ();write b;out "]"
+    | Lambda (_,a,b) -> out "[\"L\",";write a;comma ();write b;out "]"
+    | LetIn (_,x,ty,b) -> out "[\"B\",";write x;comma ();write ty;comma ();write b;out "]"
+    | Case (info,_,ps,(_,ty),_,x,bs) ->
+      out "[\"M\",";str (ind info.ci_ind);out ",[0";many write ps;out "],";
+      write ty;comma ();write x;
+      many (fun (names,b) -> out "[";num (Array.length names);comma ();write b;out "]") bs;
+      out "]"
+    | Fix (([|k|],0),(_,[|ty|],[|body|])) ->
+      out "[\"F\",";num k;comma ();write ty;comma ();write body;out "]"
+    | _ -> str "?"
+  in
+  let run () =
+    ignore (const (Nametab.locate_constant (Libnames.qualid_of_string root)));
+    while not (Queue.is_empty queue) do
+      let name,g = Queue.take queue in
+      out "[";str name;comma ();
+      (match g with
+      | GlobRef.ConstRef c ->
+        let b = Environ.lookup_constant c env in
+        write b.Declarations.const_type; comma ();
+        (match b.Declarations.const_body with
+         | Declarations.Def t -> write t | _ -> out "null")
+      | GlobRef.IndRef ((m,n) as i) ->
+        let b = Environ.lookup_mind m env in
+        let d = b.Declarations.mind_packets.(n) in
+        num b.Declarations.mind_nparams;
+        Array.iteri (fun j t ->
+          out ",[";str (Libnames.string_of_path (Nametab.path_of_global
+            (GlobRef.ConstructRef (i,j+1))));comma ();write t;out "]") d.Declarations.mind_user_lc
+      | _ -> assert false);
+      out "]\n"
+    done
+  in Fun.protect ~finally:(fun () -> close_out oc) run
+}
+VERNAC COMMAND EXTEND Sable_terms CLASSIFIED AS QUERY
+| [ "SableTerms" string(root) string(path) ] -> { dump root path }
+END

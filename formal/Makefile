@@ -1210,3 +1210,49 @@ tag-report: $(V)/TagCases.vo $(V)/TagAudit.v
 	coqc $(FLAGS) $(LOAD) $(V)/TagAudit.v >$(B)/tag-assumptions.log
 	python3 formal/scripts/assumptions.py formal/corpus/assumptions.txt $(B)/tag-assumptions.log 44
 $(V)/TagBatch.vo: $(V)/TagCases.vo
+
+$(V)/Request.v: formal/compiler/Request.v | $(V)
+	cp $< $@
+$(V)/Request.vo: $(V)/Receipt.vo
+
+TERMS := $(B)/plugins/sable_terms
+$(TERMS)/sable_terms.cmxs: formal/compiler/sable_terms.mlg formal/compiler/META
+	mkdir -p $(TERMS)
+	cp $^ $(TERMS)/
+	cd $(TERMS) && coqpp sable_terms.mlg && ocamlfind ocamlopt -thread -rectypes -package coq-core.vernac -shared -o sable_terms.cmxs sable_terms.ml
+$(B)/terms.jsonl: $(TERMS)/sable_terms.cmxs $(V)/Request.vo formal/compiler/Inspect.v
+	cp formal/compiler/Inspect.v $(V)/
+	coqc $(FLAGS) $(LOAD) $(V)/Inspect.v
+$(V)/Vine.vo: $(V)/Sapling.vo
+$(V)/VineFix.vo: $(V)/Vine.vo
+$(B)/math.jsonl: $(TERMS)/sable_terms.cmxs $(V)/TreeMath.vo formal/compiler/MathTerms.v
+	cp formal/compiler/MathTerms.v $(V)/
+	coqc $(FLAGS) $(LOAD) $(V)/MathTerms.v
+$(V)/TreeTypes.vo: $(V)/Vine.vo
+$(V)/TreeBinary.vo: $(V)/TreeTypes.vo $(V)/VineFix.vo $(V)/TreeMath.vo
+$(V)/TreeIndex.vo: $(V)/TreeBinary.vo
+$(V)/TreeSearch.vo: $(V)/Sapling.vo
+$(B)/search.jsonl: $(TERMS)/sable_terms.cmxs $(V)/TreeSearch.vo formal/compiler/SearchTerms.v
+	cp formal/compiler/SearchTerms.v $(V)/
+	coqc $(FLAGS) $(LOAD) $(V)/SearchTerms.v
+$(V)/TreeCompare.vo: $(V)/TreeGeneric.vo $(V)/TreeData.vo
+$(V)/TreeFold.vo: $(V)/TreeData.vo
+$(B)/combine.jsonl: $(TERMS)/sable_terms.cmxs $(V)/TreeCombine.vo formal/compiler/CombineTerms.v
+	cp formal/compiler/CombineTerms.v $(V)/
+	coqc $(FLAGS) $(LOAD) $(V)/CombineTerms.v
+$(V)/TreeOrder.vo: $(V)/TreeCombine.vo $(V)/Request.vo
+TREE_NAMES := TreeTypes TreeBinary TreeGeneric TreeReader TreeWords TreeData TreeGrammar TreeParse TreeCheck TreeValid TreeEmit
+TREE_INPUTS := $(B)/terms.jsonl $(B)/math.jsonl $(B)/search.jsonl $(B)/combine.jsonl
+TREE_SOURCE := $(addsuffix .v,$(addprefix $(V)/,$(TREE_NAMES)))
+$(TREE_SOURCE) &: formal/compiler/translate.py $(TREE_INPUTS)
+	python3 $<
+$(V)/TreeGeneric.vo: $(V)/TreeSearch.vo $(V)/TreeIndex.vo
+$(V)/TreeReader.vo: $(V)/TreeIndex.vo $(V)/Request.vo
+$(V)/TreeWords.vo: $(V)/TreeReader.vo
+$(V)/TreeData.vo: $(V)/TreeWords.vo
+$(V)/TreeGrammar.vo: $(V)/TreeData.vo
+$(V)/TreeParse.vo: $(V)/TreeGrammar.vo $(V)/TreeCompare.vo
+$(V)/TreeCheck.vo: $(V)/TreeParse.vo $(V)/TreeFold.vo
+$(V)/TreeValid.vo: $(V)/TreeCheck.vo
+$(V)/TreeEmit.vo: $(V)/TreeValid.vo $(V)/TreeOrder.vo
+$(V)/TreeBoot.vo: $(V)/TreeEmit.vo

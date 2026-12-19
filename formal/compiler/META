@@ -1,0 +1,6 @@
+package "syntax" (
+version = "1"
+description = "Read definitions for proof generation"
+requires = "coq-core.vernac"
+plugin(native) = "sable_terms.cmxs"
+)
