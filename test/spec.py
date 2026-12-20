@@ -194,21 +194,23 @@ def combine(parts):
             raise ValueError("duplicate WG script")
         result["files"].update(part["files"])
         result["passed"].update(part["passed"])
-        for key in ("failures", "clocks", "boot_clocks", "guest_clocks"):
+        for key in ("failures", "clocks", "boot_clocks"):
             if key in part:
                 result[key] = result.get(key, 0) + part[key]
         for key in ("opcodes", "boot_opcodes"):
             if key in part:
                 result[key] = sorted(set(result.get(key, [])) | set(part[key]))
-        if "checked_reports" in part:
-            row = result.setdefault("checked_reports", [0] * 6)
-            for i, value in enumerate(part["checked_reports"]):
-                row[i] += value
         if "boot_store" in part:
             storage = result.setdefault("boot_store", {})
             for key, value in part["boot_store"].items():
                 old = storage.get(key, 0)
                 storage[key] = max(old, value) if key.startswith("max_") else old + value
+        if "guest_clocks" in part:
+            result["guest_clocks"] = result.get("guest_clocks", 0) + part["guest_clocks"]
+        if "checked_reports" in part:
+            row = result.setdefault("checked_reports", [0] * 6)
+            for i, value in enumerate(part["checked_reports"]):
+                row[i] += value
     return result
 
 
