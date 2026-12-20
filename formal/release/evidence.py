@@ -22,7 +22,7 @@ VERSION = "sable-1"
 ROOTS = ("Makefile", "info.yaml", "src", "boot", "board", "fpga", "examples", "formal",
          "test", "tools", "docs/opcodes.md")
 ASSUMPTIONS = {
-    "sable": 4,
+    "sable": 4, "candidate": 6,
     "tree": 39, "tree-system": 92, "tree-runner": 65, "metal": 55, "panel": 57,
     "witness": 15, "board": 99, "hosted": 67, "relay": 44, "profiles": 86, "corpus": 48,
 }
@@ -115,7 +115,31 @@ def targets():
     prof.update(f"Profile.{m}.{t}" for m in ("Verdicts", "Scenario")
                 for t in ("inventory", "verified", "routed"))
     prof.update(map(name_of, ("ReleaseProof.sable", "ArenaPanel.route", "ArenaProof.bounded")))
-    return {"sable": core, "corpus": wg, "profiles": prof, "relay": {name_of("RelayExamples.routed")}}
+    example = {"Attest.Candidate."+t for t in
+               ("budget", "decision", "turns", "profile", "session", "routed")}
+    return {"sable": core, "candidate": example, "corpus": wg, "profiles": prof,
+            "relay": {name_of("RelayExamples.routed")}}
+
+
+def addition(blobs):
+    """Cross-check the user-facing certificate against the exact pilot binary."""
+    raw = blobs["tests/add.wasm"]
+    proof = blobs["tests/Candidate.v"]
+    row = json.loads(blobs["tests/candidate.json"])
+    demand(digest(raw) == row["sha256"] ==
+           "0695b321cd82d9d981e7ff00b5d8cb930a79de735cc40e53e60a66123f75c611",
+           "different pilot binary")
+    decl = b"Definition candidate : list N := [" + b";".join(str(b).encode() for b in raw) + b"]."
+    demand(digest(proof) == row["theorem_sha256"] and decl in proof.splitlines(),
+           "different pilot theorem")
+    demand(row["kind"] == "complete" and row["code"] == 1 and row["count"] == 0
+           and row["catalog_sha256"] == digest(b"") and row["history"] == []
+           and row["boot"] == 704 * row["measurement"]["moves"] + 242 == 1429500402
+           and row["guest"] == 286 and row["calls"] == [
+               dict(name=b"add".hex(), args=[], line=1, clocks=286, status=0, value=42, callbacks=0)],
+           "unexpected pilot outcome")
+    return {"binary": row["sha256"], "theorem": row["theorem_sha256"],
+            "boot_clocks": row["boot"], "guest_clocks": row["guest"], "value": row["calls"][0]["value"]}
 
 
 def reports(blobs):
@@ -134,7 +158,8 @@ def reports(blobs):
     expected = [totals[f"code_{i}"] for i in range(1, 6)] + [0]
     for k in ("direct", "receipt", "tree"):
         report = reports[k]
-        demand(report == reports[k+"-gates"], f"RTL and gate reports differ for {k}")
+        demand(blobs[f"tests/{k}.json"] == blobs[f"tests/{k}-gates.json"],
+               f"RTL and gate reports differ for {k}")
         demand(report["failures"] == 0, f"failures in {k}")
         for field in ("files", "passed", "opcodes"):
             demand(report[field] == direct[field], f"different {field} for {k}")
@@ -159,7 +184,7 @@ def reports(blobs):
            station["skipped"] == {k: totals[k] for k in
                                   ("imports", "registration", "shared", "wast_text")},
            "closed station coverage changed")
-    return {"commands": totals["commands"], "guest_clocks": direct["clocks"],
+    return {"addition": addition(blobs), "commands": totals["commands"], "guest_clocks": direct["clocks"],
             "binaries": sum(expected), "verdicts": expected,
             "receipt_boot_clocks": reports["receipt"]["boot_clocks"],
             "tree_service": reports["tree"]["boot_store"]}
@@ -172,7 +197,8 @@ def summaries(blobs):
         "functional": [b"PASS 31233 clock pin trace, all 172", b"PASS exact stack bounds",
                        b"PASS 100 stateful exports"],
         "regression": [b"PASS 792612 differential numeric cases",
-                       b"PASS 1316640 Berkeley TestFloat vectors"],
+                       b"PASS 1316640 Berkeley TestFloat vectors",
+                       b"PASS 335129504 Berkeley TestFloat vectors"],
         "fpga": [b"PASS FPGA store result=", b"PASS at 10.00 MHz"],
         "gate-spec": [b"172 opcodes, missing []", b"Matched 24 gate and RTL output bits"],
         "tree-pins": [b"test_guarded_rejection", b"test_revocation", b"\nOK\n"],
@@ -195,7 +221,7 @@ def verify_logs(path):
     originals = {k: len(v) for k, v in remaining.items()}
     fixed = {f"assumptions/{k}.log" for k in ASSUMPTIONS}
     fixed.update(f"tests/{k}.json" for k in REPORTS)
-    fixed.add("tests/indexed.jsonl")
+    fixed.update(("tests/indexed.jsonl", "tests/add.wasm", "tests/Candidate.v", "tests/candidate.json"))
     fixed.update(f"results/{k}.txt" for k in REQUIRED)
     seen, blobs = {}, {}
     with tarfile.open(path, "r|xz") as contents:

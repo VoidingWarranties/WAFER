@@ -23,11 +23,55 @@ and replay in a fresh checkout to establish the theorems. A modified
 index can describe an entirely different set of results. After a change,
 the previous record is historical evidence only.
 
+## Reproducing the checks
+
+The clean proof build uses the [pinned sources](../README.md) and the
+[packaged route](README.md). It rebuilds Kôika, WasmCert and CaDiCaL
+from source in a fresh checkout with no compiled proof objects.
+The processor simulations and compiler proofs are independent checks.
+
+After setting `PDK_ROOT` and `CORE` as described in the
+[verification guide](../../docs/verification.md), run these commands
+from the root. The first three commands need no WG test files.
+
+```sh
+make release-evidence
+make release-signoff
+python3 formal/scripts/measure.py build/resources.json rocq-sable JOBS=1
+wat2wasm formal/pilot/add.wat -o build/add.wasm
+make rocq-tree-attest CERT_INPUT=build/add.wasm CERT_CALLS='[["add"]]'
+make rocq-corpus rocq-profiles rocq-relay CORE="$CORE" JOBS=1
+make station-spec tree-station-sweep CORE="$CORE"
+```
+
+To compare the same scripts on the processor and the routed gates,
+select the netlist extracted by `release-signoff`. Otherwise the gate
+targets use the local flow directory, which can contain a different run.
+
+```sh
+netlist=build/rocq/release/layout/nl/tt_um_wasm1_sable.nl.v
+make spec boot-cert-spec tree-spec CORE="$CORE" WG_JOBS=3
+make gate-spec boot-cert-gate-spec tree-gate-spec \
+    CORE="$CORE" UNPOWERED="$netlist" WG_JOBS=3
+for prefix in '' checked-boot- tree-; do
+    cmp "build/${prefix}spec-report.json" "build/${prefix}gate-spec-report.json"
+done
+```
+
+Each pair must agree byte for byte. Workers run different scripts.
+They preserve the command order and shared store within a script.
+The tree profile simulates the evaluator's store operations and clocks
+the guest at the pins. The receipt profile clocks the faster loader and
+guest at the pins. The [results](../../docs/results.md) explain the
+different boot costs and the frozen-catalog measurements.
+
 ## Inspect individual logs
 
 ```sh
 tar -tJf formal/release/evidence.tar.xz
 tar -xOJf formal/release/evidence.tar.xz results/resources.txt
+tar -xOJf formal/release/evidence.tar.xz tests/Candidate.v
+tar -xOJf formal/release/evidence.tar.xz tests/candidate.json
 tar -xOJf formal/release/evidence.tar.xz tests/tree-gates.json
 tar -xOJf formal/release/evidence.tar.xz replay/sable.log | tail
 ```
@@ -57,18 +101,26 @@ shards including the imported cases.
 To measure the main build, use
 
 ```sh
-python3 formal/scripts/measure.py build/resources.json rocq-sable JOBS=2
+python3 formal/scripts/measure.py build/resources.json rocq-sable JOBS=1
 ```
 
 The record includes the exit status, elapsed and CPU times, and the
 maximum resident size of a single child. Total memory across parallel
 builds can be much larger.
 
+The archived `corpus_transactions` object separately sums the successful
+`Time` commands in the Coq logs for the WG modules. Each row gives the
+number of commands, wall seconds, user CPU seconds and system CPU seconds.
+The commands include evaluation and the kernel check at `Qed`. They
+exclude loading libraries, compilation outside those commands and the
+later `coqchk` pass. Several groups ran concurrently, so their wall times
+overlap. The values describe this build on a shared machine.
+
 | Directory | Data to include |
 |---|---|
-| `replay` | Recursive logs from `rocq-sable`, `rocq-profiles`, `rocq-relay` and the receipt corpus with host transcripts |
+| `replay` | Recursive logs from `rocq-sable`, `rocq-tree-attest` on the addition example, `rocq-profiles`, `rocq-relay` and the receipt corpus with host transcripts |
 | `assumptions` | Reports for the same builds, including the board, both guest clients, and the digital switch traces |
-| `tests` | Direct, receipt and evaluator-profile WG reports at RTL and routed gates, the extracted closed-module station report and the indexed measurements |
+| `tests` | The pilot's `add.wasm`, `Candidate.v` and `candidate.json`, direct, receipt and evaluator-profile WG reports at RTL and routed gates, the extracted closed-module station report and the indexed measurements |
 | `results` | Test summaries, prechecks, mutations, tool versions and resource measurements |
 
 Keep the JSON file from the timing command as `results/resources.txt`.

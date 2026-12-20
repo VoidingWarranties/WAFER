@@ -3,6 +3,8 @@
 from io import BytesIO
 import json
 from pathlib import Path
+import subprocess
+import sys
 import tarfile
 import tempfile
 import unittest
@@ -19,6 +21,8 @@ class ReleaseEvidence(unittest.TestCase):
             for item in archive:
                 if item.isfile() and item.size <= 8*1024**2 and item.name.startswith("tests/"):
                     cls.reports[item.name] = archive.extractfile(item).read()
+                if item.name == "assumptions/candidate.log":
+                    cls.candidate_audit = archive.extractfile(item).read()
 
     def test_rtl_stamp(self):
         stale = self.source.copy()
@@ -76,6 +80,35 @@ class ReleaseEvidence(unittest.TestCase):
         bad["tests/tree-gates.json"] = review.encode(data)
         with self.assertRaisesRegex(ValueError, "RTL and gate reports differ"):
             review.reports(bad)
+
+    def test_addition_result(self):
+        bad = self.reports.copy()
+        record = json.loads(bad["tests/candidate.json"])
+        record["calls"][0]["value"] ^= 1
+        bad["tests/candidate.json"] = review.encode(record)
+        with self.assertRaisesRegex(ValueError, "unexpected pilot outcome"):
+            review.addition(bad)
+
+    def test_different_binary_in_statement(self):
+        bad = self.reports.copy()
+        proof = bad["tests/Candidate.v"].replace(b"[0;97;", b"[1;97;", 1)
+        record = json.loads(bad["tests/candidate.json"])
+        record["theorem_sha256"] = review.digest(proof)
+        bad["tests/Candidate.v"] = proof
+        bad["tests/candidate.json"] = review.encode(record)
+        with self.assertRaisesRegex(ValueError, "different pilot theorem"):
+            review.addition(bad)
+
+    def test_unreviewed_primitive(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            log = Path(tmp) / "extra.log"
+            log.write_bytes(self.candidate_audit + b"\nmod_spec\n"
+                            b"  : forall x y : int, to_Z (x mod y) = (to_Z x mod to_Z y)%Z\n")
+            cmd = [sys.executable, "formal/scripts/assumptions.py",
+                   "formal/corpus/assumptions.txt", str(log), "6"]
+            run = subprocess.run(cmd, capture_output=True, text=True)
+            self.assertNotEqual(run.returncode, 0)
+            self.assertIn("review required for changed assumptions ['mod_spec']", run.stderr)
 
 
 if __name__ == "__main__":
