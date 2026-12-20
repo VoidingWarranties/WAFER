@@ -55,7 +55,10 @@ def components(names, hosted):
 def audit(names, hosted):
     targets = list(components(names, hosted))
     imports = " ".join(module for module, _ in targets)
-    script = [f"From Corpus Require {imports}."]
+    # Use the same import context as the declarations under review. A
+    # bare Require qualifies integer primitives differently in Coq 8.18.
+    script = ["From Sable Require Import RapidCalls.",
+              f"From Corpus Require {imports}."]
     for module, theorem in targets:
         script.append(f"Print Assumptions {module}.{theorem}.")
     src = PROOFS / "Inspect.v"
