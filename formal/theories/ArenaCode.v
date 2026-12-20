@@ -25,7 +25,7 @@ Module ArenaCode.
     let '(v,k):=lookup b j in
     if (p=?0) || (i=?0) || (j=?0) then None
     else Some (kind (a=?0) (u=?0) (v=?0),k).
-  Definition collect b:=(free b=?8388608) || ((free b mod 65536)=?0).
+  Definition collect b:=(free b=?8388608) || ((free b land 65535)=?0).
   Definition reserve b ds:=if collect b then
     let a:=ArenaCopy.copy b ds in (ArenaCopy.dest a,map (ArenaCopy.locate a) ds)
     else (b,ds).

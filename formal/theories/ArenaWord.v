@@ -67,8 +67,14 @@ Module ArenaWord.
   Proof. now rewrite <-via,N2Nat.id. Qed.
   Lemma unsigned x:Z.of_N (natural x)=to_Z x.
   Proof. unfold natural. rewrite Z2N.id by apply pos. reflexivity. Qed.
-  Lemma unsigned_mod x y:natural (x mod y)%uint63=(natural x mod natural y)%N.
-  Proof. apply N2Z.inj. rewrite N2Z.inj_mod,!unsigned. apply Uint63.mod_spec. Qed.
+  (* The collector tests a fixed 2^16 boundary. The bitwise contract
+     already used for Wasm instructions suffices for this test. *)
+  Lemma low16 x:natural (x land 65535)%uint63=(natural x mod 65536)%N.
+  Proof.
+    apply N2Z.inj. rewrite N2Z.inj_mod,!unsigned,Uint63.land_spec'.
+    change (Z.land (to_Z x) (Z.ones 16) = (to_Z x mod 2^16)%Z).
+    apply Z.land_ones. discriminate.
+  Qed.
   Lemma boolean x y:(x=?y)%uint63=(natural x=?natural y)%N.
   Proof. rewrite num_eqb,<- !via. destruct (Nat.eqb_spec (N.to_nat (natural x)) (N.to_nat (natural y))),(N.eqb_spec (natural x) (natural y));try reflexivity;lia. Qed.
   Module A:=Coq.Array.PArray.

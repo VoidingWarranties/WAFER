@@ -46,10 +46,13 @@ def propose(code, count, catalog, requests):
 
 def render(row, out):
     lazy = generate.large_negative(row)
+    # Scope the notation imports so Print Assumptions uses the same
+    # qualified identifiers as the separate release and corpus audits.
     text = ["From Sable Require Import ArenaPanel.",
-            "From Coq Require Import List NArith ZArith Uint63.",
+            "From Coq Require List NArith ZArith Uint63.",
             'Declare ML Module "sable_data.words".',
-            "Import ListNotations EchoCheck.",
+            "Section Certificate.",
+            "Import List NArith ZArith Uint63 ListNotations EchoCheck.",
             "Local Open Scope N_scope."]
     for key in ("module", "catalog"):
         name = "candidate" if key == "module" else "environment"
@@ -84,6 +87,7 @@ def render(row, out):
         "Proof. apply ArenaPanel.route.",
         "  - constructor; [exact (conj budget decision)|constructor].",
         "  - constructor; [exact turns|constructor]. Qed.",
+        "End Certificate.",
     ]
     for theorem in ("budget", "decision", "turns", "profile", "session", "routed"):
         text.append(f"Print Assumptions {theorem}.")

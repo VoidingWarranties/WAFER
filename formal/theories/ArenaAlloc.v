@@ -15,7 +15,7 @@ Module ArenaAlloc.
     gc 10 (st h ds rs)=collect b.
   Proof.
     intros [N _]. unfold TreeProfile.collect,TreeArena.size,collect. cbn [TreeArena.ram].
-    rewrite <-N,same_nat,!boolean,unsigned_mod. reflexivity.
+    rewrite <-N,same_nat,!boolean,low16. reflexivity.
   Qed.
   Definition selected h ds rs:=
     let a:=st h ds rs in if gc 10 a then TreeArena.collect a else a.

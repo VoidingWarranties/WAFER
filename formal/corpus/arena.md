@@ -66,6 +66,11 @@ and host calls see [the other client](../release/theorem.md).
    [`ArenaCopy`](../theories/ArenaCopy.v) relates compaction of the
    dense array and rewriting of the roots to the indexed reference
    heap. Each allocation uses all roots live at that point.
+   [`ArenaAlloc.trigger`](../theories/ArenaAlloc.v) proves that the
+   collector runs at exactly the reference boundaries. The checker
+   tests whether the low 16 bits are zero. [`ArenaWord.low16`](../theories/ArenaWord.v)
+   relates the mask to the reference remainder modulo 65,536 using
+   the existing bitwise operation contracts.
 3. [`ArenaProof.bounded`](../theories/ArenaProof.v) shows that success
    of the fast checker gives a reference run with that exact count.
    It accounts for the intermediate states between the checker's steps.
