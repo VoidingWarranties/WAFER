@@ -30,9 +30,27 @@ The clean proof build uses the [pinned sources](../README.md) and the
 from source in a fresh checkout with no compiled proof objects.
 The processor simulations and compiler proofs are independent checks.
 
+The [input list](evidence.json) identifies 917 files. The archive records
+the following revisions in `results/tools.txt`.
+
+* The parallel RTL runs used the WG runner at `1352ead`. The simulator
+  binary for the routed gates also matched a separate build from the
+  package byte for byte.
+* Six inputs changed between `1352ead` and `1b477c1`. These affect the
+  proof of the collector threshold, the single-candidate proof generator
+  and the archive checks.
+* The clean proof build uses `ecaa827`. Its only change from `1b477c1` is the
+  [receipt corpus reporter](../corpus/prove.py), which runs separately
+  from `rocq-sable`. It imports `RapidCalls` before printing assumptions
+  so that Coq qualifies names as it does in the other audits. The
+  archive includes the diff, the 48 commands and their new reports.
+  The assumption inventory and proof terms are unchanged. All three
+  revisions have identical simulator code, WG inputs, physical artifacts,
+  processor, boot program and external services.
+
 After setting `PDK_ROOT` and `CORE` as described in the
 [verification guide](../../docs/verification.md), run these commands
-from the root. The first three commands need no WG test files.
+from the root. Only the last two commands need the WG test files.
 
 ```sh
 make release-evidence
@@ -80,6 +98,14 @@ The replay files span several large dependencies. A log contains the
 names checked by `coqchk`. It does not embed the compiled proof objects.
 The [build instructions](../README.md) describe reconstruction from source,
 including solver proposals and locally generated proof objects.
+
+For the addition example, compare `tests/add.wasm` with the bytes in
+`tests/Candidate.v`. The file `tests/candidate.json` records the binary
+and theorem digests and the proposed response. The six declarations in
+`replay/candidate.log` check resource use, admission, the guest response,
+the clock totals, and the session under the contact assumptions and on
+the packaged layout. The assumption report for these proofs must match
+the same inventory used for the universal theorem.
 
 ## Preparing a new record
 

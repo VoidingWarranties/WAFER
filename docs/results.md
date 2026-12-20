@@ -75,7 +75,15 @@ Different experiments deliberately use different state lifetimes.
   3,277,935,135 processor clocks running the C loader. The evaluator
   profile accelerates preparation by simulating the storage operations.
   Its live catalogs require 33,717,776,885 operations. Only guest clocks
-  are counted in that profile's processor simulation.
+  are counted in that profile's processor simulation. Running the same
+  three tests with three workers produced byte-identical reports to the
+  single-worker runs, including per-script counts and opcode coverage.
+* **Extracted controller.** The [standalone service](../formal/station/README.md)
+  ran 2,365 binaries and 16,181 actions with no failures. The run took
+  3,344,831,925 clocks, including 66,414,683 stalls. This test skips
+  252 commands involving imports, 10 registrations, 32 interactions
+  with shared state and the 430 text-only commands. The WG runner and
+  dedicated host and sharing tests cover the broader environment.
 * **Frozen catalogs.** Each binary has a recorded snapshot of its
   environment. The [evaluator certificates](../formal/corpus/arena.md)
   cover 16,653,096,470 storage operations and 620,481,293 guest clocks.
@@ -126,10 +134,11 @@ Different experiments deliberately use different state lifetimes.
    numerical corrections. The proof targets the revised model.
 2. The proof kernel, computation primitives and
    [explicit assumptions](../formal/corpus/assumptions.txt). The
-   combined inventory includes classical assumptions for reals and
-   functional extensionality. The [physical proofs](../formal/layout/assumptions.txt)
-   have a smaller inventory. The SAT solver and geometry search tools
-   propose evidence that the kernel checks.
+   combined inventory contains 49 entries, including primitive types,
+   operations and their specifications, classical assumptions for
+   reals and functional extensionality. The [physical proofs](../formal/layout/assumptions.txt)
+   use a subset of 42. The SAT solver and geometry search tools propose
+   evidence that the kernel checks.
 3. The interpretation of the bytes that define the grammar, netlist,
    device models and GDS layer meanings, and their correspondence to
    the manufactured process. Physical contact, logic levels, clock
