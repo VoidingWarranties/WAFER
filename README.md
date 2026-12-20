@@ -80,19 +80,11 @@ The maximum fanout of 10 meets the signoff limit with zero spare loads.
 The separate placement target was 8. Delayed simulations of the
 31,233-clock board trace passed at all nine corners.
 
-The original hand-written Verilog remains available for comparisons.
-The linked guide, layout images and reference results below describe
-that earlier revision.
-
-The [integration guide](docs/guide.pdf) includes the pinout, boot waveform,
-store map and timing tables. Run `make guide` to rebuild `build/guide.pdf`
-from [the Typst source](docs/guide.typ) with Typst 0.13.1, Open Sans and
-DejaVu Sans Mono.
-
-See the [layout and verification figures](docs/sable-figures.pdf) for the
-cell placement, wiring layers and reference package. To highlight individual
-parts of the processor, download the [placement explorer](docs/sable-explorer.svg)
-and open it in a browser.
+The [integration and verification guide](docs/guide.pdf) covers the pinout,
+boot waveform, store map, loader choices, timing margins and proof scope
+of this Kôika build. Run `make guide` to rebuild `build/guide.pdf` from
+[the Typst source](docs/guide.typ) with Typst 0.13.1, Open Sans and DejaVu
+Sans Mono.
 
 For a quick C-loader simulation use
 `python3 tools/run.py --boot module.wasm export` after `make sim`.
@@ -102,6 +94,11 @@ These simulations use Python backing stores. The [standalone services](formal/st
 use controllers extracted from Rocq and the external Verilog firewall.
 
 ## Reference results
+
+The original hand-written Verilog remains available for comparisons.
+The [reference figures](docs/sable-figures.pdf) and [interactive placement
+explorer](docs/sable-explorer.svg) show that earlier revision. Download
+the explorer and open it in a browser to highlight individual units.
 
 The RTL and loader passed all **19,270 commands** in the 73 WG 1.0 core
 tests. Repeating the suite with the routed gate logic produced identical

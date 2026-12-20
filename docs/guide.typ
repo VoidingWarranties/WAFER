@@ -38,23 +38,23 @@
   #v(-5.5pt)
   #line()
 ]
-#set document(title: "Sable • WebAssembly 1.0 core for Tiny Tapeout", author: "Sable contributors")
+#set document(title: "Sable • WebAssembly 1.0 core for Tiny Tapeout", author: "Sable contributors", date: none)
 #set text(font: sans, size: 10.6pt, fill: ink, lang: "en", hyphenate: false)
 #show raw: set text(font: mono, size: 9.3pt)
 #set par(leading: 5.1pt, spacing: 8pt, justify: false)
 #set page(paper: "a4", margin: (x: 44pt, top: 56pt, bottom: 50pt),
   header: context [
     #label[SABLE]
-    #box(width: 8pt)[] #small[Hardware integration guide]
+    #box(width: 8pt)[] #small[Hardware integration and verification]
     #std.h(1fr)
-    #small[#("0" + str(counter(page).get().first()))   /   04]
+    #small[#("0" + str(counter(page).get().first()))   /   06]
     #v(4pt)
     #line()
   ],
   footer: [
     #line()
     #v(2pt)
-    #small[`tt_um_wasm1_sable`] #std.h(1fr) #small[SKY130A   •   Local design review   •   eaa9956]
+    #small[`tt_um_wasm1_sable`] #std.h(1fr) #small[SKY130A   •   Kôika layout   •   cc85494]
   ],
 )
 
@@ -62,33 +62,33 @@
 #std.h(6pt)
 #text(fill: teal, weight: "semibold", size: 19pt)[WebAssembly 1.0 core]
 #v(4pt)
-#text(size: 12pt)[A Verilog stack machine for 3 × 4 Tiny Tapeout tiles at 10 MHz.]
+#text(size: 12pt)[A Kôika stack machine for 3 × 4 Tiny Tapeout tiles at 10 MHz.]
 #v(12pt)
 #grid(columns: (224pt, 1fr), column-gutter: 18pt,
   [
-    #image("layout.png", width: 100%, alt: "Routed Sable macro, rendered from the final GDS")
+    #image("wiring.png", width: 100%, alt: "Routing of the Sable processor in the checked SKY130 GDS")
     #v(4pt)
-    #small[Final GDS  ·  508.76 × 511.36 µm]
+    #small[Candidate GDS  ·  508.76 × 511.36 µm]
   ],
   [
     #label[ON THE CHIP]
     #v(4pt)
-    The core fetches the original Wasm bytes and executes all 172 Core 1.0 opcodes. It handles branches, calls, bounds checks, traps, i32, i64, f32 and f64. There are no extension opcodes.
+    The core executes all 172 Wasm 1.0 opcodes, including integer and floating-point arithmetic. It can run a Wasm loader before fetching the original guest instructions.
     #v(6pt)
     #label[OFF THE CHIP]
     #v(4pt)
-    A loader validates and instantiates each module. It builds the block map and resolves imports. A synchronous external store supplies code, stacks, globals, table entries and linear memory.
+    A synchronous controller supplies code, stacks, globals, table entries and linear memory. It protects the loader’s workspace, installs the instance and handles imports.
     #v(6pt)
     #label[THE AREA TRADEOFF]
     #v(4pt)
     Three 64-bit working registers and a 65-bit adder serve both integer and floating-point operations. The core transfers one byte per accepted bus beat.
   ])
-#note[*The chip needs a backing store.* Use the supplied FPGA controller for closed modules or single-step a small image with the demo board microcontroller.]
+#note[*The chip needs a backing store.* The FPGA demo runs a prepared, closed module. For untrusted binaries, see the evaluator and its external storage service on page 4.]
 #h[Run the HDL]
 From the source directory, use GNU Make and Icarus Verilog. The ROM and test vectors are checked in. The first command runs factorial with the external store. The second checks every opcode and finishes with a deliberate trap.
 #cmd[`make demo-hdl` #linebreak() `make replay-hdl`]
 #small[Expect 10! = 3,628,800 with status 0 and a 31,233-clock pin replay with all 172 opcodes.]
-#h[Example workloads]
+#h[Prepared module performance]
 #rows((1fr, 68pt, 92pt, 87pt), (left, right, right, right),
   [Program], [Fetches], [Ready high], [FPGA store],
   [10! in i64], [129], [8,628], [12,426],
@@ -102,7 +102,7 @@ With Verilator, WABT, Python and a C++ compiler installed, build the pin simulat
 #pagebreak()
 
 #title[Pins and bus timing]
-Select the project before reset. Drive `ui[7:0]` and only bits 0 and 1 of uio. All transfers are synchronous to the rising edge of `clk`. The output-enable mask is fixed at `0xfc`.
+Select the project before reset. Drive `ui[7:0]` and only bits 0 and 1 of `uio`. All transfers are synchronous to the rising edge of `clk`. The output-enable mask is fixed at `0xfc`.
 #rows((110pt, 66pt, 1fr), (left, left, left),
   [Chip port], [Direction], [Meaning],
   [`clk` · `rst_n` · `ena`], [Input], [Clock, synchronous active-low reset and project select.],
@@ -173,49 +173,118 @@ Keep these spaces separate. Addresses are 32-bit record indices except for code 
   [4], [Invalid float-to-integer conversion], [9], [Stack exhaustion or error],
   [5], [Memory out of bounds], [10], [External bus or host fault],
 )
-#small[See `docs/bus.md` for the exact frame fields. The hardware supports 65,535 live value slots and 32,767 live control slots. Use trusted, validated store images.]
+#small[See `docs/bus.md` for the frame fields. The core supports 65,535 live value slots and 32,767 control slots. The loader’s verdict is separate from the processor’s halt status.]
 #pagebreak()
 
-#title[Physical verification]
+#title[From guest bytes to a running instance]
+#let flowbox(n, title, details) = block(width: 100%, height: 78pt, inset: 9pt,
+  fill: if calc.odd(n) { fade } else { stripe })[
+  #label[0#n   #title]
+  #v(3pt)
+  #text(size: 9.2pt)[#details]
+]
+#grid(columns: (1fr, 1fr, 1fr, 1fr), column-gutter: 5pt,
+  flowbox(1, [SEAL], [Freeze the binary and import catalog. Isolate the workspace.]),
+  flowbox(2, [CHECK], [Run the Wasm loader on the core. Stage the records privately.]),
+  flowbox(3, [COMMIT], [Install the instance. Revoke access to the loader.]),
+  flowbox(4, [START], [Run the optional start once. Publish exports on success.]),
+)
+#h[Choose the entry path]
+#rows((106pt, 1fr, 110pt), (left, left, left),
+  [Path], [Who checks the binary?], [Evidence],
+  [Verified evaluator], [The core runs `eval.wasm` with a private pair store and the fixed program `prepare.rom`.], [Proof for arbitrary inputs within bounds],
+  [C loader], [The core runs `prepare.wasm`. Use `--checked-boot` to check its receipt before publishing effects.], [Certificates for individual runs],
+  [Direct entry], [A trusted producer supplies the entire validated image, including segments, types and block targets.], [Execution proof given a valid image],
+)
+The 308-byte evaluator calls `sable.store` to read, test and construct pairs and manipulate a return stack. The 22,178-pair program implements the decoder, type checker, linker and image builder. The controller checks the proposed rows against the frozen bytes.
+#h[Handle failures by phase]
+*Before commit.* A normal evaluator halt can carry a refusal. Read its decision before launching a guest. Keep malformed input, invalid types, missing bindings and segment errors separate from a bad catalog or insufficient space. Discard incomplete staging.
+
+*After commit.* A trapping start hides the exports. Its writes to shared objects may survive. On success, invoke one export at a time. Use private contexts for other instances and keep shared objects at their original addresses.
+
+#note[*Capacity.* The binary and import catalog can each occupy 1 MiB. The evaluator uses up to 8,388,608 slots per bank and stages up to 65,536 six-word rows. Reserve extra host memory for indexing and collection.]
+#h[Budgeting the 39-byte addition example]
+#rows((1fr, 110pt, 93pt, 103pt), (left, right, right, right),
+  [Phase], [Active clocks], [At 10 MHz], [Pin simulator],
+  [Evaluator boot], [1,429,500,402], [142.95 s], [1,429,500,403],
+  [C loader boot], [470,822], [47.08 ms], [470,823],
+  [Guest call returning 42], [286], [28.6 µs], [287],
+)
+#small[Active counts include the terminal sample. The unstalled simulator in `test/pins.cpp` uses two reset edges and stops as soon as HALT is visible, giving one additional clock per invocation. A separate controller can add waits and handoff clocks.]
+#h[Try the evaluator]
+The storage model counts 2,030,540 operations. The last command simulates every RTL clock and can take much longer than the model.
+#cmd[`make sim tree-store` #linebreak() `wat2wasm formal/pilot/add.wat -o build/add.wasm` #linebreak() `python3 tools/treeboot.py build/add.wasm` #linebreak() `python3 tools/run.py --tree-boot build/add.wasm add`]
+#pagebreak()
+
+#title[Physical implementation]
 #grid(columns: (1fr, 1fr), column-gutter: 20pt,
   [
     #label[SKY130A   /   12 TILES]
     #v(4pt)
-    The macro uses 641 flip-flops and 13,985 cells excluding fill and taps. It routes through met4. The design has one clock with a 100 ns period.
+    The layout contains 619 flip-flops and 14,227 placed cells excluding fill and taps. Signals use up to metal 4. The clock period is 100 ns.
   ],
   [
     #label[CORE POWER ESTIMATE]
     #v(4pt)
-    OpenSTA estimates 0.758 mW at 1.8 V and 25 °C with all-opcode replay activity at 10 MHz. This estimate excludes pads, external storage and board power.
+    At 1.8 V and 25 °C, OpenSTA estimated 0.756 mW with the board replay at 10 MHz. This excludes the pads, external storage and board.
   ],
 )
 #h[Extracted timing margins at 10 MHz]
 #rows((58pt, 1fr, 91pt, 91pt, 75pt), (left, left, right, right, right),
   [Wire RC], [Cell model], [Setup slack], [Hold slack], [Violations],
-  [Min], [Fast · −40 °C · 1.95 V], [77.1683 ns], [*0.0566 ns*], [0],
-  [Min], [Typical · 25 °C · 1.80 V], [75.8094 ns], [0.2347 ns], [0],
-  [Min], [Slow · 100 °C · 1.60 V], [66.6905 ns], [0.6970 ns], [0],
-  [Nominal], [Fast · −40 °C · 1.95 V], [77.0927 ns], [0.0580 ns], [0],
-  [Nominal], [Typical · 25 °C · 1.80 V], [75.6974 ns], [0.2382 ns], [0],
-  [Nominal], [Slow · 100 °C · 1.60 V], [66.2159 ns], [0.7029 ns], [0],
-  [Max], [Fast · −40 °C · 1.95 V], [77.0099 ns], [0.0596 ns], [0],
-  [Max], [Typical · 25 °C · 1.80 V], [75.5792 ns], [0.2434 ns], [0],
-  [Max], [Slow · 100 °C · 1.60 V], [*65.7200 ns*], [0.7117 ns], [0],
+  [Min], [Fast · −40 °C · 1.95 V], [76.5029 ns], [*0.0730 ns*], [0],
+  [Min], [Typical · 25 °C · 1.80 V], [74.7224 ns], [0.2769 ns], [0],
+  [Min], [Slow · 100 °C · 1.60 V], [69.5676 ns], [0.7773 ns], [0],
+  [Nominal], [Fast · −40 °C · 1.95 V], [76.3968 ns], [0.0747 ns], [0],
+  [Nominal], [Typical · 25 °C · 1.80 V], [74.5643 ns], [0.2793 ns], [0],
+  [Nominal], [Slow · 100 °C · 1.60 V], [69.1313 ns], [0.7876 ns], [0],
+  [Max], [Fast · −40 °C · 1.95 V], [76.2946 ns], [0.0767 ns], [0],
+  [Max], [Typical · 25 °C · 1.80 V], [74.4184 ns], [0.2822 ns], [0],
+  [Max], [Slow · 100 °C · 1.60 V], [*68.6625 ns*], [0.8003 ns], [0],
 )
-#small[Bold entries show the smallest margins. The last column counts transition, load and fanout violations at each corner. The final signoff limits are 0.75 ns, 0.2 pF or the stricter library limit, and 10 loads.]
-#note[*At the macro boundary*, allow at least 9.511 ns for input setup and 1.616 ns for hold. The predicted output window is 1.150 to 7.885 ns after the launching edge. Account for clock skew, the shuttle multiplexer, pads, traces and controller timing in the complete system.]
-#h[Local checks]
-#rows((112pt, 1fr), (left, left),
-  [Check], [Result],
-  [Core 1.0 suite], [RTL and routed logic each passed 19,270 commands across 73 files with the loader. All 172 opcodes ran. The 84 other first bytes trapped.],
-  [Routed logic], [All 24 output bits matched on 741,217,063 clocks. ABC proved equivalence for those outputs and 641 next-state bits.],
-  [Delay simulation], [The 31,233-clock pin trace passed at all nine delay corners.],
-  [Stack bounds], [Both RTL and gate simulations returned 42 with each stack at full capacity. One extra slot triggered status 9.],
-  [Fabrication rules], [All 19 Tiny Tapeout prechecks passed. Routing, antenna, Magic DRC and Netgen LVS finished with zero errors.],
-  [Export check], [Magic and KLayout agreed on the wiring and devices. The only polygon difference was the expected marker on 81/14.],
-  [Rebuild], [A clean build reproduced all 18 compared files after excluding timestamps, including the GDS and timing data.],
+#small[Bold entries mark the smallest margins. Violations count transition, load and fanout errors at the signoff limits. The highest fanout of ten reaches the limit. The placement target was eight.]
+#note[*At the macro boundary*, budget at least 9.692 ns for input setup and 1.906 ns for hold. Output arrivals span 1.232 to 10.381 ns after the launching edge. Include skew, mux, pads, traces and controller delays when budgeting the complete system.]
+#h[Independent physical checks]
+#rows((105pt, 1fr), (left, left),
+  [Check], [Observation],
+  [Layout rules], [All 19 applicable Tiny Tapeout prechecks passed locally. OpenROAD found no routing or antenna violations. Magic DRC and Netgen LVS passed.],
+  [Export], [Magic and KLayout agreed on all 69 pin rectangles. The only polygon difference was the documented 81/14 marker.],
+  [Delays], [The 31,233-clock board trace passed with all nine sets of extracted delays. Clock arrivals ranged from 752 to 2,669 ps.],
+  [Connectivity], [The Rocq checker covered 1,989,487 rectangles on 50,713 instances, including fill and taps. It rejected an open and a short on modified layouts.],
 )
+#h[Layout comparison]
+The hand-written reference used 641 flip-flops. Mapped area fell from 96,349.91 to 95,128.736 µm². Routed wire length rose from 754.614 to 783.097 mm. Both macros use the same outline. Only the Kôika route is covered by the release theorem.
 #h[Before submission]
-Set the author in `info.yaml` and confirm the module name and a 3 × 4 slot on the target shuttle. Run the official GDS, precheck, gate and documentation workflows on the revision to submit. Keep the four source files and both SDC files together in `src/`.
+Confirm the author in `info.yaml`, the module name, the shuttle template and a 3 × 4 slot. Run the official workflows on the intended revision. The synthesis input is `src/sable.v`. A new layout requires new signoff and proof inputs.
 #v(2pt)
-#small[These are local design and simulation results. Shuttle reservation and testing on physical hardware are pending.]
+#small[The candidate has no reserved shuttle slot. No tests on fabricated silicon have taken place.]
+#pagebreak()
+
+#title[What the proof covers]
+#label[RELEASE THEOREM   /   SableRelease.sable]
+#v(4pt)
+From reset, the proof connects a frozen candidate and import catalog to observations on a digital model of the packaged GDS. It covers refusal, handoff, a possible start, host calls, completed requests and finite prefixes. Progress requires service. A guest may loop forever.
+#h[Follow the evidence]
+#rows((100pt, 1fr), (left, left),
+  [Layer], [Checked relation],
+  [Guest and boot], [Original instruction bytes and machine states refine the reviewed WasmCert v1.0 semantics. Boot runs on the same core as guest code.],
+  [Scheduled rules], [Kôika relates the typed actions to their compiled circuit. The external controller has its own storage and firewall proofs.],
+  [Powered netlist], [SMTCoq checks resolution steps for all next-state and output bits. Sampled reset relates the 619 flip-flops to 623 logical state bits.],
+  [Layout], [Hierarchical checks bind the exact GDS, cell identities, ports and contact paths to the powered connections.],
+  [Devices], [A switch model uses the extracted transistors, resistors and protection diode. Clock phases and settling conditions constrain the samples.],
+)
+#h[Reproduce the checks]
+Run these separately from the project root. The first needs Python 3.11 or later. The second adds KLayout. The third needs the pinned Coq 8.18 switch and SKY130 PDK described in `formal/README.md` and `formal/release/README.md`.
+#cmd[`make release-evidence` #linebreak() `make release-signoff` #linebreak() `make rocq-sable JOBS=1`]
+#small[The first command matches the recorded results and source digests. The third regenerates the certificates, checks the assumptions and replays the kernel proofs. This clean run used 3.65 CPU hours. The largest child reached 4.10 GiB of resident memory.]
+#h[Independent tests]
+The WG 1.0 suite has 19,270 commands in 73 scripts, including 430 text-only commands. RTL and gate reports cover all 172 opcodes. The evaluator profile accelerates preparation in the full suite. Separate proofs check the boot clocks and guest sessions for frozen import catalogs.
+#rows((1fr, 1fr, 1fr, 1fr, 1fr), (left, left, left, left, left),
+  [Admitted], [Malformed], [Invalid], [Link failure], [Segment failure],
+  [782], [661], [989], [63], [32],
+)
+#small[All 2,527 preparations fit the evaluator profile. Admission precedes the start function. A guest that passes preparation can still trap.]
+#note[*Trust boundary.* Review the WasmCert numeric corrections, binary grammar, kernel assumptions and binding to the delivered files. A real system also depends on the storage service, host behavior, isolation and electrical conditions. FPGA mapping, analog behavior, shuttle integration and manufacturing remain separate.]
+#small[For exact statements and counts see `formal/release/theorem.md` and `docs/results.md`.]
+#v(6pt)
+#link("https://github.com/VoidingWarranties/formal-wasm-asic/tree/sable-verification")[#text(fill: teal, weight: "semibold")[VoidingWarranties/formal-wasm-asic  ·  sable-verification]]
