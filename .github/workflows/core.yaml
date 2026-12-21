@@ -16,7 +16,11 @@ jobs:
         with:
           persist-credentials: false
       - name: Check the release inventory and archived evidence
-        run: make release-evidence
+        # The container user differs from the owner of the mounted checkout.
+        # Trust this path only for Git commands in the inventory check.
+        run: |
+          GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory \
+            GIT_CONFIG_VALUE_0="$PWD" make release-evidence
       - name: Check generated RTL, SAT assertions, fault detection and simulation
         run: make lint standalone mutations numeric integration limits replay differential companion companion-synth
       - name: Execute a freestanding C program with both external stores
