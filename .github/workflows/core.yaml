@@ -1,7 +1,14 @@
 name: Wasm 1.0
-on: [push, workflow_dispatch]
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
 permissions:
   contents: read
+
 jobs:
   conformance:
     runs-on: ubuntu-26.04
@@ -12,7 +19,7 @@ jobs:
         run: |
           apt-get update
           apt-get install -y --no-install-recommends ca-certificates git g++ make python3 iverilog verilator yosys wabt clang-19 lld-19
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
       - name: Check the release inventory and archived evidence
@@ -33,7 +40,7 @@ jobs:
         run: make spec CORE=build/wg/test/core
       - name: Archive coverage and formal proofs
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: wasm-core-results
           path: |

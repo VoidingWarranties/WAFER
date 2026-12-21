@@ -2,19 +2,24 @@ name: gds
 
 on:
   push:
+    branches: [main]
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   gds:
     runs-on: ubuntu-26.04
     steps:
       - name: checkout repo
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          persist-credentials: false
           submodules: recursive
 
       - name: Build GDS
-        uses: TinyTapeout/tt-gds-action@ttsky27a
+        uses: TinyTapeout/tt-gds-action@c3bc88b5690120c76e1dbd802544452cd36fa40c # ttsky27a
         with:
           pdk: sky130A
 
@@ -23,28 +28,29 @@ jobs:
     runs-on: ubuntu-26.04
     steps:
       - name: Run Tiny Tapeout Precheck
-        uses: TinyTapeout/tt-gds-action/precheck@ttsky27a
+        uses: TinyTapeout/tt-gds-action/precheck@c3bc88b5690120c76e1dbd802544452cd36fa40c # ttsky27a
 
   gl_test:
     needs: gds
     runs-on: ubuntu-26.04
     steps:
       - name: checkout repo
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          persist-credentials: false
           submodules: recursive
 
       - name: GL test
-        uses: TinyTapeout/tt-gds-action/gl_test@ttsky27a
+        uses: TinyTapeout/tt-gds-action/gl_test@c3bc88b5690120c76e1dbd802544452cd36fa40c # ttsky27a
 
   viewer:
-    # Builds and hardware checks run on every branch. Only the default
-    # branch should replace the repository's published layout.
+    # Manual builds from other refs must not publish to the project site.
     if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     needs: gds
     runs-on: ubuntu-26.04
     permissions:
+      actions: read     # to find the uploaded Pages artifact
       pages: write      # to deploy to Pages
       id-token: write   # to verify the deployment originates from an appropriate source
     steps:
-      - uses: TinyTapeout/tt-gds-action/viewer@ttsky27a
+      - uses: TinyTapeout/tt-gds-action/viewer@c3bc88b5690120c76e1dbd802544452cd36fa40c # ttsky27a

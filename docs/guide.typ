@@ -287,4 +287,4 @@ The WG 1.0 suite has 19,270 commands in 73 scripts, including 430 text-only comm
 #note[*Trust boundary.* Review the WasmCert numeric corrections, binary grammar, kernel assumptions and binding to the delivered files. A real system also depends on the storage service, host behavior, isolation and electrical conditions. FPGA mapping, analog behavior, shuttle integration and manufacturing remain separate.]
 #small[For exact statements and counts see `formal/release/theorem.md` and `docs/results.md`.]
 #v(6pt)
-#link("https://github.com/VoidingWarranties/formal-wasm-asic")[#text(fill: teal, weight: "semibold")[VoidingWarranties/formal-wasm-asic]]
+#link("https://github.com/VoidingWarranties/WAFER")[#text(fill: teal, weight: "semibold")[VoidingWarranties/WAFER]]

@@ -3,7 +3,7 @@
 Run `make release-evidence` with Python 3.11 or later at the repository root.
 It reads [the index](evidence.json) and [the logs](evidence.tar.xz).
 The `sable-2` logs predate the WAFER rename. The original
-[recorded inventory](https://github.com/VoidingWarranties/formal-wasm-asic/blob/a4978cd0d9221fdd20150cf92ac897c0f955b70c/formal/release/evidence.json)
+[recorded inventory](https://github.com/VoidingWarranties/WAFER/blob/a4978cd0d9221fdd20150cf92ac897c0f955b70c/formal/release/evidence.json)
 has digest `recorded_input_digest`. The current `sources` and `input_digest`
 pin the WAFER checkout separately. The archive remains byte-identical,
 including the original theorem names, SAT paths and command lines.
