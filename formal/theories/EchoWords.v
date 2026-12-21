@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* The callback indices come from the bus. A signature and an argument
    window are checked before recording a host observation. *)
-From Sable Require Export EchoHost RamPort Linear.
+From WAFER Require Export EchoHost RamPort Linear.
 From Wasm Require Import datatypes operations.
 From Coq Require Import List NArith Bool Lia.
 Import ListNotations.

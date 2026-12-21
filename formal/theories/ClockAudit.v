@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Import Snapshot Addresses.
+From WAFER Require Import Snapshot Addresses.
 Print Assumptions Words.slice.
 Print Assumptions Words.zip.
 Print Assumptions Words.compare_ok.

@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* A persistent register array for long concrete replays. Its theorem
    relies on the standard primitive array and uint63 interfaces. *)
-From Sable Require Export BatchClock BusStep.
+From WAFER Require Export BatchClock BusStep.
 From Coq Require Import NArith ZArith List Bool Lia Uint63.
 From Coq Require PArray.
 Import ListNotations Processor Mirror.

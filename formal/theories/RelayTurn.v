@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Each guest interval uses the very same start state and final
    storage image as its WasmCert reduction. *)
-From Sable Require Export RelayRack.
+From WAFER Require Export RelayRack.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func contexts.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations TreeBench.

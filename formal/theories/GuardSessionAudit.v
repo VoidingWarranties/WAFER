@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Import GuardSession.
+From WAFER Require Import GuardSession.
 Print Assumptions BitNet.verified.
 Print Assumptions Aiger.implements.
 Print Assumptions GuardMode.history.

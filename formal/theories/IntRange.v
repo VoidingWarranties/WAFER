@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Float-to-integer conversion first truncates towards zero. Only
    then is the integer compared to the destination bounds. *)
-From Sable Require Export Truncate DivPath.
+From WAFER Require Export Truncate DivPath.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Machine NumericPath NumWords FloatIssue NumericInstruction.
 Module IntRange.

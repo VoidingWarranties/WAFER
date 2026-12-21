@@ -16,8 +16,8 @@ module guard_top (
     wire [7:0] tx, flags, rx;
     wire [1:0] ack;
     wire _unused = &{1'b0,flags[1:0]};
-    tt_um_wasm1_sable u_core(.clk(clk), .rst_n(core_rst_n), .ena(1'b1),
+    tt_um_wasm1_wafer u_core(.clk(clk), .rst_n(core_rst_n), .ena(1'b1),
         .ui_in(rx), .uo_out(tx), .uio_in({6'd0,ack}), .uio_out(flags), .uio_oe(oe));
-    sable_guard u_ctrl(.flags(flags[7:2]), .handshake(ack), .*);
+    wafer_guard u_ctrl(.flags(flags[7:2]), .handshake(ack), .*);
 endmodule
 `default_nettype wire

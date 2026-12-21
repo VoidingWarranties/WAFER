@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Fixed finite evaluator profile. A reference word is a node index.
    Root zero is included. Collection is tested before each allocation. *)
-From Sable Require Export TreePeak TreeSystem.
+From WAFER Require Export TreePeak TreeSystem.
 From Coq Require Import List NArith Bool Lia.
 Import ListNotations.
 Module TreeProfile.

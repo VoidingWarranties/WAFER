@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* A successful measurement certifies the exact first halt at the
    requested memory quota, starting with the original image. *)
-From Sable Require Export ArenaReturn ArenaSeed.
+From WAFER Require Export ArenaReturn ArenaSeed.
 From Coq Require Import List NArith ZArith PeanoNat Bool Lia Uint63.
 From Coq Require PArray.
 Import ListNotations.

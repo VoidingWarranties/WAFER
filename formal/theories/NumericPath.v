@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* The numeric unit runs only after all operands have arrived. Its cycles
    leave the architectural registers and memory interface quiescent. *)
-From Sable Require Export Retire.
+From WAFER Require Export Retire.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Peripheral Machine.
 Module NumericPath.

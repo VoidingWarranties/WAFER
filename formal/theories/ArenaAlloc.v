@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* The collector runs at the same instants as in the quota model.
    Relate all roots before executing the allocation itself. *)
-From Sable Require Export ArenaLink.
+From WAFER Require Export ArenaLink.
 From Coq Require Import List NArith ZArith PeanoNat Bool Lia Uint63.
 From Coq Require PArray.
 Import ListNotations.

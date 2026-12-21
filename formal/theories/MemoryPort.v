@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Export LoadWord.
+From WAFER Require Export LoadWord.
 From Coq Require Import List NArith Lia Bool.
 Import ListNotations Words Mirror Payload.
 Module MemoryPort.

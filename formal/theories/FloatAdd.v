@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 From Coq Require Import List NArith ZArith Bool Lia Reals.Reals Psatz.
 From Flocq Require Import Core.Core IEEE754.Binary.
-From Sable Require Export AddControl AlignClock.
+From WAFER Require Export AddControl AlignClock.
 Import ListNotations Mirror Words PhysicalState Machine NumericPath NumWords FloatIssue NumericInstruction.
 Module FloatAdd.
   Module L:=AddMagnitude.

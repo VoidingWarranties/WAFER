@@ -2,10 +2,10 @@
 (* Non-vacuity on the extracted floor. The examples fix bytes and
    observations and quantify over all initial chip and guard states.
    A concrete service schedule is included. *)
-From Sable Require Export ReleaseProof TreeExamples.
+From WAFER Require Export ReleaseProof TreeExamples.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display TreeBench.
+Import ListNotations World WAFER.Display.Display TreeBench.
 Module PanelExamples.
   Import TreePilot.
   Local Open Scope N_scope.
@@ -40,7 +40,7 @@ Module PanelExamples.
       destruct (T s _ ready D F) as [_ [last [G _]]].
       pose proof (proj1 (EndToEnd.sound _ _ _ I _ _ _ _ _ G)) as P.
       destruct P as [_ [ts [C Z]]].
-      destruct (proj2 (SableProof.same _ _ _ I _ _ _ _ _) G) as [L [v [A _]]].
+      destruct (proj2 (WAFERProof.same _ _ _ I _ _ _ _ _) G) as [L [v [A _]]].
       destruct (proj2 (PanelBoot.exposed _ _ _ _ _ B H I _ _ _ _ L) A) as [h J].
       destruct (PanelBoot.accepted _ _ _ _ _ B H I _ _ _ _ _ L J) as [[K _] Q].
       pose proof (GuestReplay.realize _ _ K C) as E.
@@ -104,7 +104,7 @@ Module PanelExamples.
       run b R TagCases.trap 3237194 TagCases.effects /\
       failure b R BootCases.extension 0 [] 1338809 (TreeStage.Reject Install.BadBytes).
   Proof.
-    destruct ReleaseProof.sable as [_ [_ [b [M [P _]]]]].
+    destruct ReleaseProof.wafer as [_ [_ [b [M [P _]]]]].
     pose proof (proj1 M) as B. pose proof Connectivity.possible_interpretation as H.
     exists b,(fun p q=>Contact.possible p q=true).
     exact (conj M (conj H (conj P (conj (addition _ _ B H) (conj (aliases _ _ B H)

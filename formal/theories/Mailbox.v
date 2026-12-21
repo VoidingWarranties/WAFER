@@ -2,7 +2,7 @@
 (* One active invocation. A host callback is run once on a complete
    write and may change shared objects. An ordinary read of its private
    result slot then retrieves the reply, without repeating the call. *)
-From Sable Require Export PortExtension.
+From WAFER Require Export PortExtension.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Peripheral Machine Retire BranchPrefix CallPrefix.
 Module Mailbox.

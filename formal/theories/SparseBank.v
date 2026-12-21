@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Patch a bank with a default value instead of materializing a
    potentially four-gigabyte list. Later segments win on overlap. *)
-From Sable Require Export IndexRam Rows PatchList.
+From WAFER Require Export IndexRam Rows PatchList.
 From Coq Require Import List NArith Bool Lia.
 Import ListNotations.
 Module SparseBank.

@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* A short uninterrupted stretch of evaluator commands. Leave a fixed
    margin for the few temporary cells needed inside each stretch. *)
-From Sable Require Export ArenaCode TreeProfile.
+From WAFER Require Export ArenaCode TreeProfile.
 From Coq Require Import List NArith ZArith PeanoNat Bool Lia Uint63.
 From Coq Require PArray.
 Import ListNotations.

@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Export PowerModel Exact.
+From WAFER Require Export PowerModel Exact.
 From Coq Require Import List.
 Module ExactInstance.
   Import PowerModel SkyCells.

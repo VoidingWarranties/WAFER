@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* IEEE binary32 and binary64. Even for subnormals, the unsigned
    magnitude word is affine in the canonical mantissa and exponent. *)
-From Sable Require Export WasmWord.
+From WAFER Require Export WasmWord.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Words.
 Module FloatWord.

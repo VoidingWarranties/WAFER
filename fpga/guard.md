@@ -1,9 +1,9 @@
 # Boot and invocation front end
 
-[`sable_guard.v`](sable_guard.v) is synthesizable off-chip digital logic.
-It connects the eight-bit Sable protocol to one synchronous, backpressured
+[`wafer_guard.v`](wafer_guard.v) is synthesizable off-chip digital logic.
+It connects the eight-bit WAFER protocol to one synchronous, backpressured
 64-bit record interface. It is separate from the closed example ROM in
-`sable_store.v`. The test fixture connects the generated processor and
+`wafer_store.v`. The test fixture connects the generated processor and
 guard to the [boot store](../tools/boot.py). A board integration still
 needs the memory backend, host service and a way to lock authenticated
 images. No new ports appear on the Tiny Tapeout macro.

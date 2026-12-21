@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Resolve by both UTF-8 byte strings. Addresses are store identities.
    Two bindings may intentionally designate the same object. *)
-From Sable Require Export Mvp.
+From WAFER Require Export Mvp.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations.

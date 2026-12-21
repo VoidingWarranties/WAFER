@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Import LayoutInstance LayoutFaults.
+From WAFER Require Import LayoutInstance LayoutFaults.
 Print Assumptions Sites.no_overlap.
 Print Assumptions Sites.occupied.
 Print Assumptions NetNames.all_ports.

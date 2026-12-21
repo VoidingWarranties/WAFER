@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Export Blast.
+From WAFER Require Export Blast.
 From Coq Require Import Bool.
 Import TypedSyntax PrimTyped Combinational Processor Blast.
 

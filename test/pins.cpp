@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 // Drive only the public pins. Python services external transactions.
-#include "Vtt_um_wasm1_sable.h"
+#include "Vtt_um_wasm1_wafer.h"
 #include <cstdint>
-#ifdef SABLE_GATE_COMPARE
-#include "Vsable_cells.h"
+#ifdef WAFER_GATE_COMPARE
+#include "Vwafer_cells.h"
 #include <cstdio>
 #endif
 using U = uint64_t;
@@ -11,19 +11,19 @@ using W = uint32_t;
 using Transaction = int (*)(int, W, U*, int);
 
 extern "C" int invoke(Transaction access, U *cycles, U limit, W random) {
-#ifdef SABLE_GATE_COMPARE
+#ifdef WAFER_GATE_COMPARE
     // The independently compiled netlist drives the transaction layer.
     // Step the RTL on the same inputs and compare every sampled output.
-    Vsable_cells top("sky130");
-    Vtt_um_wasm1_sable rtl("rtl");
+    Vwafer_cells top("sky130");
+    Vtt_um_wasm1_wafer rtl("rtl");
 #else
-    Vtt_um_wasm1_sable top;
+    Vtt_um_wasm1_wafer top;
 #endif
     auto tick = [&]() {
         top.clk = 0; top.eval();
         top.clk = 1; top.eval();
         ++*cycles;
-#ifdef SABLE_GATE_COMPARE
+#ifdef WAFER_GATE_COMPARE
         rtl.ena = top.ena; rtl.rst_n = top.rst_n;
         rtl.ui_in = top.ui_in; rtl.uio_in = top.uio_in;
         rtl.clk = 0; rtl.eval();
@@ -88,9 +88,9 @@ extern "C" int invoke(Transaction access, U *cycles, U limit, W random) {
     return -7;
 }
 
-#ifndef SABLE_GATE_COMPARE
+#ifndef WAFER_GATE_COMPARE
 // Single-step adapter used to test the exact MicroPython board driver.
-using Project = Vtt_um_wasm1_sable;
+using Project = Vtt_um_wasm1_wafer;
 extern "C" Project *new_project() { return new Project; }
 extern "C" void free_project(Project *p) { delete p; }
 extern "C" int step_project(Project *p, int reset, int ui, int uio) {

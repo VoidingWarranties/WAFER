@@ -1,6 +1,6 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Export SkyCells.
-From Sable Require Import PowerData.
+From WAFER Require Export SkyCells.
+From WAFER Require Import PowerData.
 Module PowerModel.
   Definition description := Format.Witness PowerData.bytes PowerData.extent
     PowerData.dictionary PowerData.signals PowerData.placements PowerData.indices.

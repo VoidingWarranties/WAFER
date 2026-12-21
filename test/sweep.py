@@ -5,10 +5,10 @@ import random
 from pathlib import Path
 
 from integration import Board, assemble
-from sable import Module
+from wafer import Module
 from image import pack
-from sable_board import Target
-from sable_check import check
+from wafer_board import Target
+from wafer_check import check
 
 
 def program():
@@ -127,7 +127,7 @@ def test_board(path):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--update-board", action="store_true", help="regenerate board/sable.bin")
+    p.add_argument("--update-board", action="store_true", help="regenerate board/wafer.bin")
     args = p.parse_args()
     packed = bytearray()
     with Path("build/pins.txt").open("w") as f:
@@ -137,9 +137,9 @@ if __name__ == "__main__":
             assert not (flags & 3)
             packed.extend((flags | (reset << 1) | ready, rx, tx))
     print(f"Trace covers all 172 opcodes in {n} clocks")
-    path = Path("board/sable.bin")
+    path = Path("board/wafer.bin")
     if args.update_board:
         path.write_bytes(packed)
     elif packed != path.read_bytes():
-        raise AssertionError("board/sable.bin differs from generated trace")
+        raise AssertionError("board/wafer.bin differs from generated trace")
     test_board(path)

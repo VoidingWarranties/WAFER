@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* The guard accumulates an address at the high end of a shift
    register, a write at the low end, and drains a read by bytes. *)
-From Sable Require Export Protection.
+From WAFER Require Export Protection.
 From Coq Require Import List NArith Bool Lia.
 Import ListNotations Words Peripheral PhysicalState Transactions.
 Module GuardShift.

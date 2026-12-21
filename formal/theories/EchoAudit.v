@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Import EchoEdges.
+From WAFER Require Import EchoEdges.
 Print Assumptions EchoHost.scalar.
 Print Assumptions EchoHost.respect.
 Print Assumptions EchoHost.replies.

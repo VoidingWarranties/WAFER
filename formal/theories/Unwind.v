@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Resume in the caller after explicitly returning, taking a branch
    to the implicit label, or falling off the end of the body. *)
-From Sable Require Export ReturnClock.
+From WAFER Require Export ReturnClock.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Peripheral Machine Retire BranchPrefix CallPrefix.
 Module Unwind.

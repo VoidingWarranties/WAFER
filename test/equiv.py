@@ -15,7 +15,7 @@ import shutil
 import subprocess
 from tempfile import TemporaryDirectory
 
-TOP = "tt_um_wasm1_sable"
+TOP = "tt_um_wasm1_wafer"
 OUT = Path("build/equiv")
 
 
@@ -101,9 +101,12 @@ def prove(args, temp):
           f"check -assert; write_json {temp}/ref.json")
     # Save a separate executable model of the actual cell connections before
     # cutting any state elements for ABC. No RTL files enter this Yosys run.
+    # Retain instance names and connectivity from the original routed netlist.
+    archived = "tt_um_wasm1_sable"
+    rename = f"rename {archived} {TOP}; " if args.netlist.name == f"{archived}.nl.v" else ""
     yosys("sky130", 'read_liberty -ignore_miss_func -ignore_miss_dir -ignore_miss_data_latch '
           f'"{args.liberty}"; read_verilog {empty} "{args.netlist}"; '
-          f"hierarchy -check -top {TOP}; flatten; proc; opt_clean; check -assert; "
+          f"{rename}hierarchy -check -top {TOP}; flatten; proc; opt_clean; check -assert; "
           f"write_verilog -noattr {OUT}/gates.v; techmap; opt_clean; "
           f"check -assert; splitnets; write_json {temp}/mapped.json")
     a, qa = extract(temp / "ref.json")

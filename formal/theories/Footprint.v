@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Data-independent transfer on an interval. Check the complete read
    footprint, including unaligned accesses straddling either boundary. *)
-From Sable Require Export Correspondence Protection.
+From WAFER Require Export Correspondence Protection.
 From Coq Require Import NArith List Lia Bool.
 Import ListNotations Peripheral Snapshot.
 Module Footprint.

@@ -1,10 +1,10 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Resolve typed requests using the prepared dictionary, push an
    activation, or produce a host service boundary. *)
-From Sable Require Export Runtime.
+From WAFER Require Export Runtime.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Machine Retire World.
-Import Sable.Display.Display.
+Import WAFER.Display.Display.
 Module Invoke.
   Local Open Scope N_scope.
   Local Opaque step Clock.next.

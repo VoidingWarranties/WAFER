@@ -1,10 +1,10 @@
-# Sable
+# WAFER
 
 ## 01. WebAssembly 1.0 verification plan
 
 **Goal.** Build a Tiny Tapeout processor whose behavior can be checked in Rocq, from an untrusted WebAssembly binary through execution on the exact SKY130 layout submitted for the project.
 
-Start from the working Sable core (`tt_um_wasm1_sable`). Keep its byte bus, single clock and external storage. Put the validator and loader in a fixed WebAssembly boot program that runs on the same processor as the guest. Use Git history for [comparisons with the original Verilog](verification.md#historical-comparison).
+Start from the working WAFER core (`tt_um_wasm1_wafer`). Keep its byte bus, single clock and external storage. Put the validator and loader in a fixed WebAssembly boot program that runs on the same processor as the guest. Use Git history for [comparisons with the original Verilog](verification.md#historical-comparison).
 
 ### Architecture decisions
 
@@ -85,7 +85,7 @@ WasmCert v1.0 declares Coq 8.16–8.17. Kôika documents 8.18. Current SMTCoq ta
 
 ### Retain the physical interface
 
-Target `tt_um_wasm1_sable` on SKY130A at 10 MHz in the existing 3 × 4 tile envelope. Preserve the synchronous active-low reset, one outstanding transaction, byte-wide data path at the pins and direction mask `0xfc`. Model the wrapper, pin values and output enables explicitly in Rocq.
+Target `tt_um_wasm1_wafer` on SKY130A at 10 MHz in the existing 3 × 4 tile envelope. Preserve the synchronous active-low reset, one outstanding transaction, byte-wide data path at the pins and direction mask `0xfc`. Model the wrapper, pin values and output enables explicitly in Rocq.
 
 Partition the machine into transfer, fetch and decode, stack and control, memory, and arithmetic rules. Give each rule explicit preconditions, effects and ownership of live registers. Define a schedule with deterministic priority for reset, accepted faults and normal work. Preserve a single rising-edge clock.
 
@@ -124,7 +124,7 @@ Relate status codes 1–7 to Wasm traps. Show that validated code with an intact
 
 ### Preserve observable bits
 
-WasmCert v1.0 chooses deterministic NaN values. Sable may choose a different permitted payload. Audit each operation against the W3C rules. Where necessary, parameterize the model by an allowed choice and justify the adaptation. Later reinterpretation can observe the exact bits. Prove bit preservation wherever required.
+WasmCert v1.0 chooses deterministic NaN values. WAFER may choose a different permitted payload. Audit each operation against the W3C rules. Where necessary, parameterize the model by an allowed choice and justify the adaptation. Later reinterpretation can observe the exact bits. Prove bit preservation wherever required.
 
 > **Acceptance.** Map every opcode and trap path to a checked lemma. Include full and overflowing stacks, the last byte of 4 GiB, failed growth, null table entries and infinite guest loops. A finite regression suite remains independent evidence.
 
@@ -300,12 +300,12 @@ Retain the existing Yosys SAT checks for decode, transfers, control, arithmetic 
 
 ### Project evidence
 
-Paths below are relative to the Sable checkout. The pre-rewrite source and measurements are available at `5651a31`. The [release manifest](../formal/release/route.json) pins the Kôika design, layout, tools and PDK.
+Paths below are relative to the WAFER checkout. The pre-rewrite source and measurements are available at `5651a31`. The [release manifest](../formal/release/route.json) pins the Kôika design, layout, tools and PDK.
 
 | Question | Primary source |
 |---|---|
-| What runs on the chip? | `docs/architecture.md`, `formal/rtl/Processor.v`, `src/sable.v` |
-| What does the environment provide? | `docs/bus.md`, `tools/sable.py`, `fpga/README.md`, `fpga/sable_store.v` |
+| What runs on the chip? | `docs/architecture.md`, `formal/rtl/Processor.v`, `src/wafer.v` |
+| What does the environment provide? | `docs/bus.md`, `tools/wafer.py`, `fpga/README.md`, `fpga/wafer_store.v` |
 | Which checks already exist? | `docs/verification.md`, `docs/implementation.md`, `test/`, `Makefile` |
 | How was this layout checked? | [Packaged route and signoff](../formal/release/README.md), [independent Magic and Netgen check](../formal/physical/README.md), [proof and test logs](../formal/release/evidence.md) |
 

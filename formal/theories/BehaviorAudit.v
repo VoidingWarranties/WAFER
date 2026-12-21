@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Import Behavior.
+From WAFER Require Import Behavior.
 Print Assumptions Frontier.strip.
 Print Assumptions Reductions.sound.
 Print Assumptions Journey.productive.

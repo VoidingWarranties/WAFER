@@ -41,7 +41,7 @@ static int transfer(int bank, int header, uint32_t address, uint64_t *data) {
     CAMLreturnT(int, Int_val(Field(result, 0)));
 }
 
-CAMLprim value sable_drive(value fn, value limit, value seed) {
+CAMLprim value wafer_drive(value fn, value limit, value seed) {
     CAMLparam3(fn, limit, seed);
     CAMLlocal3(exn, counts, out);
     uint64_t clocks[6] = {0};

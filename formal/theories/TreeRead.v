@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* A concrete terminal heap determines all its reachable values.
    Unreachable pairs and addresses chosen by GC are unobservable. *)
-From Sable Require Export TreeArena TreeStage.
+From WAFER Require Export TreeArena TreeStage.
 From Coq Require Import List NArith PeanoNat Bool Lia.
 Import ListNotations.
 Module TreeRead.

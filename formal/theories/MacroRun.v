@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* A whole physical interval. Stitched intervals admit a single trace
    carrying the charge of each storage cell through all command boundaries. *)
-From Sable Require Export CutState MacroHistory.
+From WAFER Require Export CutState MacroHistory.
 From Coq Require Import List Bool ZArith Uint63.
 Import ListNotations.
 Module MacroRun.

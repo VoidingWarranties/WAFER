@@ -137,7 +137,7 @@ def main(path, root):
     print(f"{len(cells)} masters, {sum(c[1] for c in cells.values())} conductor rectangles, "
           f"{sum(c[2] for c in cells.values())} devices", file=sys.stderr)
     header(sys.stdout, arrays=False)
-    print("From Sable Require Import Format.")
+    print("From WAFER Require Import Format.")
     include(sys.stdout, root, [c[0] for c in cells.values()])
     print("Definition hints := [" + ";".join(names) + "].")
 

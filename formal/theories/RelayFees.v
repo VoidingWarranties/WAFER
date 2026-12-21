@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Budget checks can be replayed without evaluating any guests.
    The order and bytes must agree with the script later executed. *)
-From Sable Require Export TreeLedger RelayWorld.
+From WAFER Require Export TreeLedger RelayWorld.
 From Coq Require Import List NArith PeanoNat Bool Lia.
 Import ListNotations.
 Module RelayFees.

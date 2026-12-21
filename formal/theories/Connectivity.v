@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Spanning forests for opens. Complete spatial partition for shorts.
    Observations are stated on bare metal with no certificate fields. *)
-From Sable Require Export Contact.
+From WAFER Require Export Contact.
 From Coq Require Import ZArith List Bool Lia.
 Import ListNotations Contact.
 Module Connectivity.

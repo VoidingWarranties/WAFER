@@ -8,9 +8,9 @@ import unittest
 
 from image import pack
 from run import Simulator, library
-from sable import Function, Global, I32, Module, Trap, ValidationError
-import sable_board
-import sable_image
+from wafer import Function, Global, I32, Module, Trap, ValidationError
+import wafer_board
+import wafer_image
 
 
 def assemble(wat, *flags):
@@ -59,7 +59,7 @@ class Integration(unittest.TestCase):
     def test_board(self):
         board = Board()
         self.addCleanup(board.close)
-        self.assertEqual(sable_board.run(board, sable_image.IMAGE), 120)
+        self.assertEqual(wafer_board.run(board, wafer_image.IMAGE), 120)
         self.assertEqual(board.uio_oe_pico.value, 0)
         m = Module(assemble('''(module
           (memory 0 1) (table 1 funcref)
@@ -71,9 +71,9 @@ class Integration(unittest.TestCase):
           (start $init)
           (func (export "read") (param i32) (result i32)
             local.get 0 call_indirect (type $t)))'''))
-        self.assertEqual(sable_board.run(board, pack(m, "read", [0])), 255)
+        self.assertEqual(wafer_board.run(board, pack(m, "read", [0])), 255)
         with self.assertRaisesRegex(RuntimeError, "trap 6"):
-            sable_board.run(board, pack(m, "read", [1]))
+            wafer_board.run(board, pack(m, "read", [1]))
 
     def test_last_byte_and_grow(self):
         m = Module(assemble('''(module (memory 0 65536)

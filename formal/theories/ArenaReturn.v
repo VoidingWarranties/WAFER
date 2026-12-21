@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Pop the actual continuation word and replay its straight-line code.
    Calls and binds allocate only after permuting the physical roots. *)
-From Sable Require Export ArenaFetch ArenaAlloc.
+From WAFER Require Export ArenaFetch ArenaAlloc.
 From Coq Require Import List NArith ZArith PeanoNat Bool Lia Uint63.
 From Coq Require PArray.
 Import ListNotations.

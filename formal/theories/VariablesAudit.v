@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Import Variables Constants.
+From WAFER Require Import Variables Constants.
 Print Assumptions StackPut.full.
 Print Assumptions StackPut.retire_value.
 Print Assumptions StackPut.index.

@@ -1,6 +1,6 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Untrusted hint generator. The kernel recomputes the whole geometry. *)
-From Sable Require Import DevicesFromMask SkyCells.
+From WAFER Require Import DevicesFromMask SkyCells.
 From Coq.extraction Require Import ExtrOcamlZBigInt ExtrOcamlNatInt
   ExtrOcamlString ExtrOCamlInt63 ExtrOCamlPArray.
 Extraction Language OCaml.

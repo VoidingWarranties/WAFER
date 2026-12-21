@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Successful growth commits page count then pushes the old size.
    A rejected growth produces a value without a control-space write. *)
-From Sable Require Export MemoryRun.
+From WAFER Require Export MemoryRun.
 From Coq Require Import List NArith ZArith Lia Bool.
 Import ListNotations Mirror PhysicalState Peripheral Machine.
 Module PageRun.

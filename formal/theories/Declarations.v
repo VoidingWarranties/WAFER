@@ -2,7 +2,7 @@
 (* Core 1.0 declaration productions. Preserve source offsets needed
    by the type, export and data journal records. Check the aggregate
    local count in binary, before expanding any repetition. *)
-From Sable Require Export Expression Utf8 LebGrammar.
+From WAFER Require Export Expression Utf8 LebGrammar.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Reader.
 Import World Reader Consumption.

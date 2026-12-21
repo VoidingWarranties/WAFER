@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Read-only input to a proof generator. This plugin cannot declare
    constants. The proof it helps produce imports no plugin. *)
-DECLARE PLUGIN "sable_terms.syntax"
+DECLARE PLUGIN "wafer_terms.syntax"
 {
 open Names
 open Constr
@@ -72,6 +72,6 @@ let dump root path =
     done
   in Fun.protect ~finally:(fun () -> close_out oc) run
 }
-VERNAC COMMAND EXTEND Sable_terms CLASSIFIED AS QUERY
-| [ "SableTerms" string(root) string(path) ] -> { dump root path }
+VERNAC COMMAND EXTEND WAFER_terms CLASSIFIED AS QUERY
+| [ "WAFERTerms" string(root) string(path) ] -> { dump root path }
 END

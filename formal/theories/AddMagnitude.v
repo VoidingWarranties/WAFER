@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 From Coq Require Import List NArith ZArith Bool Lia Reals.Reals Psatz.
 From Flocq Require Import Core.Core IEEE754.Binary.
-From Sable Require Export AlignBits.
+From WAFER Require Export AlignBits.
 Import FloatIssue Words.
 Module AddMagnitude.
   Module S:=FloatSeed.

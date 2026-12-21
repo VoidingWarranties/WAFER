@@ -1,6 +1,6 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* These instructions act on signs even for signaling NaNs. *)
-From Sable Require Export FloatStart.
+From WAFER Require Export FloatStart.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Machine NumericPath NumWords FloatIssue NumericInstruction.
 Module FloatSign.

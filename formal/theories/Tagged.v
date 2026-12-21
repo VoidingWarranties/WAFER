@@ -1,8 +1,8 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Export EchoCheck StationWire.
+From WAFER Require Export EchoCheck StationWire.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Import Bench.
 Module Tagged.
   Local Open Scope N_scope.

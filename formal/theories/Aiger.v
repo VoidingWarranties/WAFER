@@ -2,7 +2,7 @@
 (* Synchronous ASCII AIGER subset. A positive literal 2j selects
    variable j, 2j+1 selects its complement. Slot zero is false. Inputs
    precede unconstrained latches, then acyclic two-input ANDs. *)
-From Sable Require Export Cut.
+From WAFER Require Export Cut.
 From Coq Require Import List Bool ZArith Uint63.
 Import ListNotations Blast.
 Module Aiger.

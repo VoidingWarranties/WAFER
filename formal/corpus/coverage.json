@@ -549,9 +549,9 @@
     }
   },
   "sources": {
-    "hosted-manifest.json": "62f84d86276a46c5e021763d602ebc123d81203aa25ac9c8dc2c3600ee13ee75",
-    "manifest.json": "b1514c8497469f4cd71a777f4cf243323532f56e21b69bad0bc970e831c5cfef",
-    "relay.json": "34f468801769a9ddc84d2b07a37018f38c0d524f0a82f4b75bd17cc6e70fd5ae"
+    "hosted-manifest.json": "c2e1912c00fb473ca1361ca5e5bad7d4bccb22cb082578f0e3fa2eaeb225780f",
+    "manifest.json": "ad178f6577421d8e45d27bcdcbb19b731a828ab8c6dc55a7dd16abddc2dd22a6",
+    "relay.json": "38ad3f5f7e12143d392154fc66dd9223dd5ab5b91dca78347360a6ea971951a3"
   },
   "wabt": "1.0.36"
 }

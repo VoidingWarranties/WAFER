@@ -2,7 +2,7 @@
 (* The complete CPU result transfers between devices which agree on
    successful transactions in the observed log. The states may have
    different types and values. No cycle or event is erased. *)
-From Sable Require Export Closed.
+From WAFER Require Export Closed.
 From Coq Require Import List NArith Lia Bool.
 Import ListNotations Peripheral.
 Module Correspondence.

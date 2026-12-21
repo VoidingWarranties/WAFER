@@ -3,7 +3,7 @@
    bound on free slots while executing the mathematical store. A
    node allocation consumes two arguments and produces one index,
    so it preserves the sum of stack depth and allocated heap slots. *)
-From Sable Require Export TreeDuration.
+From WAFER Require Export TreeDuration.
 From Coq Require Import List NArith PeanoNat Bool Lia.
 Import ListNotations.
 Module TreeLedger.

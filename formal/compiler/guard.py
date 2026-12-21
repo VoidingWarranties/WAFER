@@ -30,7 +30,7 @@ def instantiate(src, dest):
                        "chooseb (is tag 10) (chooseb boot_bank (wide &&& is addr 0) wide)")
     text = re.sub(r"\bProtection\.(allowed|limited)\b", r"TreePermit.\1", text)
     if src.stem in ("GuardPort", "FailStop"):
-        text = replace(text, "From Sable Require Export ", "From Sable Require Export TreePermit ")
+        text = replace(text, "From WAFER Require Export ", "From WAFER Require Export TreePermit ")
     if src.stem == "GuardWords":
         text = replace(text, "TreePermit.allowed,Protection.width_ok,",
                        "TreePermit.allowed,Protection.allowed,Protection.width_ok,")

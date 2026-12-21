@@ -1,10 +1,10 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* The only source of a hosted image is an exact frozen report.
    Distinguish corruption, semantic rejection and capacity refusal. *)
-From Sable Require Export HostModule BootSeed RamRead.
+From WAFER Require Export HostModule BootSeed RamRead.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module EchoBoot.
   Local Open Scope N_scope.
   Local Opaque BootSource.rom BootSeed.file BootLaunch.loaded.

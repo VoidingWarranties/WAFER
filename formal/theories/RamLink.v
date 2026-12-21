@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Transport a store implementation across the complete AIGER / core
    feedback loop, without requiring it to keep an unbounded write log. *)
-From Sable Require Export GuardLink RamPort.
+From WAFER Require Export GuardLink RamPort.
 From Coq Require Import NArith Bool List.
 Import ListNotations Peripheral GuardStore RamPort.
 Module RamLink.

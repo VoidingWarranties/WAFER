@@ -6,7 +6,7 @@ from unittest.mock import patch
 from boot import BootBus, Capacity, Disagreement, Invalid, Malformed, SegmentBounds, Unlinked
 from guard import Rack
 from integration import assemble
-from sable import Memory
+from wafer import Memory
 
 
 HEADER = b"\0asm\1\0\0\0"

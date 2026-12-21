@@ -2,10 +2,10 @@
 (* From raw boot inputs all the way through the guest on the routed
    processor. The WasmCert initial store is the exact store committed
    by the frozen boot run. *)
-From Sable Require Export EchoWire RapidBoot EchoStation.
+From WAFER Require Export EchoWire RapidBoot EchoStation.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module EchoProof.
   Local Open Scope N_scope.
   Import HostModule.

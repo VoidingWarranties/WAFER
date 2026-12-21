@@ -3,7 +3,7 @@
    the MVP restrictions missing from both judgments in this revision. *)
 From Wasm Require Import datatypes operations typing instantiation_spec instantiation_func
   interp_instantiate_sound type_checker_reflects_typing.
-From Sable Require Export Binary.
+From WAFER Require Export Binary.
 From Coq Require Import List NArith Bool Lia.
 Import ListNotations.
 Module ModuleTypes.

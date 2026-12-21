@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Import GateBoot.
+From WAFER Require Import GateBoot.
 Print Assumptions Restriction.runnable.
 Print Assumptions Restriction.replay.
 Print Assumptions Protection.extension.

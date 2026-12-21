@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Pin histories that stop anywhere, including inside a partial
    multi-byte transaction. Only accepted clocks count towards length. *)
-From Sable Require Export Frontier.
+From WAFER Require Export Frontier.
 From Coq Require Import List NArith Bool Lia.
 Import ListNotations Processor Mirror PhysicalState Peripheral.
 Module Fragments.

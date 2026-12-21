@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Tiny Tapeout 3x4 SKY130 template. Constants are in nanometres.
    The 43 signal positions are in the order of Format.ports. *)
-From Sable Require Export NetNames.
+From WAFER Require Export NetNames.
 From Coq Require Import List ZArith Bool.
 Import ListNotations Contact GdsElement.
 Module Pads.

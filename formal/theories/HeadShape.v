@@ -2,7 +2,7 @@
 (* Halfword transfers exist for linear memory. The firewall disallows
    them in the code region. Check that no scheduled rule can put such
    a read header on the bus, even following a stall or a reset. *)
-From Sable Require Export BusStep Peripheral.
+From WAFER Require Export BusStep Peripheral.
 From Coq Require Import List NArith Bool Lia.
 Import ListNotations Processor Mirror Words PhysicalState Peripheral.
 Module HeadShape.

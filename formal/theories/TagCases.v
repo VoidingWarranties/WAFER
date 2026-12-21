@@ -1,8 +1,8 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Export TagSystem TagReject EchoEdges BootCases.
+From WAFER Require Export TagSystem TagReject EchoEdges BootCases.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Import Bench.
 Module TagCases.
   Local Open Scope N_scope.

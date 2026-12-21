@@ -8,7 +8,7 @@ import sys
 import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
-from sable import MVP, validate
+from wafer import MVP, validate
 from treeboot import EVALUATOR, PROGRAM, frozen
 
 

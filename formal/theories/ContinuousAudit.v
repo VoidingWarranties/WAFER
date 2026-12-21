@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Import BenchAdd BenchCounter.
+From WAFER Require Import BenchAdd BenchCounter.
 Print Assumptions Bench.linked.
 Print Assumptions Bench.boot.
 Print Assumptions Bench.available.

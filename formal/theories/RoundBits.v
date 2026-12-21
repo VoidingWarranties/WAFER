@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Rounding a nonnegative fixed-point magnitude. Quotient parity is
    needed only at the midpoint, with all less significant bits clear. *)
-From Sable Require Export FloatSeed.
+From WAFER Require Export FloatSeed.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Machine NumericPath NumWords FloatIssue.
 Module RoundBits.

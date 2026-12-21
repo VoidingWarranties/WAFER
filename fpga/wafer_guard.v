@@ -3,7 +3,7 @@
 // locks the ROM / input snapshots, stages guest records and serves accesses.
 // A request transfers exactly at req_valid && req_ready && !req_fault.
 `default_nettype none
-module sable_guard (
+module wafer_guard (
     input  wire        clk,
     input  wire        cold_n,
     input  wire        sealed,       // must stay high throughout the generation
@@ -75,7 +75,7 @@ module sable_guard (
             3: allowed = wide && address < 32767;
             4: allowed = size_ok && !hi[32] && (!boot_bank ||
                          (hi < BOOT_SIZE && !(writing && protected_input)));
-`ifdef SABLE_TREE_BOOT
+`ifdef WAFER_TREE_BOOT
             // The immutable-tree evaluator has no globals.
             5: allowed = !boot_bank && wide;
 `else
@@ -86,7 +86,7 @@ module sable_guard (
             7: allowed = !boot_bank && !writing && last == 3;
             8: allowed = !boot_bank && !writing && wide;
             9: allowed = !writing && wide && (!boot_bank || {1'b0,address} < BOOT_CODE);
-`ifdef SABLE_TREE_BOOT
+`ifdef WAFER_TREE_BOOT
             // A dedicated private slot. No guest callbacks in boot.
             10: allowed = wide && (!boot_bank || address == 0);
 `else
@@ -163,7 +163,7 @@ module sable_guard (
             end
         end
     end
-`ifdef SABLE_GUARD_FORMAL
+`ifdef WAFER_GUARD_FORMAL
     `include "guard_assert.vh"
 `endif
 endmodule

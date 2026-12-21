@@ -2,7 +2,7 @@
 (* Every successful path through the protection filter also runs
    unchanged against the unfiltered store. In particular, there is
    no early denial and no dependency on an unproved liveness premise. *)
-From Sable Require Export TreeDelivery.
+From WAFER Require Export TreeDelivery.
 From Coq Require Import List NArith Bool Lia.
 Import ListNotations Processor Mirror Words PhysicalState Peripheral.
 Module TreeReset.

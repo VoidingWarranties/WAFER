@@ -1,14 +1,14 @@
 project:
-  title: "Sable Wasm 1.0 core"
-  author: "Sable contributors"
+  title: "WAFER Wasm 1.0 core"
+  author: "WAFER contributors"
   discord: ""
   description: "A WebAssembly 1.0 core with an external byte bus"
   language: "Verilog"
   clock_hz: 10000000
   tiles: "3x4"
-  top_module: "tt_um_wasm1_sable"
+  top_module: "tt_um_wasm1_wafer"
   source_files:
-    - "sable.v"
+    - "wafer.v"
 
 pinout:
   ui[0]: "Read data 0"

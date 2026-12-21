@@ -5,10 +5,13 @@ open_pdks tree available, use an empty output directory.
 
 ```sh
 make release-files
-export SABLE_VIEWS="$PWD/build/rocq/release/tt_submission"
+export WAFER_VIEWS="$PWD/build/rocq/release/tt_submission"
 mkdir -p build/gds-lvs
-(cd build/gds-lvs && ../../formal/physical/extract.sh)
+(cd build/gds-lvs && ROUTE_TOP=tt_um_wasm1_sable ../../formal/physical/extract.sh)
 ```
+
+The archived route still uses its original top cell name. Omit
+`ROUTE_TOP` for a new WAFER route.
 
 Magic reads the GDS without importing the DEF or abstract cell views. It
 uses library SPICE for port order. Netgen compares this extraction with

@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Exact dialogue after the reset sample, for both directions of a
    peripheral refinement. The first sample is taken before reset. *)
-From Sable Require Export PadSample.
+From WAFER Require Export PadSample.
 From Coq Require Import List Bool ZArith Uint63.
 Import ListNotations Contact Connectivity.
 Module MacroHistory.

@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Export Predicate.
+From WAFER Require Export Predicate.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations WasmWord NumericInstruction.
 Module IntegerCompare.

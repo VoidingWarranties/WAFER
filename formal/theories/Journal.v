@@ -2,7 +2,7 @@
 (* Canonical loader ABI. A row is six 32-bit unsigned words. Perform
    comparisons at full precision. An overflowing prediction cannot be
    mistaken for its low bits on the wire. *)
-From Sable Require Export Compact TypeKeys.
+From WAFER Require Export Compact TypeKeys.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations.

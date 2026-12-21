@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* For validated and resolved inputs, compute the unique instantiation
    or prove none exists. Both bounds passes precede both writes. *)
-From Sable Require Export Initializer.
+From WAFER Require Export Initializer.
 From Wasm Require instantiation_properties.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.

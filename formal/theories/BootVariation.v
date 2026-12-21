@@ -2,7 +2,7 @@
 (* Vary part of the sealed input. The private stack, journal, report,
    loader result, command stream and active cycle count are unchanged
    when the read footprint check succeeds. *)
-From Sable Require Export BootCases Footprint.
+From WAFER Require Export BootCases Footprint.
 From Coq Require Import List NArith Lia Bool.
 Import ListNotations Snapshot Footprint.
 Module BootVariation.

@@ -1,9 +1,9 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* The same binary that succeeds with the echo service now has a trapping imported start. The guard aborts the generation and never publishes it. *)
-From Sable Require Export HostedDemo.
+From WAFER Require Export HostedDemo.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module HostedRefusal.
   Local Open Scope N_scope.
   Import HostModule TreeBench.

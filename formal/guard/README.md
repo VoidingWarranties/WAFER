@@ -8,7 +8,7 @@ board wiring, RAM and supervisory service still need separate assurance.
 
 ## Hardware identity
 
-[guard.ys](guard.ys) reads [the guard RTL](../../fpga/sable_guard.v)
+[guard.ys](guard.ys) reads [the guard RTL](../../fpga/wafer_guard.v)
 and emits ASCII AIGER. [propose.py](propose.py) keeps one name from
 each set of aliases and removes the free-form tool comment. All
 inputs, outputs, gates, latches and literal numbers are unchanged.

@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Address frames at the actual pin interface. The peripheral learns
    neither the command nor the address from internal machine state. *)
-From Sable Require Export Path.
+From WAFER Require Export Path.
 From Coq Require Import List NArith Lia Bool.
 Import ListNotations Processor Mirror Words PhysicalState Peripheral.
 Module Packet.

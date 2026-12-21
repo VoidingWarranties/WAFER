@@ -2,7 +2,7 @@
 (* Raw Wasm and import catalogs, bound to examples/*.wat by
    formal/station/fixtures.py. Call histories are chronological and
    cumulative. Neither the RTL nor the loader proposes a proof premise. *)
-From Sable Require Export EchoCheck.
+From WAFER Require Export EchoCheck.
 From Coq Require Import List NArith.
 Import ListNotations EchoCheck.
 Module EchoEdges.

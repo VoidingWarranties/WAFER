@@ -1,10 +1,10 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* One entry proof shared by initial invocation, ordinary calls and
    indirect calls. A long zero-fill may hit the last value slot. *)
-From Sable Require Export Procedures Trail.
+From WAFER Require Export Procedures Trail.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Machine Retire World.
-Import Sable.Display.Display.
+Import WAFER.Display.Display.
 Module Enter.
   Local Open Scope N_scope.
   Local Opaque step Clock.next.

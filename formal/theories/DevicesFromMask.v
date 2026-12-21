@@ -3,7 +3,7 @@
    both complete faces of a channel must belong to single physical
    components. Directions of source and drain are immaterial for
    ideal bidirectional switches. *)
-From Sable Require Export LeafWire.
+From WAFER Require Export LeafWire.
 From Coq Require Import List Bool ZArith PeanoNat Permutation.
 Import ListNotations Contact LeafGeometry Clip LeafWire.
 Module DevicesFromMask.

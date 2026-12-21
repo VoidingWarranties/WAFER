@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Host execution is an explicit interface, parametrized by a state
    type, with the relation to WasmCert's host_application below. *)
-From Sable Require Export HostReply.
+From WAFER Require Export HostReply.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Peripheral Machine Retire BranchPrefix CallPrefix.
 Module HostService.

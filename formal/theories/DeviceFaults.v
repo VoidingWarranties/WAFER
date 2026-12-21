@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Export DeviceInstance.
+From WAFER Require Export DeviceInstance.
 From Coq Require Import List String Bool.
 Import ListNotations Format SkyCells Spice DeviceContracts DeviceInstance.
 Module DeviceFaults.

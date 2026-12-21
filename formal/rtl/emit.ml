@@ -61,7 +61,7 @@ let generate numeric =
     line "wire [6:0] state = start ? 7'd17 : 7'd0;";
     line "wire [63:0] data = x;"
   ) else (
-    print "module tt_um_wasm1_sable(\n";
+    print "module tt_um_wasm1_wafer(\n";
     line "input wire [7:0] ui_in, output wire [7:0] uo_out,";
     line "input wire [7:0] uio_in, output wire [7:0] uio_out, uio_oe,";
     line "input wire ena, clk, rst_n);";

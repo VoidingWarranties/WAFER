@@ -7,11 +7,12 @@ not part of this grammar.
 """
 from collections import Counter, defaultdict, deque
 from dataclasses import dataclass
+import os
 from pathlib import Path
 import re
 
-TOP = "tt_um_wasm1_sable"
-HEADER = """module tt_um_wasm1_sable (clk,
+TOP = os.environ.get("ROUTE_TOP", "tt_um_wasm1_wafer")
+HEADER = f"""module {TOP} (clk,
     ena,
     rst_n,
     VPWR,

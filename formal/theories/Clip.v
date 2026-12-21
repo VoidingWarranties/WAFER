@@ -1,6 +1,6 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Boolean operations on rectilinear layers, with a pointwise semantics. *)
-From Sable Require Export Manhattan.
+From WAFER Require Export Manhattan.
 From Coq Require Import List ZArith Bool Lia.
 Import ListNotations Contact Manhattan.
 Module Clip.

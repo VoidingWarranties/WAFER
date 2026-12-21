@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Combinational request and response, followed by one clock of the
    off-chip serializer. No CPU state or decoded instruction as input. *)
-From Sable Require Export GuardShift.
+From WAFER Require Export GuardShift.
 From Coq Require Import List NArith Bool Lia.
 Import ListNotations Words Peripheral PhysicalState Transactions.
 Module GuardPort.

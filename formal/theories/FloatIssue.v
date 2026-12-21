@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Separate opcode-only steering from the early results that depend
    on the operand classes and bit patterns. *)
-From Sable Require Export FloatWord.
+From WAFER Require Export FloatWord.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Machine NumericPath NumWords.
 Module FloatIssue.

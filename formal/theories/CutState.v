@@ -2,7 +2,7 @@
 (* Read all next register values at the D pins in a physical sample.
    Unused cut slots read the ground net. Equality is pointwise, also
    for an empty trace, so no functional extensionality is required. *)
-From Sable Require Export SwitchMacro.
+From WAFER Require Export SwitchMacro.
 From Coq Require Import List Bool Uint63.
 Import ListNotations CellLogic.
 Module CutState.

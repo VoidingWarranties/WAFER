@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Controller pins and rising-edge behavior. The 4-bit phase is kept
    numeric to include all power-up states, even unused encodings. *)
-From Sable Require Export GuardLogic Handoff.
+From WAFER Require Export GuardLogic Handoff.
 From Coq Require Import List NArith Bool Lia.
 Import ListNotations Words.
 Module GuardMode.

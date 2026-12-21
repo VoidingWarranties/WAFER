@@ -2,10 +2,10 @@
 (* Materialize a canonical image of one instance. A global slot holds
    the current value. A table slot holds a callable index and signature
    ID. Original byte offsets and Wasm store addresses remain distinct. *)
-From Sable Require Export StoreShape.
+From WAFER Require Export StoreShape.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module Materialize.
   Local Open Scope N_scope.
   Module S0:=StoreShape.

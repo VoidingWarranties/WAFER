@@ -2,10 +2,10 @@
 (* Static assumptions on a prepared instance. These refer only to
    descriptors, typed code, object addresses and bytes. No execution
    premise appears in the contract. *)
-From Sable Require Export Links Launch.
+From WAFER Require Export Links Launch.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Machine Retire World.
-Import Sable.Display.Display.
+Import WAFER.Display.Display.
 Module Procedures.
   Local Open Scope N_scope.
   Local Opaque step Clock.next.

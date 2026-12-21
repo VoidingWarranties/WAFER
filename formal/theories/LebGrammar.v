@@ -2,7 +2,7 @@
 (* Width-indexed signed and unsigned productions. The last signed byte
    may include any number of copies of its sign bit, even when a
    shorter representation of the same value exists. *)
-From Sable Require Export Consumption.
+From WAFER Require Export Consumption.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Reader.
 Import Consumption.

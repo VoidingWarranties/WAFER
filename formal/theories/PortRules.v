@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Bind the indices used by switches (ground, supply, arguments, driver)
    to the physical terminal codes. Clock routing is checked separately. *)
-From Sable Require Export RouteSeal.
+From WAFER Require Export RouteSeal.
 From Coq Require Import List Bool Lia ZArith Uint63.
 Import ListNotations CellLogic.
 Module PortRules.

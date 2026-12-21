@@ -2,10 +2,10 @@
 (* A series may either finish, or leave a live guest ready for
    another call. In the latter case even the final call must return
    to a legal command boundary. *)
-From Sable Require Export PanelTurn.
+From WAFER Require Export PanelTurn.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display TreeBench.
+Import ListNotations World WAFER.Display.Display TreeBench.
 Module PanelSeries.
   Local Open Scope N_scope.
   Local Opaque TreeGuardRun.latch TreeGuardRun.output TreeGuardLink.connected

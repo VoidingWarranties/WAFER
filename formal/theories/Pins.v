@@ -2,7 +2,7 @@
 (* Little-endian interface to an unrolled clock edge. The 35 state
    fields occupy 623 logical slots. Four redundant bits of the saved
    LEB return address project onto the three surviving flip-flops. *)
-From Sable Require Export Symbolic.
+From WAFER Require Export Symbolic.
 From Coq Require Import List.
 Import Blast Processor Combinational ListNotations.
 Module Pins.

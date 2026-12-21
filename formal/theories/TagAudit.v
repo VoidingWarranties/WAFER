@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Import TagCases.
+From WAFER Require Import TagCases.
 Print Assumptions Tagged.service.
 Print Assumptions Tagged.exact.
 Print Assumptions Tagged.boot.

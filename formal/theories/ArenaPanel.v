@@ -2,10 +2,10 @@
 (* Concrete observations for one or more independent inputs. Time
    is certified first. The physical trace continues across the same
    grant into the start function and every later request. *)
-From Sable Require Export ArenaGuest.
+From WAFER Require Export ArenaGuest.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display TreeBench.
+Import ListNotations World WAFER.Display.Display TreeBench.
 Module ArenaPanel.
   Import ArenaStamp ArenaTrial.
   Local Open Scope N_scope.
@@ -107,7 +107,7 @@ Module ArenaPanel.
         Forall2 (session b R) ts ss.
   Theorem route ts ss:Forall checked ts -> Forall2 ArenaGuest.record ts ss -> released ts ss.
   Proof.
-    intros C D. destruct ReleaseProof.sable as [X [F [b [M [_ A]]]]].
+    intros C D. destruct ReleaseProof.wafer as [X [F [b [M [_ A]]]]].
     split;[exact X|]. split;[exact F|]. exists b. split;[exact M|].
     split;[exact (all _ _ (proj1 M) Connectivity.possible_interpretation ts ss C D)|].
     intros R H. exact (conj (A _ H) (all _ _ (proj1 M) H ts ss C D)).

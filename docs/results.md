@@ -1,6 +1,6 @@
-# Sable implementation and verification results
+# WAFER implementation and verification results
 
-Sable executes all 172 WebAssembly Core 1.0 instructions on a Kôika
+WAFER executes all 172 WebAssembly Core 1.0 instructions on a Kôika
 processor. The release uses the [3 × 4 SKY130 project macro](implementation.md).
 The [candidate package](../formal/release/route.zip) contains the exact GDS,
 powered netlist, pin abstract and signoff data. The SKY130 template
@@ -9,7 +9,7 @@ remains unconfirmed. There has been no submission or silicon test.
 The [integration guide](guide.pdf) summarizes the pin protocol, the two
 loader paths, timing and verification in six pages.
 
-![Metal routing of the checked Sable macro](wiring.png)
+![Metal routing of the checked WAFER macro](wiring.png)
 
 ## What a run establishes
 
@@ -21,7 +21,7 @@ start function if present, and permits calls to published exports.
 A trapping start withholds publication. It can leave changes in shared
 objects because instantiation already committed.
 
-[`SableRelease.sable`](../formal/theories/SableRelease.v) binds all these
+[`WAFERRelease.wafer`](../formal/theories/WAFERRelease.v) binds all these
 observations to one floor read from the release GDS.
 The [statement guide](../formal/release/theorem.md) gives the precise
 conditions on the storage, host service, input sizes, clock and environment.
@@ -49,10 +49,10 @@ invocation. For example, it counts 470,823 clocks for the C loader and
 | [Plan](plan.md) | Implementation and evidence | Scope |
 |---|---|---|
 | A · Toolchain | [Addition pilot](../formal/README.md#replaying-the-pilot), stalled transfers, mapped logic and a flipped output | Coq 8.18.0, WasmCert v1.0, Kôika, SMTCoq and pinned dependencies |
-| B · Processor | [Hardware and schedule](../formal/rtl/Processor.v), [synthesis input](../src/sable.v), [SAT checks](verification.md#proof-and-simulation) | 623 logical state bits and 24 output and enable bits. The 13 monitors check generated RTL directly. |
+| B · Processor | [Hardware and schedule](../formal/rtl/Processor.v), [synthesis input](../src/wafer.v), [SAT checks](verification.md#proof-and-simulation) | 623 logical state bits and 24 output and enable bits. The 13 monitors check generated RTL directly. |
 | C · Execution | [Opcode and fault map](opcodes.md), [instruction progress](../formal/theories/Execution.v), [observable prefixes](../formal/theories/Behavior.v) | Original instructions and immediate bytes, numeric results, traps and external effects. Exhaustion and service failures have separate outcomes. |
 | D · Boot | [Compiler and firmware proof](../formal/compiler/README.md), [binary decoding](../formal/theories/Binary.v), [module validation](../formal/theories/Mvp.v), [installation](../formal/theories/Install.v) | The 308-byte [Wasm evaluator](../boot/eval.wasm) and [22,178-pair program](../boot/prepare.rom) implement the decision procedure. A private service supplies the tree and stack operations. |
-| E · Integration | [Indexed storage and handoff](../formal/theories/SableProof.v), [guard circuit](../formal/guard/README.md), [linked clients](../formal/theories/HostedSystem.v) | Closed modules, an executable typed host, and existing stores under a matching catalog and service contract. Includes imported starts and re-exports. |
+| E · Integration | [Indexed storage and handoff](../formal/theories/WAFERProof.v), [guard circuit](../formal/guard/README.md), [linked clients](../formal/theories/HostedSystem.v) | Closed modules, an executable typed host, and existing stores under a matching catalog and service contract. Includes imported starts and re-exports. |
 | F · Routed logic | [Checked resolution proof](../formal/gates/README.md) for the final powered netlist | 417,940 initial clauses. Reset establishes the correspondence between 619 physical flip-flops and the logical state. All finite input histories are covered after sampled reset. |
 | G · Hierarchical LVS | [Checked connectivity](../formal/layout/README.md) on the exact GDS | 50,713 placed instances from 119 masters, 1,989,487 rectangles, 38,842 components. Covers both missing and unintended connections under the contact rules. |
 | H · Cell behavior | [Extracted devices](../formal/devices/README.md) and [metal trace proof](../formal/layout/waveforms.md) | The 130 master definitions include all used variants. They contain 2,081 transistors, two resistors and one protection diode. Digital switch behavior depends on clock phases, settling and electrical assumptions. |
@@ -145,7 +145,7 @@ on all 3,410,034,808 rising edges. These counts include reset overhead.
 
 The last binary contains `i32.const 0 i32.extend8_s drop`. WABT
 1.0.36 accepted the bytes with its default settings. Disabling only
-sign extension made it reject opcode `0xc0`. The two Sable loaders
+sign extension made it reject opcode `0xc0`. The two WAFER loaders
 both rejected the module under the 2019 grammar.
 
 ## Evaluator cost
@@ -225,7 +225,7 @@ Use the [proof setup](../formal/README.md) and
 ```sh
 make release-evidence
 make release-signoff
-make rocq-sable
+make rocq-wafer
 ```
 
 The first command checks the [recorded evidence](../formal/release/evidence.md).
@@ -238,7 +238,7 @@ and [shared scripts](../formal/corpus/shared.md).
 
 ### Replay costs and coverage
 
-The clean `make -s rocq-sable JOBS=2` run for `sable-2` completed in
+The archived `sable-2` run of the main proof completed in
 3 h 24 min 24 s while sharing a four-CPU quota with other tests.
 It used 1.94 CPU hours. The largest child reached 5.27 GiB of resident
 memory. This includes rebuilding the pinned tools and replaying the

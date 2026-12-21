@@ -3,9 +3,9 @@
 import ffi
 import sys
 sys.path.append("board")
-from sable_board import run
-from sable_image import IMAGE
-from sable_check import check
+from wafer_board import run
+from wafer_image import IMAGE
+from wafer_check import check
 
 
 class Port:
@@ -16,7 +16,7 @@ class Demo:
     def __init__(self):
         self.ui_in, self.uo_out = Port(), Port()
         self.uio_in, self.uio_out, self.uio_oe_pico = Port(), Port(), Port()
-        self.lib = ffi.open("build/rtl/libsable.so")
+        self.lib = ffi.open("build/rtl/libwafer.so")
         self.top = self.lib.func("p", "new_project", "")()
         self.step = self.lib.func("i", "step_project", "piii")
         self.cycles = 0
@@ -44,7 +44,7 @@ try:
     assert tt.uio_oe_pico.value == 0
     assert result == 120
     print("PASS 5! =", result, "in", tt.cycles, "clocks")
-    samples = check(tt, "board/sable.bin")
+    samples = check(tt, "board/wafer.bin")
     assert samples == 31233
     assert tt.uio_oe_pico.value == 0
     print("PASS board pin check in", samples, "clocks")

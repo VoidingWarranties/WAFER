@@ -1,11 +1,11 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* An actual successful mailbox write implements a WasmCert host
    application. The bounds monitor cannot alter this service. *)
-From Sable Require Export EchoTyped BoundedPort CatalogBytes.
+From WAFER Require Export EchoTyped BoundedPort CatalogBytes.
 From Coq Require Import FunctionalExtensionality.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module EchoContract.
   Local Open Scope N_scope.
   Theorem invert v:CatalogBytes.scalar (typeof v) (Linear.raw v)=v.

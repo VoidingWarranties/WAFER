@@ -1,15 +1,15 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Small input format for independently checking running times. The
    firmware matches TreeImage by kernel conversion in ArenaTrial. *)
-From Sable Require Export ArenaInput.
+From WAFER Require Export ArenaInput.
 From Coq Require Import List NArith ZArith PeanoNat Bool Lia Uint63.
 From Coq Require PArray.
 Import ListNotations.
-Declare ML Module "sable_data.words".
+Declare ML Module "wafer_data.words".
 Module ArenaStamp.
   Import ArenaWord.
   Local Open Scope N_scope.
-  SableWords firmware "boot/prepare.rom".
+  WAFERWords firmware "boot/prepare.rom".
   Fixpoint unpack (a:A.array int) k i xs:=match k with
     | O=>xs
     | S n=>let j:=(i-1)%uint63 in unpack a n j (natural (A.get a j)::xs) end.

@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
-read_verilog src/sable.v
-hierarchy -check -top tt_um_wasm1_sable
+read_verilog src/wafer.v
+hierarchy -check -top tt_um_wasm1_wafer
 proc
-expose tt_um_wasm1_sable/w:state tt_um_wasm1_sable/w:resume tt_um_wasm1_sable/w:address tt_um_wasm1_sable/w:header tt_um_wasm1_sable/w:data tt_um_wasm1_sable/w:step
+expose tt_um_wasm1_wafer/w:state tt_um_wasm1_wafer/w:resume tt_um_wasm1_wafer/w:address tt_um_wasm1_wafer/w:header tt_um_wasm1_wafer/w:data tt_um_wasm1_wafer/w:step
 read_verilog -formal test/transfer.v
 prep -flatten -top transfer
 chformal -lower

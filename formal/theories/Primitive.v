@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Binary productions for all 161 instructions that do not transfer
    control. Static errors such as excessive alignment stay in typing. *)
-From Sable Require Export Pure Access LinearOp.
+From WAFER Require Export Pure Access LinearOp.
 From Coq Require Import List NArith Bool Lia.
 Import ListNotations.
 Module Primitive.

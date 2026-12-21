@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Relate physical guard registers to the logical packet in progress.
    Bits that are dead on the next edge may contain old data. *)
-From Sable Require Export GuardPort.
+From WAFER Require Export GuardPort.
 From Coq Require Import List NArith Bool Lia.
 Import ListNotations Words Peripheral PhysicalState Transactions GuardPort.
 Module PacketState.

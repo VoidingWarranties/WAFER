@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Popping a label joins its suspended operand segment. A then arm
    ending at else uses the saved PC, and a function end takes Return. *)
-From Sable Require Export Within.
+From WAFER Require Export Within.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Machine Retire World.
 Import Display.

@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Recover the fast replay frame without constructing a list of all
    register values at each idle or packet transition. *)
-From Sable Require Export QuickClock.
+From WAFER Require Export QuickClock.
 From Coq Require Import List NArith Bool Lia.
 Import ListNotations Processor Words Mirror PhysicalState Peripheral.
 Module Rapid.

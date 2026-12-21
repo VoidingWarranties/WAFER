@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Factor the issue clock into simultaneous writes and a mode decision.
    Each conditional expression below is reduced from the actual rule. *)
-From Sable Require Export NumWords.
+From WAFER Require Export NumWords.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Machine NumericPath NumWords.
 Module IntegerIssue.

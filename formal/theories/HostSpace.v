@@ -2,7 +2,7 @@
 (* Check a dense host configuration before materializing a single
    memory or table. The independent sparse path remains available
    without a host and does not have these desktop allocation limits. *)
-From Sable Require Export HostPool Allocation.
+From WAFER Require Export HostPool Allocation.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations.

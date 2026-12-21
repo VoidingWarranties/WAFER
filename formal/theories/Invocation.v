@@ -1,10 +1,10 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Restartable invocation. The snapshot after any ordinary return, Wasm
    trap or capacity stop is a coherent input to the next invocation. *)
-From Sable Require Export Rearm BoundedPort GateBoot.
+From WAFER Require Export Rearm BoundedPort GateBoot.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module Invocation.
   Local Open Scope N_scope.
   Local Opaque PowerModel.circuit Sequential.stream Sequential.tick.

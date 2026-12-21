@@ -2,7 +2,7 @@
 (* A finite host object space. The executable profile supplies typed
    callbacks, null tables, initially zero memories and scalar globals.
    Each namespace has its own compact WasmCert address sequence. *)
-From Sable Require Export EchoHost.
+From WAFER Require Export EchoHost.
 From Wasm Require Import datatypes operations typing instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations.

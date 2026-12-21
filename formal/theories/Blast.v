@@ -1,8 +1,8 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-(* Symbolically interpret every operation used in Sable. A partial lookup
+(* Symbolically interpret every operation used in WAFER. A partial lookup
    implementation may fail when a node is missing, but failure can never
    witness agreement on a checked output. *)
-From Sable Require Export Processor Combinational.
+From WAFER Require Export Processor Combinational.
 From Coq Require Import Bool Lia ZArith.
 Import TypedSyntax PrimTyped Combinational Processor.
 

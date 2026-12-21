@@ -1,9 +1,9 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Check producer and answer together, starting from reset. *)
-From Sable Require Export BootSeed Publication InstallCases.
+From WAFER Require Export BootSeed Publication InstallCases.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module BootReplay.
   Local Open Scope N_scope.
   Local Opaque BootSource.rom BootSeed.file BootLaunch.machine BootSeed.test Publication.verdict.

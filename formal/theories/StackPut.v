@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Common stack-producing transition, including the pre-write halt at
    capacity. Every row in this family has the same observable packet. *)
-From Sable Require Export Retire WasmWord.
+From WAFER Require Export Retire WasmWord.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Peripheral Machine Retire.
 Module StackPut.

@@ -4,7 +4,7 @@ from pathlib import Path
 import unittest
 
 from boot import catalogue
-from sable import F32, F64, I32, I64, MASK, Function, Global, Memory, Table
+from wafer import F32, F64, I32, I64, MASK, Function, Global, Memory, Table
 from station import simulate
 
 

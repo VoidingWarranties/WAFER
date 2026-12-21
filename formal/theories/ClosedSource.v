@@ -1,11 +1,11 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Discharge the host assumptions and decide all on-chip image bounds
    for modules with no imports. No requirement on the external heap. *)
-From Sable Require Export Exports BinaryCases.
+From WAFER Require Export Exports BinaryCases.
 From Wasm Require Import interpreter_func.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module ClosedSource.
   Local Open Scope N_scope.
   Module D:=Declarations.

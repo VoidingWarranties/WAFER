@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Import IntegralOp.
+From WAFER Require Import IntegralOp.
 Print Assumptions IntegralReal.divide.
 Print Assumptions IntegralReal.integer.
 Print Assumptions IntegralReal.amounts.

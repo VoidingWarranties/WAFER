@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* One physical macro can run the stateful conformance scripts
    through the external context and shared-store service. *)
-From Sable Require Export RelayChain RelayTest RelayFunds ReleaseProof.
+From WAFER Require Export RelayChain RelayTest RelayFunds ReleaseProof.
 From Coq Require Import List NArith Bool.
 Module RelayExamples.
   Import RelayCases.
@@ -21,7 +21,7 @@ Module RelayExamples.
       scripts b (fun p q=>Contact.possible p q=true) /\
       forall R,Connectivity.interpretation R -> ReleaseProof.implements b R /\ scripts b R.
   Proof.
-    destruct ReleaseProof.sable as [P [F [b [B [_ A]]]]].
+    destruct ReleaseProof.wafer as [P [F [b [B [_ A]]]]].
     split;[exact P|]. split;[exact F|]. exists b. split;[exact B|].
     split;[exact (checked _ _ (proj1 B) Connectivity.possible_interpretation)|].
     intros R H. exact (conj (A R H) (checked _ _ (proj1 B) H)).

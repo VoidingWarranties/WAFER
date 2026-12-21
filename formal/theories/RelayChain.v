@@ -3,7 +3,7 @@
    and Read are performed by the embedding and consume no chip
    cycles. Only the selected guard and the input bank can change at
    a switch. The processor state is continuous throughout. *)
-From Sable Require Export RelayLaunch.
+From WAFER Require Export RelayLaunch.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations TreeBench.

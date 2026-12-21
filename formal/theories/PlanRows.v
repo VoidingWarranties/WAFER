@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* The exact order and identity of the powered assignments.  A rising
    cell's state key and D wire must be the ones used by the register cut. *)
-From Sable Require Export SignalOrder PowerModel Sequential Exact.
+From WAFER Require Export SignalOrder PowerModel Sequential Exact.
 From Coq Require Import List Bool Lia Uint63.
 Import ListNotations CellLogic.
 Module PlanRows.

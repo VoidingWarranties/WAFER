@@ -1,6 +1,6 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Decode states for byte input, sign expansion and resumption. *)
-From Sable Require Export LebDigits.
+From WAFER Require Export LebDigits.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Peripheral Machine LebDigits.
 Module LebStep.

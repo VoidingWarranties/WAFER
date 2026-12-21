@@ -47,16 +47,16 @@ def large_negative(row):
 
 def loader(samples, target):
     rows = [
-        "From Sable Require Import RapidBoot Cut.",
+        "From WAFER Require Import RapidBoot Cut.",
         "From Coq Require Import List NArith ZArith Uint63.",
-        'Declare ML Module "sable_data.words".',
+        'Declare ML Module "wafer_data.words".',
         "Import ListNotations RapidBoot.",
         "Local Open Scope N_scope."
     ]
     vectors = {}
     special = any(large_negative(row) for _, row in samples)
     if special:
-        rows.append("From Sable Require Import RapidReject.")
+        rows.append("From WAFER Require Import RapidReject.")
 
     def blob(hex_string):
         if len(hex_string) <= 64 or special:
@@ -67,7 +67,7 @@ def loader(samples, target):
             values = bytes.fromhex(hex_string)
             emit(file, struct.pack(f"<{len(values)}Q", *values))
             rows.extend([
-                f'SableWords words_{label} "{file}".',
+                f'WAFERWords words_{label} "{file}".',
                 f'Definition {label} := Cut.as_list (fun i => Z.to_N (Uint63.to_Z i)) words_{label}.',
             ])
             vectors[hex_string] = label
@@ -115,7 +115,7 @@ def observed(call):
 
 def guests(samples, proof=None):
     rows = [
-        "From Sable Require Import RapidCalls.",
+        "From WAFER Require Import RapidCalls.",
         "From Coq Require Import List NArith.",
         "Import ListNotations RapidCalls.",
         "Local Open Scope N_scope.",

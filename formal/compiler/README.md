@@ -5,7 +5,7 @@ It has two immutable components.
 
 * [`boot/eval.wasm`](../../boot/eval.wat) is a 308-byte WebAssembly 1.0 module
   with a loop, two initialized byte tables and a private import
-  `sable.store : i32 → i32`.
+  `wafer.store : i32 → i32`.
 * [`boot/prepare.rom`](../../boot/prepare.rom) holds a program represented by
   22,178 pairs of earlier references. Its source is
   [`Request.prepare`](Request.v) and its dependencies in
@@ -27,7 +27,7 @@ universal proof that the bytecode itself implements the decision procedure.
 
 ## Check the compilation
 
-1. [`sable_terms.mlg`](sable_terms.mlg) reads the elaborated Rocq
+1. [`wafer_terms.mlg`](wafer_terms.mlg) reads the elaborated Rocq
    definitions. [`translate.py`](translate.py) generates both tree programs
    and proofs about them. The build checks 411 definitions. The trust
    boundary is the statement in [`TreeBoot.v`](../theories/TreeBoot.v)
@@ -57,21 +57,21 @@ universal proof that the bytecode itself implements the decision procedure.
    and checks the exact proposed rows. This part of the external controller
    does not run the instruction type checker. The processor has already
    decided whether the module is well typed.
-6. [`SableProof.sable`](../theories/SableProof.v) combines
+6. [`WAFERProof.wafer`](../theories/WAFERProof.v) combines
    [the trace proof](../theories/EndToEnd.v) with the indexed bank,
    [actual admission command](../theories/TreeRunner.v), external
    firewall, powered macro and Wasm observations. See the
    [proof guide](../README.md) for prerequisites. Run `make rocq-tree`
    to regenerate the proofs, audit their assumptions and replay them.
-7. [`ReleaseProof.sable`](../theories/ReleaseProof.v) connects this result
-   to the metal and device traces of the exact layout. Run `make rocq-sable`
+7. [`ReleaseProof.wafer`](../theories/ReleaseProof.v) connects this result
+   to the metal and device traces of the exact layout. Run `make rocq-wafer`
    for [the combined theorem and concrete witnesses](../release/theorem.md).
 
 ## Reading the theorem
 
 The same firmware and physical traces support two choices of client.
 
-* **Standalone.** `sable-tree` creates its import objects from the
+* **Standalone.** `wafer-tree` creates its import objects from the
   catalog and uses the [typed host](../station/README.md). The
   `finished` clause gives a response history, final publication flag,
   WasmCert reductions and effects on objects. With this service a
@@ -113,8 +113,8 @@ Use the pinned Rocq, HDL and WABT tools from the repository root.
 make tree-station-test
 wat2wasm formal/pilot/add.wat -o build/add.wasm
 ulimit -s 262144
-build/rocq/sable-tree --measure 3000000 build/add.wasm
-build/rocq/sable-tree --trace build/add.wasm --call add
+build/rocq/wafer-tree --measure 3000000 build/add.wasm
+build/rocq/wafer-tree --trace build/add.wasm --call add
 ```
 
 The first command after `ulimit` uses [`TreeCompute.scan`](../theories/TreeCompute.v).

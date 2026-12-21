@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Executable counterpart of the original ordered ROM expansion,
    byte cache, two input vectors, catalog count and two final pairs. *)
-From Sable Require Export ArenaCode.
+From WAFER Require Export ArenaCode.
 From Coq Require Import List NArith ZArith PeanoNat Bool Lia Uint63.
 From Coq Require PArray.
 Import ListNotations.

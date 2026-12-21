@@ -2,7 +2,7 @@
 (* The opcode-only signals are evaluated once, independently of data.
    The sign tests, operand size and architectural writeback mask are
    shared by the integer and floating-point instruction proofs. *)
-From Sable Require Export NumericPath.
+From WAFER Require Export NumericPath.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Machine NumericPath.
 Module NumWords.

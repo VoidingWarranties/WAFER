@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Export Hierarchy.
+From WAFER Require Export Hierarchy.
 From Coq Require Import List Bool.
 Import ListNotations.
 Module Layout.

@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* All paths from a selector through the null and signature checks.
    An out-of-bounds index never issues a read from the table. *)
-From Sable Require Export CallPrefix.
+From WAFER Require Export CallPrefix.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Peripheral Machine Retire BranchPrefix CallPrefix.
 Module TableClock.

@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Entering block, loop and both outcomes of if. One common rule
    installs the typed label or reports an exhausted control stack. *)
-From Sable Require Export Within.
+From WAFER Require Export Within.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Machine Retire World.
 Import Display.

@@ -2,7 +2,7 @@
 (* Macro operation is phrased on placed instances and voltages indexed by
    physical component.  There is no sequencing of Boolean cells and no
    separate equation for wires which are shorted together. *)
-From Sable Require Export RouteScene ClockPhases.
+From WAFER Require Export RouteScene ClockPhases.
 From Coq Require Import List Bool ZArith Uint63.
 Import ListNotations CellLogic.
 Module SwitchMacro.

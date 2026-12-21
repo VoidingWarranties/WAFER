@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Constant-time usage counters and indexed reads. A proof against
    the list machine covers every command, including illegal ones. *)
-From Sable Require Export TreeCache TreeBudget.
+From WAFER Require Export TreeCache TreeBudget.
 From Coq Require Import List NArith PeanoNat Bool Lia.
 Import ListNotations.
 Module TreeFast.

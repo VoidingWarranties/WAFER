@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Import FloatRoot.
+From WAFER Require Import FloatRoot.
 Print Assumptions RootBits.sqrt_digit.
 Print Assumptions RootBits.next.
 Print Assumptions RootBits.bounds.

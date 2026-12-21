@@ -2,10 +2,10 @@
 (* Both branches of the initial function lookup use the same
    host contract. The clock bound applies to a direct host entry.
    A local function can diverge. *)
-From Sable Require Export HostedReturn.
+From WAFER Require Export HostedReturn.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module HostedExecute.
   Local Open Scope N_scope.
   Import HostedEntry HostedState HostedGuard HostedReturn.

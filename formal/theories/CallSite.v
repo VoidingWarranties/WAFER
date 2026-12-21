@@ -1,10 +1,10 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Suspend a typed caller at its return address. Arguments remain in
    place at the top of its operand segment for the callee to take over. *)
-From Sable Require Export Links.
+From WAFER Require Export Links.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Machine Retire World.
-Import Sable.Display.Display.
+Import WAFER.Display.Display.
 Module CallSite.
   Local Open Scope N_scope.
   Local Opaque step Clock.next.

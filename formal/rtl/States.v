@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Export Hardware.
+From WAFER Require Export Hardware.
 Import ListNotations.
 Local Open Scope N_scope.
 Local Open Scope hw_scope.

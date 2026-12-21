@@ -14,7 +14,7 @@ module replay;
     supply1 VPWR;
     supply0 VGND;
 `endif
-    tt_um_wasm1_sable dut(
+    tt_um_wasm1_wafer dut(
 `ifdef GL_TEST
         .VPWR(VPWR), .VGND(VGND),
 `endif
@@ -31,7 +31,7 @@ module replay;
 `endif
     initial begin
         clk = 0;
-        file = $fopen("board/sable.bin","rb");
+        file = $fopen("board/wafer.bin","rb");
         if (!file) $fatal(1,"no trace");
         count = 0;
         seen = 0;

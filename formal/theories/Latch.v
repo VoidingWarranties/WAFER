@@ -2,7 +2,7 @@
 (* Two clock-buffer rounds, then the whole network propagates. The
    timing contract allows data nodes to retain charge while the clock
    pair changes. The control values are derived through their devices. *)
-From Sable Require Export StaticCell.
+From WAFER Require Export StaticCell.
 From Coq Require Import List Bool PeanoNat Lia.
 Import ListNotations Switch Settled StaticCell.
 Module Latch.

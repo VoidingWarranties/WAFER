@@ -1,10 +1,10 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Compress the *actual* instantiated and populated 8 MiB boot memory
    to just its nonzero cells. Avoid computing millions of list cells. *)
-From Sable Require Export BootLaunch.
+From WAFER Require Export BootLaunch.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module BootSparse.
   Local Open Scope N_scope.
   Local Notation len:=Declarations.len.

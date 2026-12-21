@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* The board check and the general implementation theorem choose the
    same floor, VDD contacts and switch implementations. *)
-From Sable Require Export ReleaseProof BoardImage.
+From WAFER Require Export ReleaseProof BoardImage.
 From Coq Require Import List NArith Bool Lia.
 Import ListNotations.
 Module BoardScope.
@@ -56,7 +56,7 @@ Module BoardScope.
       checked b (fun p q=>Contact.possible p q=true) /\
       forall R,Connectivity.interpretation R -> checked b R.
   Proof.
-    destruct ReleaseProof.sable as [G [F [b [M [_ T]]]]].
+    destruct ReleaseProof.wafer as [G [F [b [M [_ T]]]]].
     assert (K:forall R,Connectivity.interpretation R -> checked b R).
     { intros R H. exact (conj (T _ H) (BoardReplay.metal _ _ _ (proj1 M) H BoardImage.outputs)). }
     split;[exact G|]. split;[exact F|]. exists b.

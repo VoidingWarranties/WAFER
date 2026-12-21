@@ -11,7 +11,7 @@ import tempfile
 import boot
 from collect import Capture
 from generate import unsigned, write
-from sable import Trap
+from wafer import Trap
 
 
 def propose(code, calls):

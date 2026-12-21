@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Unsatisfiability of the single mismatch literal implies equality of
    every paired bit. A length mismatch or a missing node fails closed. *)
-From Sable Require Export Resolution Reference.
+From WAFER Require Export Resolution Reference.
 From Coq Require Import List Bool.
 Import ListNotations Aig Blast.
 

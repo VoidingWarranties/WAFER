@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Placement on the 3 by 4 Tiny Tapeout site grid. The long row rails
    meet like rails across alternating rows. Lower conductors are inset. *)
-From Sable Require Export LeafSummary.
+From WAFER Require Export LeafSummary.
 From Coq Require Import List Bool ZArith Lia.
 Import ListNotations GdsElement LeafSummary.
 

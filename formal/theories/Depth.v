@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* The typed label index determines either an ordinary record or the
    implicit function label, including at depth zero. *)
-From Sable Require Export Jump.
+From WAFER Require Export Jump.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Machine Retire World.
 Import Display.

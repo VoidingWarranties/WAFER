@@ -1,9 +1,9 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Open observations on the same metal trajectory, from cold reset and installation to a partially transmitted command. *)
-From Sable Require Export HostedPast.
+From WAFER Require Export HostedPast.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module HostedScope.
   Local Open Scope N_scope.
   Import HostedEntry HostedState HostedGuard TreeBench.

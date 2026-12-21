@@ -1,8 +1,8 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Canonical ASCII AIGER spelling and terminal map, including all
    three symbol tables. AIGER pin flags[0] is Verilog flags[2]. *)
-From Sable Require Export Aiger Format.
-From Sable Require Import GuardData.
+From WAFER Require Export Aiger Format.
+From WAFER Require Import GuardData.
 From Coq Require Import String DecimalString List Bool ZArith Uint63.
 Import ListNotations Format.
 Module GuardFile.

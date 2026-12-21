@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Preserve the original continuation PC across the reserved byte,
    table length and selector reads. *)
-From Sable Require Export BranchPrefix.
+From WAFER Require Export BranchPrefix.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Peripheral Machine Retire BranchPrefix.
 Module CallPrefix.

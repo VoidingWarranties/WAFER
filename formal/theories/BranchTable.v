@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Only the selected prefix of a branch table is fetched. Entries may
    use any valid, including non-minimal, unsigned LEB representation. *)
-From Sable Require Export BranchPrefix.
+From WAFER Require Export BranchPrefix.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Peripheral Machine Retire BranchPrefix.
 Module BranchTable.

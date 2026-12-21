@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* One read obtains a single snapshot at the first data byte. The
    core then uses the same shifter for payload and zero padding. *)
-From Sable Require Export Octets.
+From WAFER Require Export Octets.
 From Coq Require Import List NArith Lia Bool.
 Import ListNotations Processor Mirror Words PhysicalState Peripheral Packet Octets.
 Module ReadPacket.

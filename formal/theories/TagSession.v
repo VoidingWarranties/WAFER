@@ -1,10 +1,10 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Executable requests, gated memory transfers, stalls, command
    responses and callback events across a whole generation. *)
-From Sable Require Export TagChoice.
+From WAFER Require Export TagChoice.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Import Bench.
 Module TagSession.
   Local Open Scope N_scope.

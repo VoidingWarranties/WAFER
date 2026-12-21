@@ -7,7 +7,7 @@ module transfer(input wire clk, reset_n, input wire [7:0] rx, ctl);
     wire [2:0] step;
     wire [31:0] address;
     wire [63:0] data;
-    tt_um_wasm1_sable dut(.clk(clk),.rst_n(reset_n),.ena(1'b1),.ui_in(rx),
+    tt_um_wasm1_wafer dut(.clk(clk),.rst_n(reset_n),.ena(1'b1),.ui_in(rx),
         .uio_in(ctl),.uo_out(tx),.uio_out(flags),.state(state),.resume(resume),
         .address(address),.header(header),.data(data),.step(step));
 

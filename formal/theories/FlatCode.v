@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* The flat instruction reader agrees in both directions with the
    independent grammar used by the retirement proof. *)
-From Sable Require Export Zones Consumption.
+From WAFER Require Export Zones Consumption.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Reader.
 Import Consumption.

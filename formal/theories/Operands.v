@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Typed operand suffix represented top first. Lower addresses may
    contain caller frames or other live values and must be preserved. *)
-From Sable Require Export Pop.
+From WAFER Require Export Pop.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Peripheral Machine.
 Module Operands.

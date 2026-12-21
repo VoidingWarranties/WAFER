@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Import MemoryInstruction.
+From WAFER Require Import MemoryInstruction.
 Print Assumptions Choice.precise.
 Print Assumptions Choice.forbidden.
 Print Assumptions Choice.class.

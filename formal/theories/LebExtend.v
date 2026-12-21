@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* The same right shifter pads both signed and unsigned values. The
    return state can also request that a branch-table index be retained. *)
-From Sable Require Export LebStep.
+From WAFER Require Export LebStep.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Peripheral Machine LebDigits LebStep.
 Module LebExtend.

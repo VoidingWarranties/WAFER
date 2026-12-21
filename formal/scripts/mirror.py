@@ -20,7 +20,7 @@ def section(s, start, end=None):
 
 
 print("""(* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Export Mirror.
+From WAFER Require Export Mirror.
 Import ListNotations Mirror.
 Module Logic.
 Local Open Scope N_scope.""")

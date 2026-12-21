@@ -1,10 +1,10 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* A host reduction changes both the host state and the Wasm store.
    Carry the very same transition through all suspended callers. *)
-From Sable Require Export Behavior HostService.
+From WAFER Require Export Behavior HostService.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Machine Retire World.
-Import Sable.Display.Display.
+Import WAFER.Display.Display.
 Module Callback.
   Local Open Scope N_scope.
   Local Opaque step Clock.next.

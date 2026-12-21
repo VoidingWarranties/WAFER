@@ -3,7 +3,7 @@
    to its arbitrary initial bits. A failed validation or a trapping
    start leaves all earlier contexts selectable. Trapping start can
    still modify the store seen by those earlier guests. *)
-From Sable Require Export RelayTurn.
+From WAFER Require Export RelayTurn.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations TreeBench.

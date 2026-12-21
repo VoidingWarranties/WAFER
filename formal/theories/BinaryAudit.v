@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Import BinaryCases.
+From WAFER Require Import BinaryCases.
 Print Assumptions Consumption.measured.
 Print Assumptions Consumption.consumed.
 Print Assumptions LebGrammar.sound.

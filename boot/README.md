@@ -1,4 +1,4 @@
-# Sable C boot ROM
+# WAFER C boot ROM
 
 For the loader whose compilation and execution are proved for arbitrary
 candidate bytes, see the [verified evaluator](../formal/compiler/README.md).

@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Opening a label. A loop retains its record when branched to and
    has zero branch arity even when its fall-through result is nonempty. *)
-From Sable Require Export BlockStart.
+From WAFER Require Export BlockStart.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Peripheral Machine Retire BlockStart.
 Module OpenLabel.

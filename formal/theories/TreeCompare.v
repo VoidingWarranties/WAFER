@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Extensional correctness of the compiled comparison for the values
    on which the validator compares types, labels, indices or names. *)
-From Sable Require Export TreeGeneric TreeData.
+From WAFER Require Export TreeGeneric TreeData.
 From Wasm Require Import datatypes operations.
 From Coq Require Import List NArith Bool Lia.
 Module TreeCompare.
@@ -69,11 +69,11 @@ Module TreeCompare.
     - now rewrite (sequence _ vt _ _ F).
   Qed.
 
-  Definition compare:=code_Sable_TreeSearch_TreeSearch_same.
+  Definition compare:=code_WAFER_TreeSearch_TreeSearch_same.
   Lemma realizes {A} (a:A->tree) b (H:inj a) (K:TreeSearch.test b) s:
     runs (funrep (plain a) (funrep (plain a) (plain e_bool))) b s compare.
   Proof.
-    destruct (ok_Sable_TreeSearch_TreeSearch_same s)
+    destruct (ok_WAFER_TreeSearch_TreeSearch_same s)
       as [t [E [p [u [T0 G]]]]]. exists t. split;[exact E|].
     exists p,u. split;[exact T0|]. intros x tx ->.
     destruct (G (a x) _ eq_refl) as [w [L [q [v [W D]]]]].
@@ -99,22 +99,22 @@ Module TreeCompare.
     apply realizes;[exact H|]. intros x y.
     split;[exact (ssrbool.elimT eqtype.eqP)|intro E;subst;apply eqtype.eq_refl].
   Qed.
-  Definition member:=app code_Sable_TreeSearch_TreeSearch_member compare.
+  Definition member:=app code_WAFER_TreeSearch_TreeSearch_member compare.
   Lemma membership {A} (a:A->tree) (H:inj a) (dec:forall x y:A,{x=y}+{x<>y}) s:
     runs (funrep (plain a) (funrep (plain (e_list a)) (plain e_bool)))
       (fun x ys=>TreeSearch.chosen (in_dec dec x ys)) s member.
   Proof.
     apply (transport2 _ _ _ _ _ _ _ (TreeSearch.membership (decision dec) (correct dec) dec)).
-    exact (use (ok_Sable_TreeSearch_TreeSearch_member a s) (equality H dec s)).
+    exact (use (ok_WAFER_TreeSearch_TreeSearch_member a s) (equality H dec s)).
   Qed.
-  Definition dedup:=app code_Sable_TreeSearch_TreeSearch_distinct compare.
+  Definition dedup:=app code_WAFER_TreeSearch_TreeSearch_distinct compare.
   Lemma nodups {A} (a:A->tree) (H:inj a) (dec:forall x y:A,{x=y}+{x<>y}) s:
     runs (funrep (plain (e_list a)) (plain (e_list a))) (@nodup A dec) s dedup.
   Proof.
     apply (transport _ _ _ _ _ _ (TreeSearch.without_duplicates (decision dec) (correct dec) dec)).
-    exact (use (ok_Sable_TreeSearch_TreeSearch_distinct a s) (equality H dec s)).
+    exact (use (ok_WAFER_TreeSearch_TreeSearch_distinct a s) (equality H dec s)).
   Qed.
-  Definition rank:=app code_Sable_TreeSearch_TreeSearch_index compare.
+  Definition rank:=app code_WAFER_TreeSearch_TreeSearch_index compare.
   Lemma ranking {A} (a:A->tree) (H:inj a) (dec:forall x y:A,{x=y}+{x<>y}) s:
     runs (funrep (plain (e_list a)) (funrep (plain a) (plain e_N))) (@TypeKeys.rank A dec) s rank.
   Proof.
@@ -123,7 +123,7 @@ Module TreeCompare.
       induction xs as [|x xs IH];[reflexivity|]. cbn [TreeSearch.place TypeKeys.position].
       unfold decision,TreeSearch.chosen in *. destruct (dec x y);congruence. }
     apply (transport2 _ _ _ _ _ _ _ E).
-    exact (use (ok_Sable_TreeSearch_TreeSearch_index a s) (equality H dec s)).
+    exact (use (ok_WAFER_TreeSearch_TreeSearch_index a s) (equality H dec s)).
   Qed.
   Lemma choose {L M:Prop} {d:sumbool L M} {X} {R:rep X} {x y s e f g}
     (E:runs (plain e_bool) (TreeSearch.chosen d) s e)

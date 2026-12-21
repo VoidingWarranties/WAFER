@@ -2,10 +2,10 @@
 (* The runner sees only requests, a deadline and the processor pins.
    The equations below range over successful boot grants and all
    completed invocations including traps, stack and transport faults. *)
-From Sable Require Export TagBoot.
+From WAFER Require Export TagBoot.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Import Bench.
 Module TagSystem.
   Local Open Scope N_scope.

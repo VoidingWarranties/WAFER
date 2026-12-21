@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Executable store. Protected code, word slots, permission map and
    byte-addressed linear memory share the backing map implementation. *)
-From Sable Require Export IndexRam.
+From WAFER Require Export IndexRam.
 From Coq Require Import List NArith Bool Lia.
 Import ListNotations Peripheral IndexRam.
 Module RamPort.

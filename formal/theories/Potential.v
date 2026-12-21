@@ -2,7 +2,7 @@
 (* A metal shape takes the voltage of the labelled component it reaches.
    No representative selection or choice axiom is needed. This holds for
    every contact interpretation between the strict and permissive tests. *)
-From Sable Require Export WireLevels.
+From WAFER Require Export WireLevels.
 From Coq Require Import List Bool Uint63.
 Import ListNotations Contact Connectivity.
 Module Potential.

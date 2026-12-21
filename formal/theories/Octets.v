@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Arbitrary byte streams through the data register, including unused
    high bytes and old data in a partial transfer. *)
-From Sable Require Export Packet.
+From WAFER Require Export Packet.
 From Coq Require Import List NArith Lia Bool.
 Import ListNotations Processor Mirror Words PhysicalState Peripheral.
 Module Octets.

@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* The fast evaluator preserves successful and failed executions,
    transaction contents and exact cycle counts. *)
-From Sable Require Export BatchClock Closed.
+From WAFER Require Export BatchClock Closed.
 From Coq Require Import Bool NArith List.
 Import Peripheral.
 Module BatchRun.

@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* One accepted beat. The four working fields are the only changes in a
    well-formed transaction. Observation wires are sampled independently. *)
-From Sable Require Export Snapshot Addresses.
+From WAFER Require Export Snapshot Addresses.
 From Coq Require Import List NArith Lia Bool.
 Import ListNotations Processor Mirror Words PhysicalState.
 Module BusStep.

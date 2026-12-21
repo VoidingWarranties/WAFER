@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Import LebRun.
+From WAFER Require Import LebRun.
 Print Assumptions CodePort.advance.
 Print Assumptions CodePort.instruction.
 Print Assumptions LebDigits.joined.

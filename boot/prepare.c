@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// Sable's freestanding Wasm 1.0 boot program. No libc, allocator or imports.
+// WAFER's freestanding Wasm 1.0 boot program. No libc, allocator or imports.
 // The host snapshots candidate and catalog before entering prepare and protects
 // both ranges. Only a normal return with a sealed journal authorizes handoff.
 typedef unsigned char u8;

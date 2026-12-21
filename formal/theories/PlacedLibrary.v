@@ -1,8 +1,8 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Compute the transistor network at a powered master index.  The same
    geometry, including pin shapes, is used in the top-level assembly. *)
-From Sable Require Export LibraryIndex.
-From Sable Require Import LeafData.
+From WAFER Require Export LibraryIndex.
+From WAFER Require Import LeafData.
 From Coq Require Import List Bool Uint63.
 Import ListNotations.
 Module PlacedLibrary.

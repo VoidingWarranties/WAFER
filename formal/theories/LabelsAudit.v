@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Import MoveTop.
+From WAFER Require Import MoveTop.
 Print Assumptions Records.labels.
 Print Assumptions BlockStart.begin_block.
 Print Assumptions OpenLabel.encoding.

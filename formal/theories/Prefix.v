@@ -2,7 +2,7 @@
 (* The first instruction-boundary simulation. Decoding a prefix reads
    original code bytes, leaves every store object intact and records
    a checked continuation PC. *)
-From Sable Require Export Choice.
+From WAFER Require Export Choice.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Peripheral Machine Choice.
 Module Prefix.

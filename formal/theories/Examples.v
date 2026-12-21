@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Non-vacuity of the source-to-invocation bridge. The loop and recursive
    examples need no assumed return path. All byte offsets are inferred. *)
-From Sable Require Export ClosedSource.
+From WAFER Require Export ClosedSource.
 From Coq Require Import List NArith Strings.Byte.
 From Wasm Require Import datatypes.
 Import ListNotations.

@@ -2,10 +2,10 @@
 (* The executable host side of a guest session. The first invocation
    installs a sparse image. Later ones retain the heap, globals, table
    and callback history and replace only arguments and entry index. *)
-From Sable Require Export HostModule Session.
+From WAFER Require Export HostModule Session.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module EchoGuest.
   Local Open Scope N_scope.
   Import HostModule.

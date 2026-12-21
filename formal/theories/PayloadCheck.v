@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Export OpaquePayload.
+From WAFER Require Export OpaquePayload.
 From Coq Require Import List NArith.
 Import ListNotations BootVariation OpaquePayload.
 Module PayloadCheck.

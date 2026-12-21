@@ -2,7 +2,7 @@
 (* Validate initializers and segment placement without allocating a
    potentially four GiB list. Only imported globals and actual dimensions
    are needed. Arithmetic on endpoints does not wrap at 32 bits. *)
-From Sable Require Export Claims.
+From WAFER Require Export Claims.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations.

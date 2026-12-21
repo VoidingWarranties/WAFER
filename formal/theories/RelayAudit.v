@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Import RelayExamples.
+From WAFER Require Import RelayExamples.
 Print Assumptions RelaySteps.unwind_ok.
 Print Assumptions RelaySteps.executes.
 Print Assumptions RelayFixed.many.

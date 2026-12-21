@@ -19,7 +19,7 @@ import visits
 
 OUT = Path("build/arena")
 META = suite.HERE / "arena.json"
-LOAD = ["-Q", "build/rocq/Sable", "Sable", "-Q", str(OUT), "Profile"]
+LOAD = ["-Q", "build/rocq/WAFER", "WAFER", "-Q", str(OUT), "Profile"]
 FULL = ["-R", "build/rocq/deps/koika/coq", "Koika",
         "-R", "build/rocq/deps/wasm/theories", "Wasm", *LOAD]
 THEOREMS = [
@@ -31,7 +31,7 @@ THEOREMS = [
     "ArenaTrial.image", "ArenaTrial.expected", "ArenaTrial.decision", "ArenaTrial.within",
     "ArenaTrial.classified", "ArenaTrial.replay", "ArenaTrial.route",
     "TreeQuota.certified", "TreeTerminal.fair", "TreeResult.result", "TreeStage.exact",
-    "PanelStartup.same", "PanelBoot.contiguous", "ReleaseProof.sable",
+    "PanelStartup.same", "PanelBoot.contiguous", "ReleaseProof.wafer",
     "ArenaGuest.continues", "ArenaGuest.replay", "ArenaGuest.verify",
     "ArenaPanel.accept_run", "ArenaPanel.reject_run", "ArenaPanel.single",
     "ArenaPanel.route", "PanelSystem.sound", "PanelSchedule.replay",
@@ -40,9 +40,9 @@ THEOREMS = [
 
 def program(group, records, counters):
     prefix = "Time" + generate.label(group)
-    text = ["From Sable Require Import ArenaStamp.",
+    text = ["From WAFER Require Import ArenaStamp.",
             "From Coq Require Import List NArith ZArith Uint63.",
-            'Declare ML Module "sable_data.words".',
+            'Declare ML Module "wafer_data.words".',
             "Import ListNotations ArenaStamp.",
             "Local Open Scope N_scope."]
     vectors, digests = {}, {}
@@ -57,7 +57,7 @@ def program(group, records, counters):
             blob = struct.pack(f"<{len(raw)}Q", *raw)
             digests[file.name] = suite.sha(blob)
             generate.emit(file, blob)
-            text.extend([f'SableWords raw_{name} "{file}".',
+            text.extend([f'WAFERWords raw_{name} "{file}".',
                          f"Definition {name} := ArenaStamp.blob raw_{name}."])
             vectors[s] = name
         return vectors[s]
@@ -93,7 +93,7 @@ def program(group, records, counters):
 def conclusion(groups, profile):
     # Keep the expensive timing proofs separate. Wide out-of-range
     # indices must be rejected before eager conversion to unary naturals.
-    text = ["From Sable Require Import ArenaTrial.",
+    text = ["From WAFER Require Import ArenaTrial.",
             "From Profile Require " + " ".join("Time"+g for g in groups) + ".",
             "From Coq Require Import List NArith Bool.",
             "Import ListNotations.",
@@ -192,7 +192,7 @@ def audit(groups):
                *("Visit"+g+".verified" for g in groups),
                "Verdicts.inventory", "Verdicts.verified", "Verdicts.routed",
                "Scenario.inventory", "Scenario.verified", "Scenario.routed"]
-    lines = ["From Sable Require Import ArenaPanel.",
+    lines = ["From WAFER Require Import ArenaPanel.",
              "From Profile Require Verdicts Scenario " +
              " ".join("Time"+g+" Visit"+g for g in groups) + "."]
     source = OUT / "Inspect.v"
@@ -213,10 +213,10 @@ def replay(groups):
     remaining = {"Profile.Time"+g+".checked" for g in groups}
     remaining.update("Profile.Visit"+g+".verified" for g in groups)
     remaining.update({"Profile.Verdicts.verified", "Profile.Verdicts.routed",
-                      "Profile.Verdicts.inventory", "Sable.ReleaseProof.ReleaseProof.sable",
+                      "Profile.Verdicts.inventory", "WAFER.ReleaseProof.ReleaseProof.wafer",
                       "Profile.Scenario.inventory", "Profile.Scenario.routed", "Profile.Scenario.verified",
-                      "Sable.ArenaPanel.ArenaPanel.single", "Sable.ArenaGuest.ArenaGuest.replay",
-                      "Sable.ArenaTrial.ArenaTrial.replay", "Sable.ArenaProof.ArenaProof.bounded"})
+                      "WAFER.ArenaPanel.ArenaPanel.single", "WAFER.ArenaGuest.ArenaGuest.replay",
+                      "WAFER.ArenaTrial.ArenaTrial.replay", "WAFER.ArenaProof.ArenaProof.bounded"})
     with gzip.open(log, "wb", compresslevel=1) as output, subprocess.Popen(
             command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT) as p:
         for line in p.stdout:

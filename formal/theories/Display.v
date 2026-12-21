@@ -2,7 +2,7 @@
 (* Suspended operand segments and structured continuations, innermost
    first. The implicit function label lives in the frame, never in an
    additional hardware label slot. *)
-From Sable Require Export Zones MoveTop.
+From WAFER Require Export Zones MoveTop.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Machine Retire World.
 Module Display.

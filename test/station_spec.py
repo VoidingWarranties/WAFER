@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Replay the independent binaries and their assertions with sable-run.
+"""Replay the independent binaries and their assertions with wafer-run.
 
 The external interface here has no host dictionary. Report every case that
 requires host bindings or cross-instance aliasing separately. WABT parses
@@ -14,7 +14,7 @@ import re
 import subprocess
 import tempfile
 
-from sable import Reader, TRAPS
+from wafer import Reader, TRAPS
 from spec import compile_wast, verify_value
 
 
@@ -111,7 +111,7 @@ def check(command, event):
 
 def run(path, module, calls, seed, clocks):
     cmd = ["prlimit", "--as=1073741824", "--stack=268435456", "--",
-           "build/rocq/sable-run", "--seed", str(seed), "--limit", "3000000000", path]
+           "build/rocq/wafer-run", "--seed", str(seed), "--limit", "3000000000", path]
     for c in calls:
         action = c["action"]
         key = action["field"].encode().hex()

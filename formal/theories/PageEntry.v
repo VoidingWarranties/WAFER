@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* The zero following memory.size or memory.grow is a literal byte.
    A multi-byte LEB zero is not an alternative encoding here. *)
-From Sable Require Export MemoryEntry.
+From WAFER Require Export MemoryEntry.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Peripheral Machine Retire.
 Module PageEntry.

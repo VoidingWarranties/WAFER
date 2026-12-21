@@ -2,7 +2,7 @@
 (* Compact store descriptions. A match records the original slot, not
    merely the type or value. Equal values at different addresses remain
    distinguishable, and aliases are allowed. *)
-From Sable Require Export Install Segments.
+From WAFER Require Export Install Segments.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations.

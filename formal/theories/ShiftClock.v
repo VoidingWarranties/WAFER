@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Export ShiftBits DivPath.
+From WAFER Require Export ShiftBits DivPath.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Machine NumericPath NumWords PermutationBits.
 Module ShiftClock.

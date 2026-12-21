@@ -1,8 +1,8 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Check both circuit interpretations independently. Resolution witnesses
    are hints for the mismatch formula reconstructed here. *)
-From Sable Require Export GuardFile GuardNext Compare.
-From Sable Require Import GuardData.
+From WAFER Require Export GuardFile GuardNext Compare.
+From WAFER Require Import GuardData.
 From Coq Require Import List Bool ZArith Lia Uint63.
 Import ListNotations.
 Module GuardCheck.

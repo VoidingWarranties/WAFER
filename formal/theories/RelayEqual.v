@@ -2,7 +2,7 @@
 (* Compare the mutable part of the post-store, including unexported
    globals, memory limits and every byte. The reduction and device
    invariants account for all immutable objects. *)
-From Sable Require Export RelayBank.
+From WAFER Require Export RelayBank.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations.

@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Export Decoder.
+From WAFER Require Export Decoder.
 Import ListNotations Bus.
 Local Open Scope N_scope.
 Local Open Scope hw_scope.

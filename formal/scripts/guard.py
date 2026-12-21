@@ -10,12 +10,12 @@ from boot import IMAGE, PORTS, ROM
 
 root = Path("build/rocq")
 cmd = """From Coq Require Import List.
-From Sable Require Import Handoff.
+From WAFER Require Import Handoff.
 Import ListNotations.
 Set Printing Width 2000.
 Eval vm_compute in Handoff.table.
 """
-out = subprocess.run(["coqtop", "-quiet", "-Q", str(root / "Sable"), "Sable"],
+out = subprocess.run(["coqtop", "-quiet", "-Q", str(root / "WAFER"), "WAFER"],
                      input=cmd, text=True, check=True, capture_output=True)
 match = re.search(r"= \[([0-9;\s]+)\]\s*: list nat", out.stdout)
 if not match:
@@ -45,8 +45,8 @@ localparam [32:0] SNAPSHOT_LIMIT = 33'd{spans[1][1]};
 localparam [31:0] BOOT_GLOBALS = 32'd{len(m['globals'])};
 localparam [31:0] BOOT_FUNCTIONS = 32'd{len(m['functions'])};
 """)
-(root / "Sable/GuardBits.v").write_text(f"""From Coq Require Import NArith.
-From Sable Require Import Handoff.
+(root / "WAFER/GuardBits.v").write_text(f"""From Coq Require Import NArith.
+From WAFER Require Import Handoff.
 Import Handoff.
 Definition lut := 0x{literal}%N.
 Definition select (i:nat) := N.land (N.shiftr lut (4*N.of_nat i)) 15.

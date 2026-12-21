@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Interpret every prefix of a boot using the indexed bank.  The
    output stream is exposed before the host chooses an import store. *)
-From Sable Require Export TreeRunner EndToEnd.
+From WAFER Require Export TreeRunner EndToEnd.
 From Coq Require Import List NArith Bool Lia.
 Import ListNotations.
 Module TreeResult.

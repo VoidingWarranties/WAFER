@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Import PageRun.
+From WAFER Require Import PageRun.
 Print Assumptions Machine.remains.
 Print Assumptions Machine.keep.
 Print Assumptions StackPort.memory.

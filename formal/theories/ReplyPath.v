@@ -1,10 +1,10 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Two distinct exits from a host service: refusal on the final request
    byte, and a full value stack after the host already committed. *)
-From Sable Require Export ReplyState.
+From WAFER Require Export ReplyState.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Machine Retire World.
-Import Sable.Display.Display.
+Import WAFER.Display.Display.
 Module ReplyPath.
   Local Open Scope N_scope.
   Local Opaque step Clock.next.

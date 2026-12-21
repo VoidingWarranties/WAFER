@@ -1,10 +1,10 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* A static call dictionary. All table entries are linked in this
    instance, with duplicate types represented by a single key. *)
-From Sable Require Export Within Signatures.
+From WAFER Require Export Within Signatures.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Machine Retire World.
-Import Sable.Display.Display.
+Import WAFER.Display.Display.
 Module Links.
   Local Open Scope N_scope.
   Module G:=Signatures.

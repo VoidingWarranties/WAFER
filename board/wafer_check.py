@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Compare a selected Sable chip with the all-opcode pin trace, a clock at a time."""
+"""Compare a selected WAFER chip with the all-opcode pin trace, a clock at a time."""
 
 
-def check(tt, path="sable.bin"):
+def check(tt, path="wafer.bin"):
     """Run with the demo board in ASIC_RP_CONTROL and all other drivers off."""
     sample = bytearray(3)
     reset = None

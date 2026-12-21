@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Index digital levels by the actual component labels used in the
    layout, so every metal alias has one and the same signal. *)
-From Sable Require Export RouteSeal WaveCircuit.
+From WAFER Require Export RouteSeal WaveCircuit.
 From Coq Require Import List Bool ZArith Lia Uint63.
 Import ListNotations CellLogic.
 Module WireLevels.

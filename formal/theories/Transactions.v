@@ -1,6 +1,6 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 From Coq Require Import List Arith NArith Bool Lia.
-From Sable Require Import Wire.
+From WAFER Require Import Wire.
 Import ListNotations Wire.
 
 Module Transactions.

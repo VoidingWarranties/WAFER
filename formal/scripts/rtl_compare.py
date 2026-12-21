@@ -13,7 +13,7 @@ import shutil
 import subprocess
 from tempfile import TemporaryDirectory
 
-TOP = "tt_um_wasm1_sable"
+TOP = "tt_um_wasm1_wafer"
 ROOT = Path("build/rocq")
 REFERENCE = "5651a31679f816ec8b1ce410a7d3b9c7f44621e3"
 OUT = ROOT / "cec"
@@ -46,7 +46,8 @@ def historical_core():
                 raise SystemExit(f"Missing historical source {blob}. Run this optional check "
                                  f"in a full clone or run 'git fetch origin {REFERENCE}'.")
             path = Path(directory) / name
-            path.write_bytes(result.stdout)
+            # The pre-Kôika reference used the original top-level identifier.
+            path.write_bytes(result.stdout.replace(b"tt_um_wasm1_sable", TOP.encode()))
             files.append(str(path))
         print(f"Comparing with Git revision {REFERENCE}", flush=True)
         return read("old", files)
@@ -126,8 +127,8 @@ def compile_aig(label, module):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mutate", action="store_true", help="swap two next-state outputs")
-    parser.add_argument("--candidate", choices=["src/sable.v", str(ROOT / "sable.v")],
-                        default=str(ROOT / "sable.v"))
+    parser.add_argument("--candidate", choices=["src/wafer.v", str(ROOT / "wafer.v")],
+                        default=str(ROOT / "wafer.v"))
     args = parser.parse_args()
     abc = shutil.which("yosys-abc") or shutil.which("berkeley-abc")
     require(abc, "missing ABC")

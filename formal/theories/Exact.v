@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* A canonical printer used backwards. Every byte, including separators
    and escaped identifier terminators, must match the supplied stream. *)
-From Sable Require Export Format.
+From WAFER Require Export Format RouteName.
 From Coq Require Import List String Bool ZArith.
 Import ListNotations Format CellLogic.
 
@@ -9,7 +9,7 @@ Module Exact.
   Local Open Scope string_scope.
   Local Open Scope list_scope.
   Local Open Scope uint63_scope.
-  Definition header := ascii "module tt_um_wasm1_sable (clk,
+  Definition header := ascii "module " ++ ascii route_top ++ ascii " (clk,
     ena,
     rst_n,
     VPWR,

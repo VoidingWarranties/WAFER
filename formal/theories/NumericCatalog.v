@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* A total byte decoder, typed outcomes and progress for every numeric
    instruction, including unsuccessful division and float conversion. *)
-From Sable Require Export ArithmeticTable.
+From WAFER Require Export ArithmeticTable.
 From Coq Require Import List NArith Bool Lia.
 Import ListNotations ArithmeticRow ArithmeticTable NumericInstruction.
 Module NumericCatalog.

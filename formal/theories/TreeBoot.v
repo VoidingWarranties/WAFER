@@ -2,21 +2,21 @@
 (* Total refinement for the generated loader program. The evaluator
    knows only trees. Neither acceptance nor the trace length is an
    assumption. The following equivalences quantify over arbitrary inputs. *)
-From Sable Require Export TreeEmit.
+From WAFER Require Export TreeEmit.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith Bool Lia.
 Import ListNotations.
 Module TreeBoot.
   Import Sapling Vine.
   Local Open Scope N_scope.
-  Definition program:=Sapling.app code_Sable_Request_Request_prepare env.
+  Definition program:=Sapling.app code_WAFER_Request_Request_prepare env.
   Definition bytes:=e_list e_N.
   Definition encode:=e_prod (e_prod bytes e_N) bytes.
   Definition input xs n ys:=encode (xs,n,ys).
   Theorem runs_all xs n ys:eval (input xs n ys) program (bytes (Request.prepare (xs,n,ys))).
   Proof.
     exact (result _ _ _ _
-      (use (ok_Sable_Request_Request_prepare (input xs n ys))
+      (use (ok_WAFER_Request_Request_prepare (input xs n ys))
         (Vine.read encode (xs,n,ys) (ask (input xs n ys))))).
   Qed.
   Local Opaque program Request.prepare.

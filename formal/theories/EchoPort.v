@@ -2,10 +2,10 @@
 (* Each controller request commits one offer with the response
    visible to the actual guard. The callback closure and ROM are
    installed once and reused for all guest handshakes. *)
-From Sable Require Export EchoBoot EchoGuest BootRam RamLink.
+From WAFER Require Export EchoBoot EchoGuest BootRam RamLink.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module EchoPort.
   Local Open Scope N_scope.
   Local Opaque GuardStore.probe GuardStore.send GuardRun.latch GuardRun.output.

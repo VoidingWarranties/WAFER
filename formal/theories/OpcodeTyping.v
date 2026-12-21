@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Match the concrete numeric opcode table to WasmCert's static typing
    rules in both directions. The stack prefixes can be arbitrary. *)
-From Sable Require Export NumericCatalog.
+From WAFER Require Export NumericCatalog.
 From Wasm Require Export typing_inversion.
 From Coq Require Import List NArith Bool Lia.
 Import ListNotations ArithmeticRow ArithmeticTable.

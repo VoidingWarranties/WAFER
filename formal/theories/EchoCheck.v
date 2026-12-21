@@ -1,10 +1,10 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* A hosted transcript records the exact type and raw bits of every
    callback argument as well as entry, elapsed clocks and return value. *)
-From Sable Require Export EchoProof Runner.
+From WAFER Require Export EchoProof Runner.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module EchoCheck.
   Local Open Scope N_scope.
   Local Opaque Rapid.run QuickLogic.update EchoGuest.device Compact.predict

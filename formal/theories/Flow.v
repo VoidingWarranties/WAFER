@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Lifting principal WasmCert reductions through the untouched operand
    prefix and control context. Nonempty reductions witness progress. *)
-From Sable Require Export MemoryStep.
+From WAFER Require Export MemoryStep.
 From Coq Require Import List Relations Relation_Operators Lia.
 Import ListNotations.
 Module Flow.

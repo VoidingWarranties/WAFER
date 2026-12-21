@@ -22,7 +22,7 @@ def payload(root, name, values):
 def header(f, arrays=True):
     prefix = "Uint63 PArray " if arrays else ""
     print(f"From Coq Require Import {prefix}List. Import ListNotations.", file=f)
-    print('Declare ML Module "sable_data.words".', file=f)
+    print('Declare ML Module "wafer_data.words".', file=f)
 
 
 def include(f, root, names):
@@ -30,7 +30,7 @@ def include(f, root, names):
         path = root / (name + ".bin")
         if '"' in str(path):
             raise ValueError(path)
-        print(f'SableWords {name} "{path}".', file=f)
+        print(f'WAFERWords {name} "{path}".', file=f)
 
 
 def problem(root, graph, f):
@@ -57,7 +57,7 @@ def solver(root, f):
 
 def blocks(f, root, names):
     """Load large primitive arrays as smaller literals for coqchk."""
-    print("From Sable Require Import BlockData.", file=f)
+    print("From WAFER Require Import BlockData.", file=f)
     for name in names:
         path = root / (name + ".bin")
         chunk = 16384 * 8

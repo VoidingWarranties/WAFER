@@ -2,7 +2,7 @@
 (* A second implementation of the FPGA equations in an independently
    bit-blastable language. Inputs are followed by the 180 latch outputs.
    Clock is port zero. A trace samples one rising edge per evaluation. *)
-From Sable Require Export BitNet GuardPort GuardBits.
+From WAFER Require Export BitNet GuardPort GuardBits.
 From Coq Require Import List NArith Bool Lia.
 Import ListNotations Words BitNet.
 Module GuardLogic.

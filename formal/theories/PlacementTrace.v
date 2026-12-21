@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* A true placement bit can only come from reading an instance in the
    main GDS structure. Its exposed mask rectangles persist to the end. *)
-From Sable Require Export Hierarchy.
+From WAFER Require Export Hierarchy.
 From Coq Require Import List Bool Lia ZArith Uint63.
 Import ListNotations.
 Module PlacementTrace.

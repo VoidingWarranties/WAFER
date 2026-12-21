@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Export States.
+From WAFER Require Export States.
 Import ListNotations.
 Local Open Scope N_scope.
 Local Open Scope hw_scope.

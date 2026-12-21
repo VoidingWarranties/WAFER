@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Finite service windows, even when the last edge is in the middle
    of a transaction. A timeout is a resource outcome of the supervisor. *)
-From Sable Require Export Bench.
+From WAFER Require Export Bench.
 From Coq Require Import List NArith Bool Lia.
 Import ListNotations Bench.
 Module Window.

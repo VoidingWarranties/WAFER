@@ -3,7 +3,7 @@
    The WasmCert AST uses unary naturals for these fields. Reducing the
    short-circuit validity check lazily avoids constructing the whole
    index in the VM. The machine run is still checked by reflection. *)
-From Sable Require Export RapidBoot.
+From WAFER Require Export RapidBoot.
 From Coq Require Import List NArith Bool.
 Import ListNotations.
 Module RapidReject.

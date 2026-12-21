@@ -3,10 +3,11 @@
 """Fail closed on Netgen's hierarchical comparison, including leaf mismatches."""
 from pathlib import Path
 import json
+import os
 import re
 import sys
 
-TOP = "tt_um_wasm1_sable"
+TOP = os.environ.get("ROUTE_TOP", "tt_um_wasm1_wafer")
 PINS = {"clk", "ena", "rst_n", "VPWR", "VGND"} | {
     f"{port}[{i}]" for port in ["ui_in", "uo_out", "uio_in", "uio_out", "uio_oe"]
     for i in range(8)

@@ -2,7 +2,7 @@
 (* A failed callback read is meaningful only if the service retained
    the corresponding native invocation and the trap it produced.
    Ordinary port faults alone cannot supply this evidence. *)
-From Sable Require Export RelayBank RelayFixed.
+From WAFER Require Export RelayBank RelayFixed.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func contexts.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations.

@@ -2,10 +2,10 @@
 (* The second client permits arbitrary conforming hosts and existing
    import addresses. Only the admissibility of commands is required.
    Interlocks and publication are derived from the protocol. *)
-From Sable Require Export PanelBus TreeClientCalls.
+From WAFER Require Export PanelBus TreeClientCalls.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display TreeBench.
+Import ListNotations World WAFER.Display.Display TreeBench.
 Module PanelClient.
   Import TreeBenchCalls.
   Local Open Scope N_scope.

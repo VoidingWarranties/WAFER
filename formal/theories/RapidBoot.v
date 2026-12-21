@@ -2,7 +2,7 @@
 (* A certificate is an exact input tuple and a proposed clock count and
    result code. Recheck by reducing the certified schedule, including the
    actual bootstrap process and the independent receipt. *)
-From Sable Require Export Rapid BurstBoot.
+From WAFER Require Export Rapid BurstBoot.
 From Coq Require Import List NArith Bool Lia.
 Import ListNotations.
 Module RapidBoot.

@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Import CountClock.
+From WAFER Require Import CountClock.
 Print Assumptions PermutationBits.compose.
 Print Assumptions PermutationBits.equal.
 Print Assumptions PermutationBits.cycle.

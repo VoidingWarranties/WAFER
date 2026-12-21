@@ -1,10 +1,10 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Boot witnesses include a completed run of both circuits, the
    WasmCert reduction of the loader, and the publication decision. *)
-From Sable Require Export Bench.
+From WAFER Require Export Bench.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Import Bench.
 Module BenchBoot.
   Local Open Scope N_scope.

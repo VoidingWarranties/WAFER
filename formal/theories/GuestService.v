@@ -2,10 +2,10 @@
 (* A well-typed guest cannot manufacture a storage fault. Induct on
    the remaining acknowledged edges. At a callback use totality of
    this particular host and preservation of the page bounds. *)
-From Sable Require Export GuestImage EchoRoot.
+From WAFER Require Export GuestImage EchoRoot.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Import Processor Mirror.
 Module GuestService.
   Local Open Scope N_scope.

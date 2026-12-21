@@ -2,7 +2,7 @@
 (* The demo board drives inputs before an edge and compares outputs
    after it. GateDialogue samples immediately before edges. One trailing
    observation exposes the final answer, independently of the next input. *)
-From Sable Require Export PulseRun MetalProof Choice.
+From WAFER Require Export PulseRun MetalProof Choice.
 From Coq Require Import List NArith Bool Lia.
 Import ListNotations Processor Mirror PhysicalState.
 Module BoardReplay.

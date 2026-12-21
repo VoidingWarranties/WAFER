@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Generated from formal/rtl with Kôika. Edit the Coq definitions.
 `default_nettype none
-module tt_um_wasm1_sable(
+module tt_um_wasm1_wafer(
     input wire [7:0] ui_in, output wire [7:0] uo_out,
     input wire [7:0] uio_in, output wire [7:0] uio_out, uio_oe,
     input wire ena, clk, rst_n);

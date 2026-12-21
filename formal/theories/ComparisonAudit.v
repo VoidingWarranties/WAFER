@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Import IntegerCompare.
+From WAFER Require Import IntegerCompare.
 Print Assumptions Carry.full.
 Print Assumptions Carry.borrow.
 Print Assumptions Carry.add.

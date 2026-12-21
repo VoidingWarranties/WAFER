@@ -1,6 +1,6 @@
 ## How it works
 
-Sable fetches and executes all 172 WebAssembly 1.0 opcodes. It supports
+WAFER (Wasm ASIC Formal Equivalence and Refinement) fetches and executes all 172 WebAssembly 1.0 opcodes. It supports
 i32, i64, f32 and f64 values, structured control, calls, linear memory and
 traps. It has no post-1.0 instructions.
 
@@ -28,8 +28,8 @@ uio[3] and uio[2] high. It remains there until the host asserts ready.
 For a quick fault test, drive both ready and fault high for one rising
 edge. The core halts with uio[6] and uio[5] high and status 10 on uo.
 
-For an execution test, use the supplied board/sable_board.py and
-board/sable_image.py with the demo board in ASIC_RP_CONTROL mode. Run
+For an execution test, use the supplied board/wafer_board.py and
+board/wafer_image.py with the demo board in ASIC_RP_CONTROL mode. Run
 the example that computes 5 factorial. Successful completion sets uio[5]
 high with uio[6] low and uo equal to zero. The result in external value
 slot zero should be 120. Reset to begin another invocation.
@@ -45,18 +45,18 @@ every instruction and cannot run from just the input switches.
 
 ### Demo board session
 
-Copy sable_board.py and sable_image.py from the board directory to the
+Copy wafer_board.py and wafer_image.py from the board directory to the
 demo board. With the project available in the shuttle index and the input
 switches off, enter the following at the MicroPython prompt.
 
 ```python
 from ttboard.demoboard import DemoBoard
 from ttboard.mode import RPMode
-from sable_board import run
-from sable_image import IMAGE
+from wafer_board import run
+from wafer_image import IMAGE
 tt = DemoBoard.get()
 tt.mode = RPMode.ASIC_RP_CONTROL
-tt.shuttle.tt_um_wasm1_sable.enable()
+tt.shuttle.tt_um_wasm1_wafer.enable()
 print(run(tt, IMAGE))
 ```
 
@@ -65,7 +65,7 @@ requests and prints 120. It releases the bidirectional pins afterward.
 The demo uses a small sparse memory image. Larger programs need a host
 with enough storage for the live module and stacks.
 
-To check every opcode, also copy sable_check.py and sable.bin to the
-board. Run `from sable_check import check` then `print(check(tt))`. The
+To check every opcode, also copy wafer_check.py and wafer.bin to the
+board. Run `from wafer_check import check` then `print(check(tt))`. The
 check compares all output pins to a recorded trace and returns 31233
 when every clock matches. The final trap is intentional.

@@ -2,7 +2,7 @@
 (* The evaluator's physical memory profile. All code and descriptor
    reads use the installed Wasm image. Only three value slots, three
    control slots and a one-use response latch are writable. *)
-From Sable Require Export TreeWasm Rapid TreePermit.
+From WAFER Require Export TreeWasm Rapid TreePermit.
 From Coq Require Import List NArith Bool Lia.
 Import ListNotations Peripheral.
 Module TreeBus.

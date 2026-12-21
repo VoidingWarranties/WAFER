@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Export Install BinaryCases.
+From WAFER Require Export Install BinaryCases.
 From Wasm Require Import interpreter_func instantiation_func.
 From Coq Require Import NArith List.
 Import ListNotations.

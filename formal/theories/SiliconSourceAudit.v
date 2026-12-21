@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Import SiliconSource.
+From WAFER Require Import SiliconSource.
 Print Assumptions SiliconSource.package.
 Print Assumptions SiliconSource.closed.
 Print Assumptions SiliconSource.hosted.

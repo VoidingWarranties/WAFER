@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Independent negative tests on the actual evidence. Every fault is a
    proposition about a rejected instance, checked by the kernel. *)
-From Sable Require Import Routed GateData.
+From WAFER Require Import Routed GateData.
 From Coq Require Import List.
 Import ListNotations PowerModel GateInstance CellLogic.
 

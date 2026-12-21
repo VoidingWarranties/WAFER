@@ -2,10 +2,10 @@
 (* Executable constraints on deployment. All callback identities are
    supplied by the echo host. One memory and one table per instance
    remain the independent WebAssembly validity conditions. *)
-From Sable Require Export HostSpace Deploy.
+From WAFER Require Export HostSpace Deploy.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module HostFit.
   Import HostPool.
   Local Open Scope N_scope.

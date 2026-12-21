@@ -23,7 +23,7 @@ def drive(code, count, catalog, requests):
         guest, env = Path(folder) / "guest", Path(folder) / "catalog"
         guest.write_bytes(code)
         env.write_bytes(catalog)
-        cmd = ["prlimit", "--stack=268435456", "--", "build/rocq/sable-run",
+        cmd = ["prlimit", "--stack=268435456", "--", "build/rocq/wafer-run",
                "--trace", "--catalog", unsigned(count, 32), str(env), str(guest)]
         for name, *args in requests:
             if not isinstance(name, str):
@@ -76,7 +76,7 @@ def propose(code, count, catalog, requests):
 
 def render(row, target):
     prelude = loader([("candidate.wasm", row)], target)
-    lines = [prelude, "From Sable Require Import TagCases.",
+    lines = [prelude, "From WAFER Require Import TagCases.",
              "Theorem boot_proof : RapidBoot.verified example_0.",
              "Proof. exact (List.Forall_inv checked). Qed."]
     if row["kind"] in FAILURE:

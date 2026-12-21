@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Export DevicesFromMask.
+From WAFER Require Export DevicesFromMask.
 From Coq Require Import List Bool ZArith Permutation.
 Import ListNotations Contact GdsElement LeafGeometry LeafWire DevicesFromMask.
 

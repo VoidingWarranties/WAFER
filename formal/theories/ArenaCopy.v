@@ -2,7 +2,7 @@
 (* Second pass of collection. Materialize each marked pair once, using
    the relocation of its children. The reference addresses returned
    to all roots agree with the specified collection. *)
-From Sable Require Export ArenaMark.
+From WAFER Require Export ArenaMark.
 From Coq Require Import List NArith ZArith PeanoNat Bool Lia Uint63.
 From Coq Require PArray.
 Import ListNotations.

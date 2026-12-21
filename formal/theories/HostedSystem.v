@@ -2,10 +2,10 @@
 (* Existing Wasm store, typed imports, directly re-exported functions
    and starts. The new client uses the floor and contact interpretation
    in the original digital macro theorem. *)
-From Sable Require Export HostedScope ReleaseProof.
+From WAFER Require Export HostedScope ReleaseProof.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module HostedSystem.
   Local Open Scope N_scope.
   Import TreeBench.
@@ -64,12 +64,12 @@ Module HostedSystem.
     intros B H. split;[exact (ReleaseProof.system _ _ B H)|].
     intros xs n ys I hf h x s d e C K. exact (correct b R h x s d e xs n ys B H I C K).
   Qed.
-  Theorem sable:TreeGuardEnd.physical /\ EndToEnd.firmware /\
+  Theorem wafer:TreeGuardEnd.physical /\ EndToEnd.firmware /\
     exists b,MetalProof.package b /\
       implements b (fun p q=>Contact.possible p q=true) /\
       forall R,Connectivity.interpretation R -> implements b R.
   Proof.
-    destruct ReleaseProof.sable as [G [F [b [M _]]]].
+    destruct ReleaseProof.wafer as [G [F [b [M _]]]].
     split;[exact G|]. split;[exact F|]. exists b. split;[exact M|].
     split;[exact (system _ _ (proj1 M) Connectivity.possible_interpretation)|].
     intros R H. exact (system _ _ (proj1 M) H).

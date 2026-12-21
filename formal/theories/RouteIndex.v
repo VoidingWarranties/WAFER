@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Project the two lookup structures used by the layout reader. Neither
    projection depends on the order of the extracted GDS library cells. *)
-From Sable Require Export PlanRows Hierarchy.
+From WAFER Require Export PlanRows Hierarchy.
 From Coq Require Import List Bool Lia ZArith Uint63.
 Import ListNotations CellLogic.
 Module RouteIndex.

@@ -2,7 +2,7 @@
 (* WasmCert passes a partial application of check_single to fold_left.
    It is only called on the immediate children of a structured opcode.
    A proof for those operands suffices. *)
-From Sable Require Export TreeData.
+From WAFER Require Export TreeData.
 From Wasm Require Import datatypes type_checker.
 From Coq Require Import List.
 Module TreeFold.

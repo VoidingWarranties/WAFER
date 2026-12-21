@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Close the feedback loop of the exact ASCII AIGER controller, including
    the initial edge from arbitrary uninitialized latches. *)
-From Sable Require Export GuardRange.
+From WAFER Require Export GuardRange.
 From Coq Require Import List NArith Bool Lia.
 Import ListNotations Words BitNet.
 Module GuardRun.

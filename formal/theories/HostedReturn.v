@@ -2,10 +2,10 @@
 (* A complete root mailbox invocation. The handler determines
    whether a refusal is a host trap or a transport fault. Preserve
    the actual store and return bits, even after a change in heap size. *)
-From Sable Require Export HostedGuard HostedClock.
+From WAFER Require Export HostedGuard HostedClock.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module HostedReturn.
   Local Open Scope N_scope.
   Import HostedEntry HostedState HostedGuard.

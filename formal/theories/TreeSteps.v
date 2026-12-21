@@ -1,10 +1,10 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Independent semantics of each bytecode operation. Each reduction
    uses the actual store built by WasmCert instantiation. *)
-From Sable Require Export TreeHost.
+From WAFER Require Export TreeHost.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 From Coq Require Import Relations.Relation_Operators.
 Module TreeSteps.
   Import TreeHost TreeControl.

@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* End-to-end checks of the three boundary cases in test/station.py.
    Every test has a single loader run. Calls share their previous store. *)
-From Sable Require Export RapidCalls.
+From WAFER Require Export RapidCalls.
 From Coq Require Import List NArith.
 Import ListNotations RapidCalls.
 Module RapidEdges.

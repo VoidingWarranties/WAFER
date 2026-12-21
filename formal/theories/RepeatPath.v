@@ -2,7 +2,7 @@
 (* A positive period in an executable finite store implies arbitrarily
    long acknowledged paths in every corresponding store. This includes
    models that retain the entire history of overwritten locations. *)
-From Sable Require Export Burst Frontier.
+From WAFER Require Export Burst Frontier.
 From Coq Require Import List NArith Lia.
 Import ListNotations PhysicalState Peripheral Burst.
 Module RepeatPath.

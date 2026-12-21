@@ -2,7 +2,7 @@
 (* The boundary drives only supplies, the clock and the external pins.
    Each local register trace sees the preceding sample of its own D wire.
    No ordering of the devices is part of the waveform specification. *)
-From Sable Require Export PlanRows CellSamples Routed.
+From WAFER Require Export PlanRows CellSamples Routed.
 From Coq Require Import List Bool Lia Uint63.
 Import ListNotations CellLogic.
 Module SignalTrace.

@@ -9,7 +9,7 @@ import re
 import subprocess
 
 
-TOP = "tt_um_wasm1_sable"
+TOP = os.environ.get("ROUTE_TOP", "tt_um_wasm1_wafer")
 OUT = Path("build/io")
 PVT = ("tt_025C_1v80", "ss_100C_1v60", "ff_n40C_1v95")
 RC = ("nom", "min", "max")

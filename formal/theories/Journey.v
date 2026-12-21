@@ -2,10 +2,10 @@
 (* Productive refinement, independent of the choice of service. Every
    prefix can be extended to completion or to a matching Wasm prefix
    with at least the requested number of actual reductions. *)
-From Sable Require Export Initial Frontier Reductions.
+From WAFER Require Export Initial Frontier Reductions.
 From Coq Require Import List NArith ZArith Bool Lia Wf_nat.
 Import ListNotations Mirror Words PhysicalState Machine Retire World.
-Import Sable.Display.Display.
+Import WAFER.Display.Display.
 Module Journey.
   Local Open Scope N_scope.
   Local Opaque step Clock.next.

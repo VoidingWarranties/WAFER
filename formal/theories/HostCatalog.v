@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Interpret the very same catalog bytes as the boot ROM. Addresses
    are compact in the four independent Wasm store namespaces. *)
-From Sable Require Export HostPool Claims.
+From WAFER Require Export HostPool Claims.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations.

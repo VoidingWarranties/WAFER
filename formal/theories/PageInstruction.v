@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Export PageEntry PageRun.
+From WAFER Require Export PageEntry PageRun.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror PhysicalState Peripheral Machine Retire.
 Module PageInstruction.

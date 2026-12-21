@@ -6,7 +6,7 @@ import unittest
 
 from boot import BootBus, StorageFault, catalogue, materialize, readout
 from integration import assemble
-from sable import Bus, Function, Global, I32, Memory
+from wafer import Bus, Function, Global, I32, Memory
 
 
 class Rack:

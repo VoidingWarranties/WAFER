@@ -1,6 +1,6 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Export Layout CellLibrary PowerModel.
-From Sable Require Import GdsChip ForestData.
+From WAFER Require Export Layout CellLibrary PowerModel.
+From WAFER Require Import GdsChip ForestData.
 
 Module LayoutInstance.
   Definition macro := GdsChip.stream.

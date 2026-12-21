@@ -1,9 +1,9 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* A list of completed transactions from the pins to a runnable prefix. Each transaction uses the preceding state and the actual delay list. *)
-From Sable Require Export HostedOpen HostedPanel.
+From WAFER Require Export HostedOpen HostedPanel.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module HostedPast.
   Local Open Scope N_scope.
   Import HostedEntry HostedGuard TreeBench.

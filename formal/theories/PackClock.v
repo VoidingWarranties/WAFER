@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* The last three clocks of floating-point arithmetic, including the
    carry into the exponent, subnormal transition and saturation. *)
-From Sable Require Export RoundBits.
+From WAFER Require Export RoundBits.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Machine NumericPath NumWords FloatIssue.
 Module PackClock.

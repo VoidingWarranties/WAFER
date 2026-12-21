@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* The integer part of m * 2^e. The datapath sees the same magnitude
    with its radix point shifted to bit 62. *)
-From Sable Require Export FloatSeed.
+From WAFER Require Export FloatSeed.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Machine NumericPath NumWords FloatIssue.
 Module Truncate.

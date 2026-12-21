@@ -6,7 +6,7 @@ import random
 import re
 import subprocess
 from run import Simulator
-from sable import MVP
+from wafer import MVP
 
 
 def generate(seed, count):

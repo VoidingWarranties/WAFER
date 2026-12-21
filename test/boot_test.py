@@ -10,7 +10,7 @@ from boot import (BootBus, BootTimeout, Capacity, Controller, Invalid, Journal, 
                   catalogue, finish, materialize, run_loader, StackLimit, Disagreement)
 from integration import assemble
 from run import Simulator
-from sable import (Function, Global, I32, I64, Memory, Module, Table, Trap, MASK)
+from wafer import (Function, Global, I32, I64, Memory, Module, Table, Trap, MASK)
 
 HEAD = b"\0asm\1\0\0\0"
 
@@ -50,7 +50,7 @@ class Boot(unittest.TestCase):
             with self.assertRaises(StorageFault):
                 self.sim.controller.instantiate(code)
         with self.assertRaises(Unlinked):
-            self.boot(assemble('(module (import "sable.boot" "prepare" (func)))'))
+            self.boot(assemble('(module (import "wafer.boot" "prepare" (func)))'))
 
     def test_snapshot_and_atomicity(self):
         source = bytearray(assemble('''(module

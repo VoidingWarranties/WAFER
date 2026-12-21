@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Import RapidReject RapidEdges Spin.
+From WAFER Require Import RapidReject RapidEdges Spin.
 Print Assumptions Burst.restrict.
 Print Assumptions Burst.packet.
 Print Assumptions Burst.many.

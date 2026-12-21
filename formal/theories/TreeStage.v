@@ -2,10 +2,10 @@
 (* The private evaluator makes the decision. The store recovers the
    decoded descriptors and external types from the immutable source.
    It never executes the body type checker in this path. *)
-From Sable Require Export TreeDelivery EchoGuest.
+From WAFER Require Export TreeDelivery EchoGuest.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module TreeStage.
   Import Sapling HostModule.
   Local Open Scope N_scope.

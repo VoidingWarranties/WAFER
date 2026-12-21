@@ -2,7 +2,7 @@
 (* Eliminate the order in which the gate evaluator visits the cells.
    A settled assignment satisfies local equations, with no schedule.
    The checker proves it exists and has unique observable signals. *)
-From Sable Require Export Powered.
+From WAFER Require Export Powered.
 From Coq Require Import List Bool Lia Uint63.
 Import ListNotations CellLogic.
 Module SignalOrder.

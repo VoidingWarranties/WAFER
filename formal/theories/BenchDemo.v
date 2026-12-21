@@ -1,10 +1,10 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Specialization to a closed instance. Program metadata and the store
    for the first invocation are determined by the original bytes. *)
-From Sable Require Export BenchCalls.
+From WAFER Require Export BenchCalls.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Import Bench.
 Module BenchDemo.
   Local Open Scope N_scope.

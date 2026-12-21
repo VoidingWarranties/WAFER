@@ -18,7 +18,7 @@ PROOFS = BUILD / "proofs"
 LOGS = BUILD / "logs"
 LOAD = ["-R", "build/rocq/deps/koika/coq", "Koika",
         "-R", "build/rocq/deps/wasm/theories", "Wasm",
-        "-Q", "build/rocq/Sable", "Sable", "-Q", str(PROOFS), "Corpus"]
+        "-Q", "build/rocq/WAFER", "WAFER", "-Q", str(PROOFS), "Corpus"]
 COQC = ["coqc", "-q", "-noglob", "-w", "-notation-overridden,-abstract-large-number"] + LOAD
 
 
@@ -57,7 +57,7 @@ def audit(names, hosted):
     imports = " ".join(module for module, _ in targets)
     # Use the same import context as the declarations under review. A
     # bare Require qualifies integer primitives differently in Coq 8.18.
-    script = ["From Sable Require Import RapidCalls.",
+    script = ["From WAFER Require Import RapidCalls.",
               f"From Corpus Require {imports}."]
     for module, theorem in targets:
         script.append(f"Print Assumptions {module}.{theorem}.")

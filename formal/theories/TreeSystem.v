@@ -1,10 +1,10 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* End to end, from raw input and a cold pair of circuits through
    staging, optional start and guest calls on those same circuits. *)
-From Sable Require Export TreeGuest TreeHandoff TreeEffects.
+From WAFER Require Export TreeGuest TreeHandoff TreeEffects.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module TreeSystem.
   Import TreeBench HostModule.
   Local Open Scope N_scope.

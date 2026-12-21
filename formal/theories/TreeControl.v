@@ -2,7 +2,7 @@
 (* The two byte arrays in linear memory. The Wasm loop fetches the
    operation at 256 + pc. Its scalar result indexes the next-state
    array at pc + result. Zero as a successor terminates. *)
-From Sable Require Export TreeStore.
+From WAFER Require Export TreeStore.
 From Coq Require Import List NArith Bool Lia.
 Import ListNotations.
 Module TreeControl.

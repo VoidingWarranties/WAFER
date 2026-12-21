@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Import Routed.
+From WAFER Require Import Routed.
 Print Assumptions GateInstance.agreement.
 Print Assumptions GateInstance.existence.
 Print Assumptions ExactInstance.bytes.

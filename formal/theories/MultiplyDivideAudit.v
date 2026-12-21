@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Import Multiply DivSpec.
+From WAFER Require Import Multiply DivSpec.
 Print Assumptions Multiply.hardware.
 Print Assumptions Multiply.progress.
 Print Assumptions Multiply.loop.

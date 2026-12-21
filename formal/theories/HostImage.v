@@ -2,10 +2,10 @@
 (* Sparse materialization of hosted instances. Function closures,
    globals and descriptors are small. Neither the initial data bytes
    nor the null table slots are enumerated by the controller. *)
-From Sable Require Export HostPatch.
+From WAFER Require Export HostPatch.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module HostImage.
   Local Open Scope N_scope.
   Import HostPool HostPatch.

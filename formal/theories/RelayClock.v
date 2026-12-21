@@ -2,7 +2,7 @@
 (* Every operation certified in the live world has a physical
    execution on the same routed macro. Keep the guard frame and
    the substrate state, so the intervals can be joined later. *)
-From Sable Require Export RelayGate RelayFees RelayScreen PanelEnvironment.
+From WAFER Require Export RelayGate RelayFees RelayScreen PanelEnvironment.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations TreeBench.

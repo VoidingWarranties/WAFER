@@ -1,10 +1,10 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* No assumption of a boot result or of a returned guest value. Each
    theorem quantifies over initial hardware state and service delays. *)
-From Sable Require Import BenchDemo BootAddition BootMalformed BootValidation BootLinkage BootSegments BootEncoding BootStart BootTrap PayloadCheck PayloadMemory.
+From WAFER Require Import BenchDemo BootAddition BootMalformed BootValidation BootLinkage BootSegments BootEncoding BootStart BootTrap PayloadCheck PayloadMemory.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Import BenchDemo BootCases.
 Module BootPaths.
   Local Open Scope N_scope.

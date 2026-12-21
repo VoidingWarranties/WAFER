@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Export TreeBinary.
+From WAFER Require Export TreeBinary.
 From Coq Require Import List NArith ZArith Lia.
 Module TreeIndex.
   Import Sapling Vine VineFix.
@@ -36,11 +36,11 @@ Module TreeIndex.
   Lemma ok_Coq_Strings_Byte_to_N s:
     runs (funrep (plain e_byte) (plain e_N)) Byte.to_N s code_Coq_Strings_Byte_to_N.
   Proof. now apply same. Qed.
-  Definition code_Coq_Strings_Byte_of_N:=code_Sable_TreeMath_TreeMath_octet.
+  Definition code_Coq_Strings_Byte_of_N:=code_WAFER_TreeMath_TreeMath_octet.
   Lemma ok_Coq_Strings_Byte_of_N s:
     runs (funrep (plain e_N) (plain (e_option e_byte))) Byte.of_N s code_Coq_Strings_Byte_of_N.
   Proof.
-    eapply (convert e_N (e_option e_N) e_N (e_option e_byte) TreeMath.octet Byte.of_N (fun x=>x));[reflexivity| |exact (ok_Sable_TreeMath_TreeMath_octet s)].
+    eapply (convert e_N (e_option e_N) e_N (e_option e_byte) TreeMath.octet Byte.of_N (fun x=>x));[reflexivity| |exact (ok_WAFER_TreeMath_TreeMath_octet s)].
     intro x. rewrite <-TreeMath.unsigned. now destruct (Byte.of_N x).
   Qed.
 
@@ -57,9 +57,9 @@ Module TreeIndex.
     {f q} (F:runs R f (P T s) q)
     {g:nat->Y} {r} (G:forall i,runs R (g i) (P (P T (e_nat i)) s) r):
     runs R (match x with O=>f|S i=>g i end) s
-      (bind (app code_Sable_TreeMath_TreeMath_peel p) (test (left env) q r)).
+      (bind (app code_WAFER_TreeMath_TreeMath_peel p) (test (left env) q r)).
   Proof.
-    pose proof (use (ok_Sable_TreeMath_TreeMath_peel s)
+    pose proof (use (ok_WAFER_TreeMath_TreeMath_peel s)
       (computed e_N (N.of_nat x) _ _ (result _ _ _ _ E))) as H.
     apply result in H. destruct x as [|i].
     - refine (Vine.store H _).

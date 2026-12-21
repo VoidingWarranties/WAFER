@@ -9,7 +9,7 @@ import boot
 import boot_test
 from integration import assemble
 from run import Simulator
-from sable import Global, Memory, I32, I64, F32, F64
+from wafer import Global, Memory, I32, I64, F32, F64
 
 
 class Checked(boot_test.Boot):

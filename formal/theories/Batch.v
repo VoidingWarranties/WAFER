@@ -2,7 +2,7 @@
 (* Compute control decisions once per clock instead of once per
    register. Accumulate assignments to a destination register file.
    Every signal continues to read the source file. *)
-From Sable Require Export Mirror.
+From WAFER Require Export Mirror.
 From Coq Require Import List NArith Bool Lia.
 Import ListNotations Processor Words Mirror.
 Module Batch.

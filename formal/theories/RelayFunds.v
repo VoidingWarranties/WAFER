@@ -2,7 +2,7 @@
 (* Timings are proposals, not axioms. Check every evaluator step:
    each advertised length ends exactly at the first halt and no
    command exceeds the physical data, control or node capacity. *)
-From Sable Require Export RelayFees RelayCases.
+From WAFER Require Export RelayFees RelayCases.
 From Coq Require Import List Bool.
 Import ListNotations.
 Module RelayFunds.

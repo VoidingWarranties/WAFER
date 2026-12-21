@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Keep both physical states across all reset gaps. Even on a held
    edge the command frame includes the actual gate outputs. *)
-From Sable Require Export GuardSession BootReplay.
+From WAFER Require Export GuardSession BootReplay.
 From Coq Require Import NArith Bool List Lia.
 Import ListNotations.
 Module Bench.

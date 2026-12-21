@@ -2,10 +2,10 @@
 (* A successful port response has exactly the type of the host
    closure at the dispatched address. No table or descriptor ID is
    accepted as a substitute for the declared function type. *)
-From Sable Require Export EchoReply Procedures.
+From WAFER Require Export EchoReply Procedures.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module EchoTyped.
   Local Open Scope N_scope.
   Definition types p:=tc_func_t (declarations p).

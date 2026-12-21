@@ -1,4 +1,4 @@
-"""Isolated boot and handoff for Sable's pin-level store controller.
+"""Isolated boot and handoff for WAFER's pin-level store controller.
 
 Boot uses the fixed ROM on the core. Optional checked mode independently
 compares its full output against the extracted Rocq checker before handoff.
@@ -11,7 +11,7 @@ import subprocess
 from pathlib import Path
 from struct import Struct
 
-from sable import (Bus, Function, Global, Memory, Module, Table, Trap, MASK,
+from wafer import (Bus, Function, Global, Memory, Module, Table, Trap, MASK,
                    ValidationError, LinkError, I32, I64, F32, F64, mask)
 
 

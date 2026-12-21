@@ -1,6 +1,6 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Signed 13-bit exponents, including exact wrap and sign extension. *)
-From Sable Require Export FloatSpecial Stages.
+From WAFER Require Export FloatSpecial Stages.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Machine NumericPath NumWords FloatIssue.
 Module Exponent.

@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Import FloatMin.
+From WAFER Require Import FloatMin.
 Print Assumptions FloatWord.bounded.
 Print Assumptions FloatWord.repr_ok.
 Print Assumptions FloatWord.word.

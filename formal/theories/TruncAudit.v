@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Import FloatTrunc.
+From WAFER Require Import FloatTrunc.
 Print Assumptions Exponent.signed.
 Print Assumptions Exponent.sar.
 Print Assumptions FloatSeed.finite.

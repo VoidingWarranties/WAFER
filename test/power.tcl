@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Estimate typical core-only average power on the replay workload.
-set top tt_um_wasm1_sable
+set top tt_um_wasm1_wafer
 set final runs/wokwi/final
 set libdir $::env(PDK_ROOT)/sky130A/libs.ref/sky130_fd_sc_hd/lib
 read_liberty $libdir/sky130_fd_sc_hd__tt_025C_1v80.lib

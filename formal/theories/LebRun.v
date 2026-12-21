@@ -2,7 +2,7 @@
 (* Pin-level correctness for every successfully decoded signed or unsigned
    LEB immediate. Fuel controls the permitted width, not the representation
    length. In particular the proof does not assume minimal encodings. *)
-From Sable Require Export LebExtend.
+From WAFER Require Export LebExtend.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Peripheral Machine LebDigits LebStep.
 Module LebRun.

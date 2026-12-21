@@ -3,12 +3,12 @@
 from pathlib import Path
 import subprocess
 from fpga import emit
-from sable import Module
+from wafer import Module
 
 ROOT = Path(__file__).resolve().parents[1]
 BUILD = ROOT / "build" / "companion"
-SOURCES = [ROOT / "src/sable.v",
-           ROOT / "fpga/sable_store.v", ROOT / "test/store_tb.v"]
+SOURCES = [ROOT / "src/wafer.v",
+           ROOT / "fpga/wafer_store.v", ROOT / "test/store_tb.v"]
 
 
 def check(name, source, entry, args, expected=0, status=0, **kwargs):
@@ -19,7 +19,7 @@ def check(name, source, entry, args, expected=0, status=0, **kwargs):
                    input=source.encode(), check=True)
     emit(Module(work / "image.wasm"), entry, args, work, **kwargs)
     if name == "factorial":
-        for f in ("sable.hex", "sable_layout.vh"):
+        for f in ("wafer.hex", "wafer_layout.vh"):
             if (ROOT / "examples/rom" / f).read_bytes() != (work / f).read_bytes():
                 raise AssertionError(f"regenerate examples/rom/{f} with tools/fpga.py")
     subprocess.run(["iverilog", "-g2012", "-s", "store_tb", "-o", "run", *SOURCES],

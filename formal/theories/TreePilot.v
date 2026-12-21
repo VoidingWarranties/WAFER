@@ -2,10 +2,10 @@
 (* Concrete witnesses do not assume a guest image. From all initial
    circuit states and with sufficient service they establish a complete
    round trip at a measured boot budget and an exact guest trace. *)
-From Sable Require Export TreeDuration.
+From WAFER Require Export TreeDuration.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module TreePilot.
   Import TreeBench HostModule.
   Local Open Scope N_scope.

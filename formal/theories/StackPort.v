@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Every stack cell is eight bytes wide. Narrow Wasm results have their
    upper half zeroed by the instruction forming the value. *)
-From Sable Require Export Machine MemoryStep.
+From WAFER Require Export Machine MemoryStep.
 From Coq Require Import List NArith ZArith Lia Bool.
 Import ListNotations Mirror PhysicalState Peripheral Machine.
 Module StackPort.

@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* The completion flag is asserted for exactly the writeback decision.
    Faults 1, 2 and 3 at the arithmetic unit become statuses 2, 3 and 4. *)
-From Sable Require Export NumericPath.
+From WAFER Require Export NumericPath.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Peripheral Machine NumericPath.
 Module NumericExit.

@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1204 456" width="1204" height="456" role="img" aria-labelledby="title desc">
-<title id="title">Boot record 0 on the Sable pins</title>
+<title id="title">Boot record 0 on the WAFER pins</title>
 <desc id="desc">Clock edges 5 through 27 in test/sweep.py. The 70 header waits a cycle, then four address bytes select record 0. After several wait states, the host returns 01 00 00 00 01 00 00 00. Entry and table length are both one.</desc>
 <!-- Values just before each rising edge. Pin replay rows contain the applied inputs and the resulting outputs, so edge n uses outputs from n-1. -->
 <style>text{font-family:DejaVu Sans,sans-serif;fill:#1c3045;font-size:16px}.label{font-weight:bold}.sub{font-size:15px;fill:#4a6174}.tag{font-size:14px;fill:#435d71}.main{font-weight:bold;font-size:24px}.wait{fill:#924b0c;font-size:14px}.data{fill:#075f70}.host{fill:#574898}.num{font-family:DejaVu Sans Mono,monospace;font-weight:bold;font-size:17px}.muted{fill:#8093a6}</style>

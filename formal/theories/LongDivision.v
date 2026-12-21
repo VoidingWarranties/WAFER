@@ -2,7 +2,7 @@
 (* At each clock the low part of C holds the quotient prefix. The
    rest of C is the as-yet unread suffix of x. Separate the arithmetic
    invariant from the simultaneous register updates. *)
-From Sable Require Export WasmWord.
+From WAFER Require Export WasmWord.
 From Coq Require Import NArith Lia.
 Import Mirror Words.
 Module LongDivision.

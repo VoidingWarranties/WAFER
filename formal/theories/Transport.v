@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Adding a mailbox does not change a successful transaction or a
    non-transport halt, including a stack-capacity report. *)
-From Sable Require Export PortExtension.
+From WAFER Require Export PortExtension.
 From Coq Require Import List Bool NArith Lia.
 Import ListNotations Mirror Words PhysicalState Peripheral Machine.
 Module Transport.

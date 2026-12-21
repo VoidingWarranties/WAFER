@@ -1,10 +1,10 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Total progress at an instruction boundary of a linked activation.
    No instruction, value, branch depth or fuel is chosen by a test. *)
-From Sable Require Export CallSite Opening Delimiter Depth.
+From WAFER Require Export CallSite Opening Delimiter Depth.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Machine Retire World.
-Import Sable.Display.Display.
+Import WAFER.Display.Display.
 Module Activation.
   Local Open Scope N_scope.
   Module Q:=Focus.

@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Export WordConversion AddClock.
+From WAFER Require Export WordConversion AddClock.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Words WasmWord NumericInstruction.
 Module IntegerAdd.

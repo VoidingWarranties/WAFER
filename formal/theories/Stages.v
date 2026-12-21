@@ -1,6 +1,6 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Arithmetic state helpers. Left shifts lose only the top bit. *)
-From Sable Require Export Carry IntegerIssue.
+From WAFER Require Export Carry IntegerIssue.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Machine NumericPath.
 Module Stages.

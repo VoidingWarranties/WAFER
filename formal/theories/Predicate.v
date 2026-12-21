@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* This is the complete predicate table computed from a subtraction,
    including the disturbed signed order at the sign-bit boundary. *)
-From Sable Require Export IntegerAdd.
+From WAFER Require Export IntegerAdd.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Machine NumericPath WasmWord.
 Module Predicate.

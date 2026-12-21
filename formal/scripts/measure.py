@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Run a Sable make target once and measure wall time, CPU time and peak child RSS."""
+"""Run a WAFER make target once and measure wall time, CPU time and peak child RSS."""
 import argparse
 import datetime
 import json

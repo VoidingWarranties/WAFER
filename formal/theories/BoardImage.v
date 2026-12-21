@@ -1,15 +1,15 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-(* Headerless board/sable.bin with each three-byte record zero-extended
+(* Headerless board/wafer.bin with each three-byte record zero-extended
    to the eight-byte transport of the read-only word elaborator. *)
-From Sable Require Export BoardReplay.
+From WAFER Require Export BoardReplay.
 From Coq Require Import List NArith Bool ZArith Uint63.
 From Coq Require PArray.
 Import ListNotations BoardReplay.
-Declare ML Module "sable_data.words".
+Declare ML Module "wafer_data.words".
 Module BoardImage.
   Module A:=Coq.Array.PArray.
   Local Open Scope N_scope.
-  SableWords raw "build/rocq/board.words".
+  WAFERWords raw "build/rocq/board.words".
   Definition byte w:=Z.to_N (Uint63.to_Z (w land 255)%uint63).
   Definition unpack w:=Pins (byte w) (byte (w>>8)%uint63) (byte (w>>16)%uint63).
   Fixpoint decode n i rev:=match n with

@@ -2,7 +2,7 @@
 (* Dedicated tree-loader guard. No mutable globals in this boot
    image. Permit the storage mailbox only on an eight-byte transfer
    to slot zero in the private bank. The guest policy is identical. *)
-From Sable Require Export Protection.
+From WAFER Require Export Protection.
 From Coq Require Import List NArith Bool Lia.
 Import ListNotations Peripheral.
 Module TreePermit.

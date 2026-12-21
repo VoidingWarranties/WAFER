@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* The accumulator plus the product of the two working registers is
    invariant modulo 2^64. One multiplier bit is consumed every cycle. *)
-From Sable Require Export Stages IntegerAdd.
+From WAFER Require Export Stages IntegerAdd.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Machine NumericPath.
 Module Multiply.

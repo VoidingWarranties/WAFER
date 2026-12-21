@@ -1,10 +1,10 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Export names remain byte strings. A native entry can be selected
    by its original start declaration or by a published name. *)
-From Sable Require Export Deploy.
+From WAFER Require Export Deploy.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module Exports.
   Module U:=Deploy.
   Definition func j:=MED_func (Mk_funcidx j).

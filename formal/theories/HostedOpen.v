@@ -1,9 +1,9 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* The same interface admits finite samples at an arbitrary pulse, including samples ending on a refused service. Reconstruct the transaction log from the observed bus. *)
-From Sable Require Export HostedTrace HostedProgress.
+From WAFER Require Export HostedTrace HostedProgress.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module HostedOpen.
   Local Open Scope N_scope.
   Import HostedEntry HostedState HostedGuard TreeBench.

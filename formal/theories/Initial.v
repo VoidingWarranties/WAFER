@@ -1,9 +1,9 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Begin an exported native invocation directly from the reset image. *)
-From Sable Require Export Execution.
+From WAFER Require Export Execution.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Machine Retire World.
-Import Sable.Display.Display.
+Import WAFER.Display.Display.
 Module Initial.
   Local Open Scope N_scope.
   Local Opaque step Clock.next.

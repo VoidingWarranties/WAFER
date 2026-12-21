@@ -1,10 +1,10 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Build the boot heap from the WasmCert store. The two bounded
    input windows are separate from the report, journal and data. *)
-From Sable Require Export BootSource.
+From WAFER Require Export BootSource.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module BootMemory.
   Local Open Scope N_scope.
   Module S0:=BootSource.

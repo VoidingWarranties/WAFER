@@ -1,10 +1,10 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Name resolution without a lower bound on the selected index.
    A start or export may itself denote an imported host function. *)
-From Sable Require Export Session.
+From WAFER Require Export Session.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module HostedEntry.
   Local Open Scope N_scope.
   Definition permits b es:=Session.permitted b [] es.

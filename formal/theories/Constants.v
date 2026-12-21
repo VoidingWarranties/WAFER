@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Constants are values in WasmCert. Fetching one is a stuttering
    reduction that moves its original encoding to a live stack slot. *)
-From Sable Require Export StackPut.
+From WAFER Require Export StackPut.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Peripheral Machine Retire.
 Module Constants.

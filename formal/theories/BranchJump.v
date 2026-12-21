@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Resolve a depth to the function boundary or a live label, and prove
    that an out-of-range depth traps before issuing a record read. *)
-From Sable Require Export BranchTable.
+From WAFER Require Export BranchTable.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Peripheral Machine Retire BranchPrefix.
 Module BranchJump.

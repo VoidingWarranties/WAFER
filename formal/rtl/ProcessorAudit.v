@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Import Processor Combinational.
+From WAFER Require Import Processor Combinational.
 Print Assumptions Processor.trace_compilation.
 Print Assumptions Engine.exhaustive.
 Print Assumptions state_bits.

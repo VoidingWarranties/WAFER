@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Import Reference.
+From WAFER Require Import Reference.
 Print Assumptions Symbolic.coverage.
 Print Assumptions Symbolic.circuit.
 Print Assumptions Pins.pin_count.

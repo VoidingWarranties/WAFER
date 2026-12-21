@@ -2,7 +2,7 @@
 (* A waveform for an individual network. No Boolean truth table appears
    in the switch trace. Clocked traces carry the final node charges from
    one pulse to the next. The initial Q bit is unconstrained. *)
-From Sable Require Export SignalOrder DeviceContracts.
+From WAFER Require Export SignalOrder DeviceContracts.
 From Coq Require Import List Bool Lia Uint63.
 Import ListNotations CellLogic.
 Module CellSamples.

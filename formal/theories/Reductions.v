@@ -1,6 +1,6 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Count actual WasmCert reductions, allowing the host state to change. *)
-From Sable Require Export Flow.
+From WAFER Require Export Flow.
 From Coq Require Import List Relation_Operators Lia.
 Import ListNotations.
 Module Reductions.

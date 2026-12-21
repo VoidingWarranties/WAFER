@@ -15,7 +15,7 @@ import subprocess
 import tempfile
 
 import generate
-from sable import Reader
+from wafer import Reader
 from spec import compile_wast
 from station_spec import check, requests
 

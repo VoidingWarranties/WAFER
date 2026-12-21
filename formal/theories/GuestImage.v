@@ -1,10 +1,10 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Establish the firewall's image invariant from the actual installed
    rows, and show that argument replacement respects the same limits. *)
-From Sable Require Export GuestAccess EchoReady.
+From WAFER Require Export GuestAccess EchoReady.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module GuestImage.
   Import GuestAccess HostModule EchoChoice.
   Local Open Scope N_scope.

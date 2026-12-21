@@ -1,10 +1,10 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Interpret the command side of Runner, including its publication
    transition, the absence of results on traps and the callback log. *)
-From Sable Require Export TagProof.
+From WAFER Require Export TagProof.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module TagChoice.
   Local Open Scope N_scope.
   Local Opaque EchoGuest.reset EchoGuest.device EchoStation.value Entry.request.

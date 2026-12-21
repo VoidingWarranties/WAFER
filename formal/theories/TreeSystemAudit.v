@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Import EndToEnd.
+From WAFER Require Import EndToEnd.
 Print Assumptions TreeGuardFile.exact.
 Print Assumptions TreeGuardFile.acyclic.
 Print Assumptions TreeGuardCheck.netlist.
@@ -91,4 +91,4 @@ Print Assumptions EndToEnd.sound.
 Print Assumptions EndToEnd.complete.
 Print Assumptions EndToEnd.partial.
 Print Assumptions EndToEnd.implementation.
-Print Assumptions EndToEnd.sable.
+Print Assumptions EndToEnd.wafer.

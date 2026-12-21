@@ -1,10 +1,10 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* WasmCert's only host import for this machine. Its state consists
    solely of the immutable-tree stack and return stack. *)
-From Sable Require Export TreeWasm TreeSearch.
+From WAFER Require Export TreeWasm TreeSearch.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func properties.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module TreeHost.
   Local Open Scope N_scope.
   Definition tree_dec (x y:Sapling.tree):{x=y}+{x<>y}.

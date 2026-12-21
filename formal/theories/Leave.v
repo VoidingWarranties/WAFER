@@ -1,10 +1,10 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* One proof for explicit return, natural function end and branches
    to the implicit label. The root returns through value slot zero. *)
-From Sable Require Export Runtime.
+From WAFER Require Export Runtime.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Machine Retire World.
-Import Sable.Display.Display.
+Import WAFER.Display.Display.
 Module Leave.
   Local Open Scope N_scope.
   Local Opaque step Clock.next.

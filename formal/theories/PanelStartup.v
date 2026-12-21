@@ -1,10 +1,10 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* All boot outcomes, including interruption, bad catalogs, malformed
    input, resource refusal and the separate quota exit. *)
-From Sable Require Export PanelBoot.
+From WAFER Require Export PanelBoot.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display TreeBench.
+Import ListNotations World WAFER.Display.Display TreeBench.
 Module PanelStartup.
   Local Open Scope N_scope.
   Local Opaque TreeGuardRun.latch TreeGuardRun.output TreeGuardLink.connected
@@ -74,7 +74,7 @@ Module PanelStartup.
       ((exists l,grant s es g v l) <-> TreeDock.grants xs n ys s es g v).
     Proof.
       intro L. rewrite (PanelBoot.exposed _ _ _ _ _ B H I _ _ _ _ L),
-        (SableProof.handoff _ _ _ I _ _ _ _ L),TreeDock.grant. reflexivity.
+        (WAFERProof.handoff _ _ _ I _ _ _ _ L),TreeDock.grant. reflexivity.
     Qed.
     Theorem same s es d:bounded es -> (terminal s es d <-> TreeDock.verdict xs n ys s es d).
     Proof.

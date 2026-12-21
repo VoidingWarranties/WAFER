@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Apply hosted observations to the existing WG boot proofs. A module
    with an empty catalog belongs to the independent closed replay. *)
-From Sable Require Export TagCases.
+From WAFER Require Export TagCases.
 From Coq Require Import List NArith Bool.
 Import ListNotations.
 Module TagBatch.

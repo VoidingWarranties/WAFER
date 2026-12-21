@@ -11,7 +11,7 @@ import subprocess
 import sys
 
 from run import Simulator
-from sable import (Module, Global, Function, Table, Memory, MVP, LinkError,
+from wafer import (Module, Global, Function, Table, Memory, MVP, LinkError,
                    ValidationError, Trap, I32, I64, F32, F64)
 
 
@@ -265,7 +265,7 @@ if __name__ == "__main__":
     parser.add_argument("--jobs", type=int, default=1, help="concurrent, independent WG scripts")
     parser.add_argument("--gates", action="store_true", help="use the netlist built by make gate-sim")
     loaders = parser.add_mutually_exclusive_group()
-    loaders.add_argument("--boot", action="store_true", help="run Sable's loader through the pins")
+    loaders.add_argument("--boot", action="store_true", help="run WAFER's loader through the pins")
     loaders.add_argument("--tree-profile", action="store_true",
                          help="accelerate tree boot, check receipts and clock the guest through the pins")
     parser.add_argument("--checked-boot", action="store_true",

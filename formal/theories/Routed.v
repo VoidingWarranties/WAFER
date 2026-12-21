@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Export PowerInstance StructureInstance ExactInstance Sequential.
+From WAFER Require Export PowerInstance StructureInstance ExactInstance Sequential.
 From Coq Require Import List.
 
 Module Routed.

@@ -2,7 +2,7 @@
 (* Read the frozen pairs into an address heap, retaining each backward
    edge. The parallel value column exists only to justify copying the
    ROM in order. Its erasure leaves the two original references. *)
-From Sable Require Export TreeHeap TreeImage.
+From WAFER Require Export TreeHeap TreeImage.
 From Coq Require Import Uint63 List NArith Bool Lia.
 From Coq Require PArray.
 Import ListNotations.

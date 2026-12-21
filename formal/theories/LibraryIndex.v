@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* A master and its mask-derived view are selected by the same tag.
    Prove this for every lookup, including the array defaults. *)
-From Sable Require Export CellLibrary Hierarchy.
+From WAFER Require Export CellLibrary Hierarchy.
 From Coq Require Import List Bool Lia Uint63.
 Import ListNotations CellLogic.
 Module LibraryIndex.

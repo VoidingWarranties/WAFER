@@ -16,7 +16,7 @@ module store_tb;
     supply0 VGND;
 `endif
 
-    tt_um_wasm1_sable core (
+    tt_um_wasm1_wafer core (
 `ifdef GL_TEST
         .VPWR(VPWR), .VGND(VGND),
 `endif
@@ -24,19 +24,19 @@ module store_tb;
         .ui_in(rx), .uo_out(tx), .uio_in({6'b0,handshake}),
         .uio_out(flags), .uio_oe(oe)
     );
-    sable_store host (
+    wafer_store host (
         .clk(clk), .reset_n(reset_n), .core_rst_n(core_rst_n),
         .tx(tx), .flags(flags[7:2]), .rx(rx), .handshake(handshake),
         .done(done), .status(status), .result(result)
     );
 
     initial begin
-`ifdef SABLE_DEMO
+`ifdef WAFER_DEMO
         // tools/standalone.py embeds the factorial module and argument 10.
         expected = 3628800;
         code = 0;
         if ($test$plusargs("waves")) begin
-            $dumpfile("sable-demo.vcd");
+            $dumpfile("wafer-demo.vcd");
             $dumpvars(1, store_tb);
         end
 `else
@@ -64,7 +64,7 @@ module store_tb;
             if (done !== 1 || result !== expected || status !== code)
                 $fatal(1, "unexpected result %h or status %h", result, status);
         end
-`ifdef SABLE_DEMO
+`ifdef WAFER_DEMO
         $display("PASS 10! = %0d, status %0d, %0d clocks per run", result, status, cycles);
 `endif
         $display("PASS FPGA store result=%h status=%h clocks=%0d", result, status, cycles);

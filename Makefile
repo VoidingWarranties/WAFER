@@ -15,8 +15,8 @@ build/num/Vwasm_numeric: $(RTL) test/numeric.cpp
 	mkdir -p build
 	verilator -cc --exe --build -j 4 -CFLAGS "-std=c++20" --Mdir build/num --top-module wasm_numeric $(RTL) $(abspath test/numeric.cpp)
 
-TOP = tt_um_wasm1_sable
-SOURCES = src/sable.v
+TOP = tt_um_wasm1_wafer
+SOURCES = src/wafer.v
 .PHONY: lint synth
 lint:
 	verilator --lint-only -Wall -Wno-DECLFILENAME --top-module $(TOP) $(SOURCES)
@@ -29,10 +29,10 @@ synth:
 	grep -A2 'Chip area' build/synth.log
 
 .PHONY: sim
-sim: build/rtl/libsable.so
-build/rtl/libsable.so: $(SOURCES) test/pins.cpp
+sim: build/rtl/libwafer.so
+build/rtl/libwafer.so: $(SOURCES) test/pins.cpp
 	mkdir -p build
-	verilator -cc --exe --build -j 4 -CFLAGS "-fPIC" -LDFLAGS "-shared" --Mdir build/rtl --top-module $(TOP) $(SOURCES) $(abspath test/pins.cpp) -o libsable.so
+	verilator -cc --exe --build -j 4 -CFLAGS "-fPIC" -LDFLAGS "-shared" --Mdir build/rtl --top-module $(TOP) $(SOURCES) $(abspath test/pins.cpp) -o libwafer.so
 
 WG_JOBS ?= 1
 .PHONY: spec differential
@@ -54,14 +54,14 @@ check: lint numeric integration smoke replay differential
 
 demo-hdl:
 	mkdir -p build
-	iverilog -g2012 -Iexamples/rom -s store_tb -o build/demo-hdl $(SOURCES) fpga/sable_store.v test/store_tb.v
+	iverilog -g2012 -Iexamples/rom -s store_tb -o build/demo-hdl $(SOURCES) fpga/wafer_store.v test/store_tb.v
 	cd examples/rom && vvp ../../build/demo-hdl +result=375f00 +status=0
 
 demo-c: sim
 	$(CLANG) --target=wasm32 -mcpu=mvp -Oz -nostdlib -Wl,--no-entry,--strip-all,-z,stack-size=2048,--initial-memory=65536 examples/checksum.c -o build/checksum.wasm
 	PYTHONPATH=tools python3 -c 'from run import Simulator; s = Simulator(seed=5); n = s.invoke(s.instantiate("build/checksum.wasm"), "checksum"); print(hex(n), s.cycles, "clocks"); assert n == 0xcbf43926'
 	python3 tools/fpga.py build/checksum.wasm checksum --out build/checkapp
-	iverilog -g2012 -s store_tb -Ibuild/checkapp -o build/checkapp/sim $(SOURCES) fpga/sable_store.v test/store_tb.v
+	iverilog -g2012 -s store_tb -Ibuild/checkapp -o build/checkapp/sim $(SOURCES) fpga/wafer_store.v test/store_tb.v
 	cd build/checkapp && vvp sim +result=cbf43926 +status=0
 
 companion:
@@ -73,9 +73,9 @@ companion-synth:
 	mkdir -p build/fpga
 	wat2wasm examples/factorial.wat -o build/fpga/fac.wasm
 	python3 tools/fpga.py build/fpga/fac.wasm fac 10
-	cd build/fpga && verilator -Wall --lint-only -I. ../../fpga/sable_store.v
-	cd build/fpga && yosys -ql synth.log -p 'read_verilog ../../fpga/sable_store.v; synth_ice40 -top sable_store -json host.json; check -assert; stat; write_verilog -noattr -noexpr host.v'
-	grep -A18 '=== sable_store ===' build/fpga/synth.log | tail -19
+	cd build/fpga && verilator -Wall --lint-only -I. ../../fpga/wafer_store.v
+	cd build/fpga && yosys -ql synth.log -p 'read_verilog ../../fpga/wafer_store.v; synth_ice40 -top wafer_store -json host.json; check -assert; stat; write_verilog -noattr -noexpr host.v'
+	grep -A18 '=== wafer_store ===' build/fpga/synth.log | tail -19
 	iverilog -g2012 -DNO_ICE40_DEFAULT_ASSIGNMENTS -s store_tb -o build/fpga/synth_tb $(ICE_CELLS) build/fpga/host.v $(SOURCES) test/store_tb.v
 	vvp build/fpga/synth_tb +result=375f00 +status=0
 
@@ -117,10 +117,10 @@ equiv:
 
 .PHONY: gate-sim gate-spec
 gate-sim: equiv sim
-	verilator -cc --exe --build -j 2 --prefix Vsable_cells --Mdir build/sky130 \
-	  -CFLAGS "-fPIC -I$(abspath build/rtl) -DSABLE_GATE_COMPARE" \
+	verilator -cc --exe --build -j 2 --prefix Vwafer_cells --Mdir build/sky130 \
+	  -CFLAGS "-fPIC -I$(abspath build/rtl) -DWAFER_GATE_COMPARE" \
 	  -LDFLAGS "-shared $(abspath build/rtl/V$(TOP)__ALL.a)" \
-	  --top-module $(TOP) build/equiv/gates.v $(abspath test/pins.cpp) -o libsable.so
+	  --top-module $(TOP) build/equiv/gates.v $(abspath test/pins.cpp) -o libwafer.so
 
 gate-spec: gate-sim
 	test -d "$(CORE)"
@@ -204,15 +204,15 @@ rocq-audit:
 # Optional diagnostic for the original, cycle-compatible architecture.
 .PHONY: compare-rtl rocq-rtl rocq-update
 compare-rtl:
-	python3 formal/scripts/rtl_compare.py --candidate src/sable.v
-	python3 formal/scripts/rtl_compare.py --candidate src/sable.v --mutate
+	python3 formal/scripts/rtl_compare.py --candidate src/wafer.v
+	python3 formal/scripts/rtl_compare.py --candidate src/wafer.v --mutate
 
 rocq-rtl:
 	$(MAKE) -f formal/Makefile rtl-check processor-audit
 
 rocq-update:
 	$(MAKE) -f formal/Makefile rtl
-	cp build/rocq/sable.v src/sable.v
+	cp build/rocq/wafer.v src/wafer.v
 	cp build/rocq/numeric.v formal/rtl/numeric_test.v
 
 .PHONY: boot-build boot-update boot-check
@@ -224,7 +224,7 @@ build/boot/prepare.wasm: boot/prepare.c Makefile
 	mkdir -p build/boot
 	$(CLANG) $(BOOT_CFLAGS) $< -o $@
 
-build/boot/prepare.json: build/boot/prepare.wasm boot/freeze.py tools/sable.py
+build/boot/prepare.json: build/boot/prepare.wasm boot/freeze.py tools/wafer.py
 	PYTHONPATH=tools python3 boot/freeze.py $< $@
 boot-build: build/boot/prepare.json
 boot-update: boot-build
@@ -245,17 +245,17 @@ boot-test: sim
 rocq-boot:
 	$(MAKE) -f formal/Makefile boot-audit
 
-GUARD_RTL = fpga/sable_guard.v fpga/guard_table.vh
+GUARD_RTL = fpga/wafer_guard.v fpga/guard_table.vh
 .PHONY: guard guard-test guard-lint
 guard: build/guard/guard.so
 guard-lint:
-	verilator --lint-only -Wall -Ifpga fpga/sable_guard.v
-	iverilog -g2005 -Wall -Ifpga -tnull fpga/sable_guard.v
+	verilator --lint-only -Wall -Ifpga fpga/wafer_guard.v
+	iverilog -g2005 -Wall -Ifpga -tnull fpga/wafer_guard.v
 build/guard/guard.so: $(GUARD_RTL) $(SOURCES) test/guard.cpp test/guard_top.v
 	mkdir -p build
 	verilator -cc --exe --build -j 2 -Wall -Wno-DECLFILENAME -Ifpga -CFLAGS "-fPIC" \
 	  -LDFLAGS "-shared" --Mdir build/guard --top-module guard_top \
-	  $(SOURCES) fpga/sable_guard.v test/guard_top.v $(abspath test/guard.cpp) -o guard.so
+	  $(SOURCES) fpga/wafer_guard.v test/guard_top.v $(abspath test/guard.cpp) -o guard.so
 guard-test: guard-lint guard
 	PYTHONPATH=tools:board python3 test/guard.py -v
 
@@ -285,7 +285,7 @@ guard-negative:
 
 guard-synth:
 	mkdir -p build/guard
-	yosys -ql build/guard/synth.log -p 'read_verilog -Ifpga fpga/sable_guard.v; synth_ice40 -top sable_guard -json build/guard/store.json; check -assert; stat'
+	yosys -ql build/guard/synth.log -p 'read_verilog -Ifpga fpga/wafer_guard.v; synth_ice40 -top wafer_guard -json build/guard/store.json; check -assert; stat'
 	grep 'SB_LUT4 ' build/guard/synth.log | tail -1
 
 rocq-guard:
@@ -332,8 +332,10 @@ rocq-memory:
 
 # Pinned Kôika route. This does not use or overwrite runs/wokwi.
 RELEASE := build/rocq/release
-PINNED := $(RELEASE)/tt_submission/$(TOP)
-.PHONY: release-files release-signoff release-evidence rocq-release rocq-metal rocq-sable
+# The archived GDS retains the top cell name recorded at tapeout preparation.
+RELEASE_TOP = $(shell python3 -c 'import json; print(json.load(open("formal/release/route.json"))["top"])')
+PINNED = $(RELEASE)/tt_submission/$(RELEASE_TOP)
+.PHONY: release-files release-signoff release-evidence rocq-release rocq-metal rocq-wafer
 release-evidence:
 	python3 formal/release/evidence.py
 	python3 -m unittest discover -s test -p release_evidence.py
@@ -344,7 +346,7 @@ release-files:
 release-signoff: release-files
 	python3 test/signoff.py $(RELEASE)/layout
 	python3 test/layout.py $(RELEASE)/tt_submission
-	python3 test/streamout.py $(RELEASE)/layout --submission $(RELEASE)/tt_submission
+	ROUTE_TOP=$(RELEASE_TOP) python3 test/streamout.py $(RELEASE)/layout --submission $(RELEASE)/tt_submission
 
 rocq-release:
 	python3 formal/release/bundle.py --pdk
@@ -355,9 +357,9 @@ rocq-metal:
 	$(MAKE) -f formal/Makefile PNL="$(PINNED).v" GDS="$(PINNED).gds" metal-audit
 
 # Check the complete derivation with one recursive kernel replay.
-rocq-sable:
+rocq-wafer:
 	python3 formal/release/bundle.py --pdk
-	$(MAKE) -f formal/Makefile PNL="$(PINNED).v" GDS="$(PINNED).gds" sable-audit
+	$(MAKE) -f formal/Makefile PNL="$(PINNED).v" GDS="$(PINNED).gds" wafer-audit
 
 .PHONY: relay-cases rocq-relay corpus-coverage
 corpus-coverage:
@@ -617,12 +619,12 @@ build/tree/store.so: tools/tree_store.cpp
 tree-guard: build/tree-guard/guard.so
 build/tree-guard/guard.so: $(GUARD_RTL) $(SOURCES) test/guard.cpp test/guard_top.v
 	mkdir -p build
-	verilator -cc --exe --build -j 2 -Wall -Wno-DECLFILENAME -Wno-UNUSEDPARAM -Ifpga -DSABLE_TREE_BOOT -CFLAGS "-fPIC" \
+	verilator -cc --exe --build -j 2 -Wall -Wno-DECLFILENAME -Wno-UNUSEDPARAM -Ifpga -DWAFER_TREE_BOOT -CFLAGS "-fPIC" \
 	  -LDFLAGS "-shared" --Mdir build/tree-guard --top-module guard_top \
-	  $(SOURCES) fpga/sable_guard.v test/guard_top.v $(abspath test/guard.cpp) -o guard.so
+	  $(SOURCES) fpga/wafer_guard.v test/guard_top.v $(abspath test/guard.cpp) -o guard.so
 tree-lint:
-	verilator --lint-only -Wall -Wno-UNUSEDPARAM -DSABLE_TREE_BOOT -Ifpga fpga/sable_guard.v
-	iverilog -g2005 -Wall -DSABLE_TREE_BOOT -Ifpga -tnull fpga/sable_guard.v
+	verilator --lint-only -Wall -Wno-UNUSEDPARAM -DWAFER_TREE_BOOT -Ifpga fpga/wafer_guard.v
+	iverilog -g2005 -Wall -DWAFER_TREE_BOOT -Ifpga -tnull fpga/wafer_guard.v
 	python3 formal/compiler/check.py
 tree-test: tree-lint sim tree-store tree-guard boot-checker
 	PYTHONPATH=tools:board python3 test/tree_test.py TreeProfile TreePins -v

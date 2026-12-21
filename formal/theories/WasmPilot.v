@@ -4,7 +4,7 @@
 From Coq Require Import List ZArith Strings.Byte Relations.Relation_Operators.
 From Wasm Require Import datatypes operations opsem interpreter_func
   instantiation_spec instantiation_func interp_instantiate_sound.
-From Sable Require Import PilotFiles.
+From WAFER Require Import PilotFiles.
 Import ListNotations EmptyHost.
 
 Module WasmPilot.

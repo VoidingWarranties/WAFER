@@ -1,9 +1,9 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Read published globals without launching or modifying the image. *)
-From Sable Require Export Station.
+From WAFER Require Export Station.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module GlobalRead.
   Local Open Scope N_scope.
   Definition desc j:=MED_global (Mk_globalidx j).

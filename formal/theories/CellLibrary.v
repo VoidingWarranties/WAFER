@@ -1,6 +1,6 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Export LeafSummary DeviceInstance.
-From Sable Require Import GdsCells LeafData.
+From WAFER Require Export LeafSummary DeviceInstance.
+From WAFER Require Import GdsCells LeafData.
 From Coq Require Import List Bool.
 Import ListNotations DeviceInstance LeafSummary.
 

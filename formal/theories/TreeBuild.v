@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Construct the two byte vectors using a shared cache of 256 roots.
    Account for every allocated value, even unused octets. *)
-From Sable Require Export TreeHeap TreeTypes.
+From WAFER Require Export TreeHeap TreeTypes.
 From Coq Require Import List NArith Bool Lia.
 Import ListNotations.
 Module TreeBuild.

@@ -3,7 +3,7 @@
 # Build only the upstream theories in the specification and compiler dependency cones.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-deps=${SABLE_DEPS:-$PWD/build/rocq/deps}
+deps=${WAFER_DEPS:-$PWD/build/rocq/deps}
 jobs=${JOBS:-2}
 coqc --version | grep 'version 8.18.0'
 build() (

@@ -2,7 +2,7 @@
 (* Check declarations, permutation, single drivers, loop freedom, supply
    separation, clock distribution and the state cut of the structural
    program. Every statement, including a dangling clock load, is visited. *)
-From Sable Require Export Exact.
+From WAFER Require Export Exact.
 From Coq Require Import List Bool String.
 Import ListNotations CellLogic Format.
 Module Structure.
@@ -31,7 +31,7 @@ Module Structure.
    ["FILLER_@_@";"ANTENNA_@";"_@_";"TAP_TAPCELL_ROW_@_@";"PHY_EDGE_ROW_@_Left_@";
     "PHY_EDGE_ROW_@_Right_@";"clkbuf_@_clk";"clkbuf_@_@_@_clk";"clkbuf_leaf_@_clk";
     "clkload@";"fanout@";"hold@";"input@";"load_slew@";"max_cap@";"max_length@";
-    "tt_um_wasm@_sable";"tt_um_wasm@_sable_@";"wire@"].
+    "wire@"] ++ [pattern false (ascii route_top); pattern false (ascii route_top) ++ ascii "_@"].
   Definition labels w :=
     let nm := names w in
     (PArray.length nm =? capacity w) &&

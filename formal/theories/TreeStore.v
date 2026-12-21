@@ -3,7 +3,7 @@
    manipulates the top few references of an immutable tree stack, or
    pushes/pops a small unsigned word on a separate return stack.
    There are no tree equality, evaluation or validator primitives. *)
-From Sable Require Export Sapling.
+From WAFER Require Export Sapling.
 From Coq Require Import List NArith Bool Lia.
 Import ListNotations.
 Module TreeStore.

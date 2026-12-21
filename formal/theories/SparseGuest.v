@@ -1,10 +1,10 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Build the exact initial closed guest without allocating either a list
    of null table slots or the WasmCert list of bytes. *)
-From Sable Require Export SparseSegments ClosedSource.
+From WAFER Require Export SparseSegments ClosedSource.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module SparseGuest.
   Local Open Scope N_scope.
   Local Notation fresh:=empty_store_record.

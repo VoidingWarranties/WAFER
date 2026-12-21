@@ -1,6 +1,6 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Standalone service behind the real FPGA guard and ASIC pins. *)
-From Sable Require Import Runner.
+From WAFER Require Import Runner.
 From Coq Require Import NArith ZArith.
 From Coq.extraction Require Import ExtrOcamlBasic ExtrOcamlNatBigInt ExtrOcamlZBigInt.
 Extraction Language OCaml.

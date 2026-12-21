@@ -1,10 +1,10 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Reset and reentry for any well-typed function address, including
    direct calls to exported imports and imported start functions. *)
-From Sable Require Export EchoChoice.
+From WAFER Require Export EchoChoice.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module EchoReady.
   Local Open Scope N_scope.
   Import HostModule EchoChoice.

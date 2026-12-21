@@ -153,7 +153,7 @@ def observation(row):
 
 def generate_group(group, samples, proposals):
     wg = "WG" + generate.label(group)
-    lines = ["From Sable Require Import TagBatch.",
+    lines = ["From WAFER Require Import TagBatch.",
              "From Coq Require Import List NArith.",
              f"From Corpus Require {wg}.",
              "Import ListNotations EchoCheck TagBatch.",

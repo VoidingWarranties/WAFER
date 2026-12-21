@@ -2,7 +2,7 @@
 (* Constant expressions read only the immutable part of the imported
    prefix. Computing them before allocation has exactly the reduction
    required by instantiate after allocation, for every host state. *)
-From Sable Require Export Allocation Flow.
+From WAFER Require Export Allocation Flow.
 From Wasm Require instantiation_properties typing_inversion.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.

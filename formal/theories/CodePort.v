@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* A byte cursor represents a suffix of the immutable original module.
    A physical access to this cursor has no side effects on the store. *)
-From Sable Require Export Machine Reader.
+From WAFER Require Export Machine Reader.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Peripheral Machine.
 Module CodePort.

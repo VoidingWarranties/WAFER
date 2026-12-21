@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
-read_verilog -formal -Ifpga -Itest -DSABLE_GUARD_FORMAL fpga/sable_guard.v
-prep -flatten -top sable_guard
+read_verilog -formal -Ifpga -Itest -DWAFER_GUARD_FORMAL fpga/wafer_guard.v
+prep -flatten -top wafer_guard
 async2sync
 chformal -lower
 memory_map

@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Iterate an arbitrary stream of pulses and high-phase data changes.
    Only the phase levels enter the operational semantics. *)
-From Sable Require Export Latch.
+From WAFER Require Export Latch.
 From Coq Require Import List Bool.
 Import ListNotations Switch Settled Latch.
 Module Capture.

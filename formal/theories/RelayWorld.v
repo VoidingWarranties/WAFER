@@ -2,7 +2,7 @@
 (* Persistent registry and WasmCert store for linked scripts. The
    script itself gives the original byte vectors and the expected
    values, traps and failure phases. Verification takes place in order. *)
-From Sable Require Export RelayFixed HostCatalog Entry.
+From WAFER Require Export RelayFixed HostCatalog Entry.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func contexts interpreter_ctx.
 From Coq Require Import List NArith ZArith Bool Lia Relations.Relation_Operators.
 Import ListNotations.

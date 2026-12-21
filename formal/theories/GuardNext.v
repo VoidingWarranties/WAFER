@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* The 128-row phase table and all D and output equations are included.
    The encoded transition also defines wraparound on unused power-up states. *)
-From Sable Require Export GuardWords.
+From WAFER Require Export GuardWords.
 From Coq Require Import List NArith Bool Lia.
 Import ListNotations Words BitNet.
 Module GuardNext.

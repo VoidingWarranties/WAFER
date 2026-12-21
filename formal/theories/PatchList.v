@@ -1,10 +1,10 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* A segment is a bounded replacement. These relations track address
    identity across a whole list of possibly overlapping writes. *)
-From Sable Require Export Rows Install.
+From WAFER Require Export Rows Install.
 From Wasm Require Import datatypes operations.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module PatchList.
   Local Open Scope nat_scope.
   Definition put {A} (xs:list A) at0 ys :=

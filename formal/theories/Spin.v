@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Actual nontermination. After 171 clocks every group of 56 clocks
    returns to the same active register file and corresponding RAM. *)
-From Sable Require Export LoopEntry RepeatPath.
+From WAFER Require Export LoopEntry RepeatPath.
 From Coq Require Import List NArith Bool Lia.
 Import ListNotations LoopEntry.
 Module Spin.

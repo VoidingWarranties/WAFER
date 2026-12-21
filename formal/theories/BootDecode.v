@@ -4,7 +4,7 @@
    Unsupported sections and instructions cause rejection. *)
 From Coq Require Import List ZArith Bool Strings.Byte.
 From Wasm Require Import datatypes operations.
-From Sable Require Import Reader.
+From WAFER Require Import Reader.
 Import ListNotations Reader.
 Local Open Scope N_scope.
 

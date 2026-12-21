@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Byte-level interface to the numeric instruction theorems. Latencies
    here start at issue and end with the arithmetic Finish clock. *)
-From Sable Require Export FloatTrunc FromInteger Resize IntegralOp FloatMulDiv FloatRoot
+From WAFER Require Export FloatTrunc FromInteger Resize IntegralOp FloatMulDiv FloatRoot
   FloatAdd FloatMin ShiftClock CountClock WordConversion.
 From Coq Require Import List Bool NArith ZArith Lia.
 Import ListNotations NumericInstruction.

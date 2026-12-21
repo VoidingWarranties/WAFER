@@ -2,10 +2,10 @@
 (* Preserve the reductions and shared store even when a finite
    invocation ends at a capacity boundary. A resource stop carries
    a witness of the full stack, not a fabricated Wasm trap. *)
-From Sable Require Export GuestService EchoHistory.
+From WAFER Require Export GuestService EchoHistory.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module GuestEffects.
   Local Open Scope N_scope.
   Import HostModule EchoChoice EchoReady.

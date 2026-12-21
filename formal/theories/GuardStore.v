@@ -2,7 +2,7 @@
 (* A backing store sees only the AIGER record bus. Resolve the apparent
    request/reply loop in two evaluations of one combinational circuit.
    The complete request is independent of the supplied response. *)
-From Sable Require Export GuardPhase GuardTrace.
+From WAFER Require Export GuardPhase GuardTrace.
 From Coq Require Import List NArith Bool Lia.
 Import ListNotations Words BitNet.
 Module GuardStore.

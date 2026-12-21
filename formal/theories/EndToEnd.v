@@ -3,10 +3,10 @@
    untrusted bytes, passes through the declarative loader verdict, and
    uses the unrestricted store. The implementation trace contains the
    powered processor, the evaluator firewall and the indexed port. *)
-From Sable Require Export TreePending TreeProfile.
+From WAFER Require Export TreePending TreeProfile.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module EndToEnd.
   Local Open Scope N_scope.
   Import HostModule TreeBench.
@@ -109,7 +109,7 @@ Module EndToEnd.
       destruct (TreeDelivery.complete xs n ys) as [_ [_ [P [T _]]]]. exact (conj P T).
     Qed.
   End Bytes.
-  Theorem sable:TreeGuardEnd.physical /\ firmware /\
+  Theorem wafer:TreeGuardEnd.physical /\ firmware /\
     forall xs n ys,TreeProfile.input xs n ys ->
       loader xs n ys /\ correctness xs n ys /\ open_calls xs n ys /\ executions xs n ys.
   Proof.

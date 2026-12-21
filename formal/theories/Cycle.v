@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Export Clock.
+From WAFER Require Export Clock.
 From Coq Require Import List NArith Lia Bool.
 Import ListNotations Mirror Words.
 Module Cycle.

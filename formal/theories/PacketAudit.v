@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Import ReadPacket WritePacket.
+From WAFER Require Import ReadPacket WritePacket.
 Print Assumptions Path.completes.
 Print Assumptions Packet.open_packet.
 Print Assumptions Octets.receive.

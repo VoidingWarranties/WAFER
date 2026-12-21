@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Bind each activated network and every macro terminal to a particular
    piece of the scene read from the final macro GDS stream. *)
-From Sable Require Export Potential InstanceName PlacementTrace LayoutInstance PinMap.
+From WAFER Require Export Potential InstanceName PlacementTrace LayoutInstance PinMap.
 From Coq Require Import List Bool ZArith Uint63 Lia.
 Import ListNotations Contact Connectivity.
 Module RouteScene.

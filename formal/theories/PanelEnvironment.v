@@ -2,10 +2,10 @@
 (* Keep the installer's original address space. The same trajectory
    includes the approval or refusal and, if applicable, the start and
    all export invocations. *)
-From Sable Require Export PanelStartup PanelClient.
+From WAFER Require Export PanelStartup PanelClient.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display TreeBench.
+Import ListNotations World WAFER.Display.Display TreeBench.
 Module PanelEnvironment.
   Local Open Scope N_scope.
   Local Opaque TreeGuardRun.latch TreeGuardRun.output TreeGuardLink.connected

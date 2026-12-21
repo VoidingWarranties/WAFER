@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Import Activation.
+From WAFER Require Import Activation.
 Print Assumptions History.survives.
 Print Assumptions History.restore.
 Print Assumptions Display.returned.

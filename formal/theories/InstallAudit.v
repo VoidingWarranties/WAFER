@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Import InstallCases.
+From WAFER Require Import InstallCases.
 Print Assumptions ModuleTypes.typed.
 Print Assumptions ModuleTypes.exact.
 Print Assumptions Mvp.checks.

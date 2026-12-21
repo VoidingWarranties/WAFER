@@ -2,7 +2,7 @@
 (* Combinational words with two interpretations. The graph is built
    with AND, inversion and constants. Numeric evaluation uses exact
    widths and little-endian unsigned vectors. *)
-From Sable Require Export Cut Words.
+From WAFER Require Export Cut Words.
 From Coq Require Import List NArith Bool Lia.
 Import ListNotations Blast Words.
 Module BitNet.

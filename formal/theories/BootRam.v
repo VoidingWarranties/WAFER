@@ -1,10 +1,10 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Boot the executable record store from raw candidate and catalog
    bytes. Tail-recursive sparse input packing skips unwritten zeros. *)
-From Sable Require Export RamRead BootSeed.
+From WAFER Require Export RamRead BootSeed.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module BootRam.
   Local Open Scope N_scope.
   Local Opaque BootSource.rom BootSeed.file.

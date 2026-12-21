@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* The cut through the state and combinational pins. The state indices
    and the pin indices are disjoint. The observations use no feedback. *)
-From Sable Require Export Powered.
+From WAFER Require Export Powered.
 From Coq Require Import List Bool Lia ZArith.
 Import ListNotations Processor Combinational Aig.
 

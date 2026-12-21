@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* An untrusted producer supplies a list of AND nodes. Inversion uses the
    low bit of an SMTCoq literal. Variables 0 and 1 are reserved. *)
-From Sable Require Export Symbolic.
+From WAFER Require Export Symbolic.
 From SMTCoq Require Export State.
 From Coq Require Export Uint63.
 From Coq Require PArray.

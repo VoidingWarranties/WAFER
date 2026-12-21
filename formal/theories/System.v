@@ -1,10 +1,10 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* One conditional theorem from candidate and catalog bytes at boot,
    through publication, to a series of physical calls and their reductions. *)
-From Sable Require Export Session.
+From WAFER Require Export Session.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module System.
   Local Open Scope N_scope.
   Local Opaque BootSource.rom BootLaunch.machine BootLaunch.loaded BootSource.store

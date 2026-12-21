@@ -2,7 +2,7 @@
 (* Data for the narrow OpenROAD powered structural grammar. The search
    program supplies spans of names in the original byte string, a cell
    inventory, a permutation and a proposed state mapping. *)
-From Sable Require Export Powered Resolution.
+From WAFER Require Export Powered Resolution.
 From Coq Require Import Ascii String List Bool ZArith.
 Import ListNotations CellLogic.
 Module Format.

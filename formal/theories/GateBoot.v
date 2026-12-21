@@ -2,10 +2,10 @@
 (* Start from a reset physical state on the pinned design. The restricted
    port can refuse requests. Neither a device fault nor a changed single
    journal word can authorize guest execution. *)
-From Sable Require Export Publication Protection SiliconSource.
+From WAFER Require Export Publication Protection SiliconSource.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module GateBoot.
   Local Open Scope N_scope.
   Local Opaque BootSource.rom BootLaunch.machine BootLaunch.loaded BootSource.store

@@ -1,6 +1,6 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Export Compare.
-From Sable Require Import GateData.
+From WAFER Require Export Compare.
+From WAFER Require Import GateData.
 From Coq Require Import List.
 Import ListNotations.
 

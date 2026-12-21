@@ -2,7 +2,7 @@
 (* The release stream, the cell models, the digital traces and the
    instruction-level simulation refer to exactly one powered circuit.
    Connectivity and switch contracts do not prove analog timing. *)
-From Sable Require Export Silicon External.
+From WAFER Require Export Silicon External.
 From Coq Require Import List NArith.
 Module SiliconExecution.
   Import PowerModel World.

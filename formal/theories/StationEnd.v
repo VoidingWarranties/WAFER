@@ -3,10 +3,10 @@
    storage and the extracted supervisor to a stateful series of Wasm
    invocations. Successful runs require no oracle for decoded modules,
    initialized images, transactions, entry addresses, or fuel counts. *)
-From Sable Require Export RamTurns RamRig GlobalRead.
+From WAFER Require Export RamTurns RamRig GlobalRead.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Import Bench.
 Module StationEnd.
   Local Open Scope N_scope.

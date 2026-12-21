@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Import MetalProof.
+From WAFER Require Import MetalProof.
 Print Assumptions SignalOrder.ordered.
 Print Assumptions CellSamples.static.
 Print Assumptions CellSamples.captured.

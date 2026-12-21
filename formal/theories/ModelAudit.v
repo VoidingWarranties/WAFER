@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Import ModelReview.
+From WAFER Require Import ModelReview.
 Print Assumptions ModelReview.corrected.
 Print Assumptions ModelReview.mask32.
 Print Assumptions ModelReview.mask64.

@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Totality and trace refinement for an arbitrary schedule. Both the
    core and guard operate on their concrete circuit states. *)
-From Sable Require Export GuardLink.
+From WAFER Require Export GuardLink.
 From Coq Require Import List NArith Bool Lia.
 Import ListNotations Words BitNet.
 Module GuardFabric.

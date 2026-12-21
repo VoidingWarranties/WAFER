@@ -2,7 +2,7 @@
 (* Bounds are preserved at every accepted beat, including after a grow
    followed by a trap. A mailbox service must also supply legal bounds.
    An executable filter on replies enforces exactly this condition. *)
-From Sable Require Export External.
+From WAFER Require Export External.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations World Peripheral.
 Module BoundedPort.

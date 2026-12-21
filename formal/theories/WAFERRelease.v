@@ -1,10 +1,10 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* One floor read from the GDS. The universal application, the recorded demo, finite run certificates and the two host outcomes all refer to that floor. *)
-From Sable Require Export HostedRefusal PanelExamples BoardScope ArenaPanel.
+From WAFER Require Export HostedRefusal PanelExamples BoardScope ArenaPanel.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
-Module SableRelease.
+Import ListNotations World WAFER.Display.Display.
+Module WAFERRelease.
   Local Open Scope N_scope.
   Import TreeBench.
   Local Opaque TreeGuardRun.latch TreeGuardRun.output TreeGuardLink.connected
@@ -57,7 +57,7 @@ Module SableRelease.
       exists g,us,z. split;[exact P|]. split;[exact Y|]. intro s.
       destruct (O0 s _ TreeBenchCalls.prompt (TreeBench.available budget) TreeBenchCalls.immediate)
         as [_ [last [G _]]].
-      destruct (proj2 (SableProof.same _ _ _ I _ _ _ _ _) G) as [L [v [A _]]].
+      destruct (proj2 (WAFERProof.same _ _ _ I _ _ _ _ _) G) as [L [v [A _]]].
       destruct (proj2 (PanelBoot.exposed _ _ _ _ _ B H I _ _ _ _ L) A) as [l J].
       pose proof (proj2 (PanelBoot.accepted _ _ _ _ _ B H I _ _ _ _ _ L J)) as Q.
       exists v,l. split;[exact J|].
@@ -77,14 +77,14 @@ Module SableRelease.
       - exact (PanelExamples.extension b R B H).
     Qed.
   End Geometry.
-  Theorem sable:TreeGuardEnd.physical /\ EndToEnd.firmware /\
+  Theorem wafer:TreeGuardEnd.physical /\ EndToEnd.firmware /\
     exists b,MetalProof.package b /\
       contract b (fun p q=>Contact.possible p q=true) /\
       forall R,Connectivity.interpretation R -> contract b R.
   Proof.
-    destruct HostedSystem.sable as [G [F [b [M _]]]].
+    destruct HostedSystem.wafer as [G [F [b [M _]]]].
     split;[exact G|]. split;[exact F|]. exists b. split;[exact M|].
     split;[exact (complete b _ (proj1 M) Connectivity.possible_interpretation)|].
     intros R H. exact (complete b R (proj1 M) H).
   Qed.
-End SableRelease.
+End WAFERRelease.

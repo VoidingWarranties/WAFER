@@ -1,9 +1,9 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Every unfinished request has a continuation respecting the Wasm machine, for either kind of entry and any caller-supplied host. *)
-From Sable Require Export HostedExecute GuestProgress.
+From WAFER Require Export HostedExecute GuestProgress.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module HostedProgress.
   Local Open Scope N_scope.
   Import HostedEntry HostedGuard HostedState.

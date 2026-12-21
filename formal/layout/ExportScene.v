@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* The forest search needs integer boxes in canonical order. It has no
    influence on the GDS decoding or cell transforms checked in Rocq. *)
-From Sable Require Import Assembly SkyCells.
+From WAFER Require Import Assembly SkyCells.
 From Coq.extraction Require Import ExtrOcamlZBigInt ExtrOcamlNatInt
   ExtrOcamlString ExtrOCamlInt63 ExtrOCamlPArray.
 Extraction Language OCaml.

@@ -2,7 +2,7 @@
 (* An indexed heap with tail-recursive two-pass collection. The
    specification keeps only a list. Both implementations assign the
    same address to every retained pair, not just the same root value. *)
-From Sable Require Export TreeHeap IndexRam.
+From WAFER Require Export TreeHeap IndexRam.
 From Coq Require Import List NArith PeanoNat Bool Lia.
 Import ListNotations.
 Module TreeCache.

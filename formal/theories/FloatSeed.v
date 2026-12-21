@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Fixed point on entry to the arithmetic unit. The unbiased exponent
    refers to bit 62 and the smaller subnormals have no implicit bit. *)
-From Sable Require Export Exponent.
+From WAFER Require Export Exponent.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Machine NumericPath NumWords FloatIssue.
 Module FloatSeed.

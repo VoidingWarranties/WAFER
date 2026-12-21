@@ -2,7 +2,7 @@
 (* A device may refuse a request that a more permissive implementation
    accepts. The CPU latches fault 10 on that exact beat. Any other
    completed conversation replays, including every pause and event. *)
-From Sable Require Export Behavior PortExtension.
+From WAFER Require Export Behavior PortExtension.
 From Coq Require Import List NArith Bool Lia.
 Import ListNotations Processor Mirror PhysicalState Peripheral.
 Module Restriction.

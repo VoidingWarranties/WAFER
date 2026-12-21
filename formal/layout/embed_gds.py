@@ -20,7 +20,7 @@ def embed(path, root, name):
     root.mkdir(parents=True, exist_ok=True)
     (root / (name + ".sha256")).write_text(f"{digest}  {path}\n")
     header(sys.stdout, arrays=False)
-    print("From Sable Require Import BlockFile.")
+    print("From WAFER Require Import BlockFile.")
     names = []
     block_size = 16384 * 7
     for offset in range(0, len(data), block_size):

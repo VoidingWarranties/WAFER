@@ -1,10 +1,10 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Reconstruct guest exchanges and their active clock counts directly
    from the store offers and the powered pin histories. *)
-From Sable Require Export TreeBenchCalls TreeEchoPort.
+From WAFER Require Export TreeBenchCalls TreeEchoPort.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module TreeTurns.
   Import TreeBench HostModule.
   Local Open Scope N_scope.

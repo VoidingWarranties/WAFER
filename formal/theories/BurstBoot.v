@@ -2,7 +2,7 @@
 (* Recheck a specific byte sequence against the exact boot ROM. The
    execution hint is an upper bound in compressed steps, never evidence
    of acceptance. The result must also match the sparse receipt check. *)
-From Sable Require Export Burst BootRam BootReplay.
+From WAFER Require Export Burst BootRam BootReplay.
 From Coq Require Import NArith Bool List.
 Import ListNotations.
 Module BurstBoot.

@@ -1,4 +1,4 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Import TreeSearch.
-Declare ML Module "sable_terms.syntax".
-SableTerms "TreeSearch.functions" "build/rocq/search.jsonl".
+From WAFER Require Import TreeSearch.
+Declare ML Module "wafer_terms.syntax".
+WAFERTerms "TreeSearch.functions" "build/rocq/search.jsonl".

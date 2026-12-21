@@ -3,7 +3,7 @@
 # Fetch only the pinned upstream trees. No global changes to a Coq installation.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-root="${SABLE_DEPS:-$PWD/build/rocq/deps}"
+root="${WAFER_DEPS:-$PWD/build/rocq/deps}"
 mkdir -p "$root"
 checkout() {
     local name=$1 repo=$2 ref=$3 rev=$4

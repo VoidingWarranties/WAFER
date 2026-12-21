@@ -1,10 +1,10 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* A chain of suspended callers. Each one owns exactly the values
    below its callee's FP and control records below the saved BP. *)
-From Sable Require Export Within Unwind Launch.
+From WAFER Require Export Within Unwind Launch.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Machine Retire World.
-Import Sable.Display.Display.
+Import WAFER.Display.Display.
 Module Trail.
   Local Open Scope N_scope.
   Local Opaque step Clock.next.

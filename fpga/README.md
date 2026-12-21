@@ -1,6 +1,6 @@
 # FPGA backing store
 
-`sable_store.v` connects to the Tiny Tapeout pins. It supplies storage for
+`wafer_store.v` connects to the Tiny Tapeout pins. It supplies storage for
 one closed Wasm module, handles the optional start function and captures
 the export's return value. The FPGA and ASIC share one rising-edge clock.
 After building the ROM image, the system runs entirely in hardware. The
@@ -48,11 +48,11 @@ mkdir -p build/app
 wat2wasm examples/factorial.wat -o build/app/program.wasm
 python3 tools/fpga.py build/app/program.wasm fac 10 --out build/app
 cd build/app
-yosys -p 'read_verilog ../../fpga/sable_store.v; synth_ice40 -top sable_store -json host.json'
+yosys -p 'read_verilog ../../fpga/wafer_store.v; synth_ice40 -top wafer_store -json host.json'
 ```
 
 The generator takes the module, function export, and zero or more argument
-bit patterns. It writes `sable_layout.vh` and `sable.hex`. Compile from
+bit patterns. It writes `wafer_layout.vh` and `wafer.hex`. Compile from
 that directory so the HDL tools can find both files. They describe
 storage and contain the original module bytes. No instruction results or
 execution traces are embedded. Only trusted, validated modules without
@@ -104,8 +104,8 @@ configured page capacity returns Wasm's i32 −1.
 
 ## Booting unprepared binaries
 
-The [firewall](sable_guard.v) separates private boot storage, preparation,
-start and invocation. Compile it with `SABLE_TREE_BOOT` for the
+The [firewall](wafer_guard.v) separates private boot storage, preparation,
+start and invocation. Compile it with `WAFER_TREE_BOOT` for the
 [verified evaluator](../formal/compiler/README.md). Its private backend
 stores an immutable program, input snapshots and a finite heap of pairs.
 The default configuration uses the [C boot protocol](guard.md). These

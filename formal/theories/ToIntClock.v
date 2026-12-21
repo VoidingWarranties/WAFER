@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* A negative exponent terminates immediately. Otherwise at most 62
    right shifts precede the final one-bit alignment and limit test. *)
-From Sable Require Export IntLimit.
+From WAFER Require Export IntLimit.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Machine NumericPath NumWords FloatIssue NumericInstruction.
 Module ToIntClock.

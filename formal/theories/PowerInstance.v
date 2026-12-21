@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Export PowerModel GateInstance.
+From WAFER Require Export PowerModel GateInstance.
 Module PowerInstance.
   Import PowerModel GateInstance.
   Theorem projected : Powered.check graph targets circuit = true.

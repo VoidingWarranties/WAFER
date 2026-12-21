@@ -2,7 +2,7 @@
 (* Read-only elaborator for large primitive arrays. The resulting constant
    contains only kernel integer literals and an ordinary array. No tactics,
    external computation rules, axioms or proof terms are installed. *)
-DECLARE PLUGIN "sable_data.words"
+DECLARE PLUGIN "wafer_data.words"
 {
 open Stdarg
 
@@ -10,7 +10,7 @@ let load_data name path =
   let env = Global.env () in
   let ty = match env.Environ.retroknowledge.Retroknowledge.retro_int63 with
     | Some c -> Constr.UnsafeMonomorphic.mkConst c
-    | None -> CErrors.user_err (Pp.str "Import Uint63 before SableWords")
+    | None -> CErrors.user_err (Pp.str "Import Uint63 before WAFERWords")
   in
   let read ic =
     let size = in_channel_length ic in
@@ -31,6 +31,6 @@ let load_data name path =
   let cinfo = Declare.CInfo.make ~name ~typ:None () in
   ignore (Declare.declare_definition ~info ~cinfo ~opaque:false ~body (Evd.from_env env))
 }
-VERNAC COMMAND EXTEND Sable_words CLASSIFIED AS SIDEFF
-| [ "SableWords" ident(name) string(path) ] -> { load_data name path }
+VERNAC COMMAND EXTEND WAFER_words CLASSIFIED AS SIDEFF
+| [ "WAFERWords" ident(name) string(path) ] -> { load_data name path }
 END

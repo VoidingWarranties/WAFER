@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Import Deadline.
+From WAFER Require Import Deadline.
 Print Assumptions Window.fuel.
 Print Assumptions Window.reproduce.
 Print Assumptions Window.revoke.

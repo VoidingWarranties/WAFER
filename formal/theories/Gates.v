@@ -1,6 +1,6 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 From Coq Require Import String Bool.
-From Sable Require Import PilotFiles Miter Slice.
+From WAFER Require Import PilotFiles Miter Slice.
 
 Module Gates.
   (* A closed two-cell grammar for this pilot. Checking the serialization

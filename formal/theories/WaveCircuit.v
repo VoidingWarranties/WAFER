@@ -2,7 +2,7 @@
 (* Each real device uses the computed switch network of its physical
    master. Tag zero denotes a metal alias. Time is a sequence of stable
    samples immediately before positive edges, including the reset edge. *)
-From Sable Require Export PlacedLibrary SignalTrace.
+From WAFER Require Export PlacedLibrary SignalTrace.
 From Coq Require Import List Bool Lia Uint63.
 Import ListNotations CellLogic.
 Module WaveCircuit.

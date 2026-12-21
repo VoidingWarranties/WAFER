@@ -2,7 +2,7 @@
 (* Quota enforcement happens only at an atomic mailbox write.
    If the initial image fits, every accepted write leaves it in
    bounds. No additional capacity test is delegated to guest code. *)
-From Sable Require Export TreeBudget TreeFault TreeRoute.
+From WAFER Require Export TreeBudget TreeFault TreeRoute.
 From Coq Require Import List PeanoNat NArith Bool Lia.
 Import ListNotations Peripheral.
 Module TreeQuota.

@@ -2,10 +2,10 @@
 (* A general mailbox can change host state and shared objects.
    The returned sparse image must respect the private slot ranges.
    The monitor checks memory bounds before allowing new reads. *)
-From Sable Require Export HostedState GuestImage.
+From WAFER Require Export HostedState GuestImage.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module HostedGuard.
   Local Open Scope N_scope.
   Import HostedEntry GuestAccess.

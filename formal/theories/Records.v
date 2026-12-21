@@ -1,6 +1,6 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* The 64-bit record formats on the external bus. *)
-From Sable Require Export ObjectPort.
+From WAFER Require Export ObjectPort.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Peripheral Machine.
 Module Records.

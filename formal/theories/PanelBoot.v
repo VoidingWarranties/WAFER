@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* One log spans the cold command, all three guard reset gaps, the
    private evaluator and, on completion, a grant or denial command. *)
-From Sable Require Export Panel SableProof.
+From WAFER Require Export Panel WAFERProof.
 From Coq Require Import List NArith Bool.
 Import ListNotations TreeBench.
 Module PanelBoot.
@@ -23,7 +23,7 @@ Module PanelBoot.
         es ps h u a c /\ l=Panel.plus lead (Panel.Log ps h).
     Definition grant s es g v l:=exists ps u a p h w,
       boot s es ps u a (Some 0) h /\
-      TreeRunner.prepare (load a)=Some p /\ SableProof.selected p=Some g /\
+      TreeRunner.prepare (load a)=Some p /\ WAFERProof.selected p=Some g /\
       Panel.control b R (end_at s ps u) (command g) w /\
       v=approved (end_at s ps u) (HostModule.file g) /\ l=Panel.plus h w.
     Definition deny s es ps u a c l:=exists lead w,
@@ -60,7 +60,7 @@ Module PanelBoot.
       exact (Panel.join _ _ B H _ _ _ _ _ (contiguous _ _ _ _ _ _ _ T) F).
     Qed.
     Hypothesis I:TreeProfile.input xs n ys.
-    Local Notation handed:=(SableProof.handed xs n ys).
+    Local Notation handed:=(WAFERProof.handed xs n ys).
     Lemma show s es ps u a c:TreeHandoff.bounded es -> wire s es ps u a (Some c) ->
       TreeResult.closing xs n ys (end_at s ps u) a c.
     Proof. intros L W. exact (proj2 (proj2 (TreeResult.result _ _ _ I _ _ _ _ _ _ L W))). Qed.
@@ -74,7 +74,7 @@ Module PanelBoot.
       - intros [ps [u [a [p [W [P [G E]]]]]]].
         pose proof (show _ _ _ _ _ _ L W) as K.
         assert (A:observed a 0=TreeStage.Admit g).
-        { cbn [TreeRunner.prepare] in P. injection P as <-. exact (proj1 (SableProof.stage _ _) G). }
+        { cbn [TreeRunner.prepare] in P. injection P as <-. exact (proj1 (WAFERProof.stage _ _) G). }
         unfold TreeResult.closing in K. rewrite A in K.
         destruct (proj2 (exact _ _ _ _ _ _) W) as [h T].
         exists (Panel.plus h (Panel.single (sample (end_at s ps u)))),ps,u,a,p,h,
@@ -88,7 +88,7 @@ Module PanelBoot.
     Proof.
       intros L T.
       pose proof (proj1 (exposed _ _ _ _ L) (ex_intro _ l T)) as V.
-      pose proof (proj1 (SableProof.handoff _ _ _ I _ _ _ _ L) V) as G.
+      pose proof (proj1 (WAFERProof.handoff _ _ _ I _ _ _ _ L) V) as G.
       exact (TreeHandoff.granted TreeProfile.collect TreeProfile.cap _ _ _
         (proj1 (TreeProfile.start _ _ _ I)) _ _ _ _ L G).
     Qed.

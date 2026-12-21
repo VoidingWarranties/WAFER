@@ -5,7 +5,7 @@ Use the pinned switch described in [the formal build](../README.md) and set
 
 ```sh
 make rocq-reference
-make rocq-macro PNL=/absolute/path/to/tt_um_wasm1_sable.pnl.v
+make rocq-macro PNL=/absolute/path/to/tt_um_wasm1_wafer.pnl.v
 ```
 
 The second target builds CaDiCaL at the pinned revision. It requires a C++17
@@ -52,7 +52,7 @@ instance even if it yields exactly the same outputs.
   duplicate scheduling entry. The target audits the transitive assumptions
   against `axioms.txt` and replays the proof with `coqchk`.
 
-The small `SableWords` plugin loads unsigned little-endian words as primitive
+The small `WAFERWords` plugin loads unsigned little-endian words as primitive
 integer array literals. Splitting the resolution data keeps the replay bounded.
 The plugin installs no proof rule. Independent replay needs the compiled
 objects and the Coq checker. Review the raw file to literal binding, the

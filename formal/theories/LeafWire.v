@@ -2,7 +2,7 @@
 (* Assign a physical component to each local SPICE node. A proposed
    assignment is checked on the entire metal graph, independently of
    device recognition and of the top-level routing. *)
-From Sable Require Export LeafGeometry Connectivity DeviceContracts.
+From WAFER Require Export LeafGeometry Connectivity DeviceContracts.
 From Coq Require Import ZArith List Bool PeanoNat.
 Import ListNotations Contact LeafGeometry Clip.
 Module LeafWire.

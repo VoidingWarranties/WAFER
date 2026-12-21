@@ -2,7 +2,7 @@
 (* Validation for the pinned MVP interpreter profile, including
    restrictions omitted from WasmCert v1.0 module_typing. *)
 From Wasm Require Import datatypes operations instantiation_spec instantiation_func.
-From Sable Require Export ModuleTypes.
+From WAFER Require Export ModuleTypes.
 From Coq Require Import List Strings.Byte NArith Bool Lia.
 Import ListNotations.
 Module Mvp.

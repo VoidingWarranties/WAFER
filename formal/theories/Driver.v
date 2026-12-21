@@ -1,10 +1,10 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Instantiate the productive refinement with any device preserving
    ordinary transactions and discharging the host-call obligation. *)
-From Sable Require Export Journey Transport.
+From WAFER Require Export Journey Transport.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Machine Retire World.
-Import Sable.Display.Display.
+Import WAFER.Display.Display.
 Module Driver.
   Local Open Scope N_scope.
   Local Opaque step Clock.next.

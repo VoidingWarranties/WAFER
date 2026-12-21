@@ -1,6 +1,6 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Export DeviceContracts SkyCells.
-From Sable Require Import DeviceData.
+From WAFER Require Export DeviceContracts SkyCells.
+From WAFER Require Import DeviceData.
 From Coq Require Import List String Bool.
 Import ListNotations Format SkyCells Spice DeviceContracts.
 Module DeviceInstance.

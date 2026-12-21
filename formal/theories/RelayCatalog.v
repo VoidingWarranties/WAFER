@@ -2,7 +2,7 @@
 (* Check the directory against the actual limits and globals. In
    particular the same registered memory may have grown between
    snapshots. Only an independent installation may omit the catalog. *)
-From Sable Require Export RelayWorld.
+From WAFER Require Export RelayWorld.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations.

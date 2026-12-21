@@ -2,7 +2,7 @@
 (* Store-facing transducer. Only the pins enter this definition. A read
    obtains one snapshot on its first payload beat. A write commits on
    its final payload beat. A rejected access acknowledges with a fault. *)
-From Sable Require Export PhysicalState Wire Transactions.
+From WAFER Require Export PhysicalState Wire Transactions.
 From Coq Require Import List NArith Lia Bool.
 Import ListNotations Words.
 Module Peripheral.

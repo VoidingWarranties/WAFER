@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Custom sections can occur any number of times, including at the
    beginning and end. Their names are UTF-8, their payloads opaque. *)
-From Sable Require Export Declarations.
+From WAFER Require Export Declarations.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Reader.
 Import World Reader Consumption.

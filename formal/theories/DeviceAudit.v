@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Import DeviceFaults.
+From WAFER Require Import DeviceFaults.
 Print Assumptions Switch.resolve_ok.
 Print Assumptions Switch.safe_ok.
 Print Assumptions Switch.settling.

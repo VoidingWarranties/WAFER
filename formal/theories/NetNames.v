@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Resolve every placed instance and map leaf node identifiers to
    schematic nets. Assigned top outputs are direct aliases. *)
-From Sable Require Export Sites.
+From WAFER Require Export Sites.
 From Coq Require Import List ZArith Bool.
 Import ListNotations Format CellLogic.
 

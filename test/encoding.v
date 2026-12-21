@@ -9,7 +9,7 @@ module encoding(input wire clk, reset_n, input wire [7:0] rx, ctl);
     wire [63:0] data,y;
     wire [5:0] high_group;
     wire [3:0] group_count;
-    tt_um_wasm1_sable dut(.clk(clk),.rst_n(reset_n),.ena(1'b1),.ui_in(rx),
+    tt_um_wasm1_wafer dut(.clk(clk),.rst_n(reset_n),.ena(1'b1),.ui_in(rx),
         .uio_in(ctl),.uo_out(tx),.uio_out(flags),.state(state),.resume(resume),
         .address(address),.pc(pc),.header(header),.op(op),.data(data),.aux(aux),
         .y(y),.group_count(group_count),.high_group(high_group),.leb_return(leb_return));

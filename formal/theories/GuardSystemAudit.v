@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Import GuardSystem.
+From WAFER Require Import GuardSystem.
 Print Assumptions GuardShift.shifted.
 Print Assumptions GuardShift.load_ok.
 Print Assumptions GuardShift.first.

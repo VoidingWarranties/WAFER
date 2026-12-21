@@ -12,9 +12,9 @@ from struct import pack
 
 from boot import (ROM, REPORT, SEAL, Capacity, Image, StorageFault, BootTimeout,
                   catalogue, confirm, ensure, finish)
-from sable import Bus, Function, Memory, I32
+from wafer import Bus, Function, Memory, I32
 
-EVALUATOR = "ec0895d49ae2fce61ff1ee3c3791b17314befc2f04574bbb8c7cffd3ba370844"
+EVALUATOR = "f097d73cf282a50d9eccd3bc9902204a6063057cd61eff2efbb4fb3416c3157b"
 PROGRAM = "89b02fb0b6468818e7fba0fd65a5c8320cf111a568fcccd79bfdf510f492e2f8"
 BUDGET = 8 << 20
 OUTPUT = 2 + 6 * 65536

@@ -1,4 +1,4 @@
-# A standalone Sable controller
+# A standalone WAFER controller
 
 The validator runs on the simulated ASIC before the first guest instruction.
 The service on the far side of the FPGA guard comes from Rocq extraction.
@@ -18,7 +18,7 @@ targets 64-bit Linux with OCaml, Zarith and a C++ compiler.
 make station-test
 printf '%s\n' '(module (func (export "add") (result i32) i32.const 40 i32.const 2 i32.add))' |
   wat2wasm - -o build/add.wasm
-build/rocq/sable-run build/add.wasm --call add
+build/rocq/wafer-run build/add.wasm --call add
 make station-spec CORE=/path/to/spec/test/core
 make rocq-station
 ```
@@ -53,10 +53,10 @@ WasmCert host with no operating system services.
 
 ```sh
 PYTHONPATH=tools:test:formal/corpus python3 formal/station/fixtures.py --out build/fixtures
-build/rocq/sable-run --trace --catalog 2 build/fixtures/aliases.catalog \
+build/rocq/wafer-run --trace --catalog 2 build/fixtures/aliases.catalog \
   build/fixtures/aliases.wasm --get left --call next --call stop 255 \
   --get right --get other --call read
-build/rocq/sable-run --seed 3 --trace --catalog 9 build/fixtures/hosted.catalog \
+build/rocq/wafer-run --seed 3 --trace --catalog 9 build/fixtures/hosted.catalog \
   build/fixtures/hosted.wasm --call last --call indirect 9223372036854775808 4294967294 \
   --call trap --call last
 make rocq-host

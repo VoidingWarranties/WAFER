@@ -2,7 +2,7 @@
 (* This is the extraction boundary. Boot owns the whole private bank.
    Completing it discards that bank, even on rejection. After a grant
    both start and exports use the existing persistent hosted store. *)
-From Sable Require Export TreeDock Runner.
+From WAFER Require Export TreeDock Runner.
 From Coq Require Import List NArith PeanoNat Bool Lia.
 Import ListNotations.
 Module TreeRunner.

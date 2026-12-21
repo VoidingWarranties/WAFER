@@ -2,7 +2,7 @@
 (* Replay SMTCoq resolution on the Tseitin clauses of the exact graph.
    Primitive arrays replace the small pilot's tree-backed clause store.
    No LRAT parser, solver result, clause ordering or proof hint is trusted. *)
-From Sable Require Export Aig.
+From WAFER Require Export Aig.
 From Coq Require Import List Bool ZArith.
 Import ListNotations Aig.
 

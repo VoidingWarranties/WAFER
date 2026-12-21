@@ -1,10 +1,10 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* The executable controller at the start of a generation. Its
    handoff consumes the specific record image left by the running ROM. *)
-From Sable Require Export TagSession.
+From WAFER Require Export TagSession.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Import Bench.
 Module TagBoot.
   Local Open Scope N_scope.

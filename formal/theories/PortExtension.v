@@ -2,7 +2,7 @@
 (* Extend a partial device with new services, e.g. a host mailbox.
    Every prefix ending away from an external fault can be reused even
    when the new device state contains additional private information. *)
-From Sable Require Export Launch.
+From WAFER Require Export Launch.
 From Coq Require Import List Bool NArith Lia.
 Import ListNotations Mirror Words PhysicalState Peripheral Machine.
 Module PortExtension.

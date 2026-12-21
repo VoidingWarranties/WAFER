@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Export PermutationBits.
+From WAFER Require Export PermutationBits.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations WasmWord PermutationBits.
 Module ShiftBits.

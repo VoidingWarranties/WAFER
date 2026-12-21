@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Relate the actual Kôika schedule to pure per-field expressions. Reading
    port 0 can extend the scheduler log but cannot change its write footprint. *)
-From Sable Require Import Processor.
+From WAFER Require Import Processor.
 From Coq Require Import Bool List.
 Import ListNotations TypedSyntax Processor.
 

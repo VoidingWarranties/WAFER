@@ -1,6 +1,6 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* A uniform bridge between WasmCert's CompCert integers and N words. *)
-From Sable Require Export NumericInstruction IntegerIssue.
+From WAFER Require Export NumericInstruction IntegerIssue.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words.
 Module WasmWord.

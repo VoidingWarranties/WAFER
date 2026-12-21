@@ -2,7 +2,7 @@
 (* Each construction has an executable word interpretation and the exact
    Kôika term it implements. The equations below quantify over every bank
    and pin value, including intermediate states unreachable after reset. *)
-From Sable Require Export Words.
+From WAFER Require Export Words.
 From Coq Require Import NArith ZArith Lia List Bool.
 Import ListNotations Processor Words.
 Module Mirror.

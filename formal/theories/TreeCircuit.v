@@ -3,7 +3,7 @@
    Once it carries an exit code, that code and the resulting private
    store have a unique interpretation. No supplied packet log or
    bound on the number of executed instructions is needed. *)
-From Sable Require Export TreeReset TreeStage TreeGuardEvents.
+From WAFER Require Export TreeReset TreeStage TreeGuardEvents.
 From Coq Require Import List NArith Bool Lia.
 Import ListNotations.
 Module TreeCircuit.

@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Keep both circuit states from the cold sample through the last
    loader edge and the command that seals the private storage bank. *)
-From Sable Require Export TreeTerminal TreeBench.
+From WAFER Require Export TreeTerminal TreeBench.
 From Coq Require Import List NArith Bool Lia.
 Import ListNotations.
 Module TreeHandoff.

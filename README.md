@@ -1,6 +1,8 @@
-# Sable • WebAssembly 1.0 for Tiny Tapeout
+# WAFER: Wasm ASIC Formal Equivalence and Refinement
 
-Sable is a synthesizable Verilog execution core targeting **SkyWater 130 nm,
+*A WebAssembly 1.0 ASIC formally verified from spec to transistors*
+
+WAFER is a synthesizable Verilog execution core targeting **SkyWater 130 nm,
 3×4 Tiny Tapeout tiles, 10 MHz**. It fetches unmodified Wasm instruction
 bytes and implements all 172 WebAssembly 1.0 opcodes. Integer and
 floating-point arithmetic run in hardware.
@@ -22,15 +24,19 @@ succeeds. Direct entry into a guest requires a trusted, validated image.
 [Physical results and electrical limits](docs/implementation.md)
 
 The [Kôika processor](formal/rtl/Processor.v) generates
-[the synthesizable Verilog](src/sable.v). The [routed build](formal/release/README.md)
+[the synthesizable Verilog](src/wafer.v). The [routed build](formal/release/README.md)
 includes the exact [layout and gate files](formal/release/route.zip).
 Its compiled circuit and powered gate netlist agree for every post-reset
 pin trace. The [proof build](formal/README.md) follows the
-[implementation and verification plan](docs/plan.md) ([original PDF](docs/plan.pdf)).
+[implementation and verification plan](docs/plan.md) ([plan PDF](docs/plan.pdf)).
+
+The [release record](formal/release/evidence.md) predates the WAFER rename.
+The archived layout and logs retain their original identifiers. New builds
+use `tt_um_wasm1_wafer` and the `WAFER` Rocq namespace.
 
 ## Verification and boot
 
-[`SableRelease.sable`](formal/theories/SableRelease.v) links the
+[`WAFERRelease.wafer`](formal/theories/WAFERRelease.v) links the
 [layout and the two clients](formal/release/theorem.md). It covers the source bytes,
 finite loader storage, guarded handoff, optional start, and completed
 and in-progress guest calls on the digital macro. It uses the
@@ -38,7 +44,7 @@ and in-progress guest calls on the digital macro. It uses the
 semantic corrections to the upstream release. One profile implements a
 typed host service. A [second profile](formal/theories/TreeEnvironment.v)
 accepts existing objects under a catalog agreement and an external
-service contract. [`HostedSystem.sable`](formal/theories/HostedSystem.v)
+service contract. [`HostedSystem.wafer`](formal/theories/HostedSystem.v)
 adds directly imported start functions and re-exported imports to
 that profile. Both assume conforming storage and electrical
 conditions. The [hierarchical layout checks](formal/layout/README.md)
@@ -50,7 +56,7 @@ the surrounding shuttle and board hardware require separate evidence.
 |---|---|
 | Replay the pilot and its mutation check | `make rocq-pilot rocq-audit` |
 | Check the [input digests and recorded proof logs](formal/release/evidence.md) | `make release-evidence` |
-| Check the full result from candidate bytes through metal and device traces | `make rocq-sable` |
+| Check the full result from candidate bytes through metal and device traces | `make rocq-wafer` |
 | Replay the pinned physical proof and addition guest | `make rocq-release` |
 | Check [switch traces and physical pad dialogues](formal/layout/waveforms.md) | `make rocq-metal` |
 | Regenerate the verified boot program and replay the integrated proof | `make rocq-tree` |
@@ -147,7 +153,7 @@ iverilog -g2012 -s store_tb -o demo wasm1-demo.v
 vvp demo +waves
 ```
 
-This prints `PASS 10! = 3628800`. Open `sable-demo.vcd` in a waveform
+This prints `PASS 10! = 3628800`. Open `wafer-demo.vcd` in a waveform
 viewer, or omit `+waves` to skip recording. The clock is 10 MHz. Each
 complete run, including the controller's ROM copy, takes 12,426 clocks.
 
@@ -244,14 +250,14 @@ the core. The implementation has these finite resource limits.
 | File | Purpose |
 |---|---|
 | [formal/rtl](formal/rtl) | Kôika processor, schedule, compiler proof and Verilog generator |
-| [src/sable.v](src/sable.v) | Generated Tiny Tapeout synthesis input |
+| [src/wafer.v](src/wafer.v) | Generated Tiny Tapeout synthesis input |
 | [formal/theories](formal/theories) | Rocq proofs from binary decoding through execution and physical implementation |
 | [formal/compiler](formal/compiler) | Verified evaluator, image generation and indexed storage |
 | [formal/corpus](formal/corpus) | Reproducible inputs and concrete execution certificates |
 | [formal/rtl/numeric_test.v](formal/rtl/numeric_test.v) | Generated numeric module for SAT checks, differential tests and TestFloat |
 | [test](test/) | Processor and numeric monitors, mutation tests, simulation and signoff checks |
-| [tools/sable.py](tools/sable.py) | Module loader, linker and reference backing store |
-| [fpga/sable_store.v](fpga/sable_store.v) | Optional external hardware backing store |
+| [tools/wafer.py](tools/wafer.py) | Module loader, linker and reference backing store |
+| [fpga/wafer_store.v](fpga/wafer_store.v) | Optional external hardware backing store |
 | [info.yaml](info.yaml) and [src/config.json](src/config.json) | Pinout, source manifest, die size selection and physical constraints |
 
 The repository follows the Apache-2.0 Tiny Tapeout Sky130 Verilog

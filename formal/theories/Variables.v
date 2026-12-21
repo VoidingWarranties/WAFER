@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Mapping of indices to initialized slots. The controller directs
    aliased globals to a single word, including mutable imports. *)
-From Sable Require Export VariableClock.
+From WAFER Require Export VariableClock.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Peripheral Machine Retire MemoryStep.
 Module Variables.

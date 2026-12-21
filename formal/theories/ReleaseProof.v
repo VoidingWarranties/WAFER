@@ -2,10 +2,10 @@
 (* Release theorem. The floor is read from the GDS stream. All paths
    use that floor, the fixed guard and the same connection relation,
    including over reset, boot, host service, start and later calls. *)
-From Sable Require Export PanelEnvironment PanelSystem MetalProof.
+From WAFER Require Export PanelEnvironment PanelSystem MetalProof.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display TreeBench.
+Import ListNotations World WAFER.Display.Display TreeBench.
 Module ReleaseProof.
   Local Open Scope N_scope.
   Definition clients b R xs n ys:=forall (hf:eqtype.Equality.type) (h:host hf)
@@ -31,7 +31,7 @@ Module ReleaseProof.
       intros hf h x s d e C K.
       exact (PanelEnvironment.correct b R h x s d e xs n ys B H I C K).
   Qed.
-  Theorem sable:TreeGuardEnd.physical /\ EndToEnd.firmware /\
+  Theorem wafer:TreeGuardEnd.physical /\ EndToEnd.firmware /\
     exists b,MetalProof.package b /\
       implements b (fun p q=>Contact.possible p q=true) /\
       forall R,Connectivity.interpretation R -> implements b R.

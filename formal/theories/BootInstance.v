@@ -2,7 +2,7 @@
 From Coq Require Import List ZArith Strings.Byte.
 From Wasm Require Import datatypes operations interpreter_func instantiation_spec
   instantiation_func interp_instantiate_sound.
-From Sable Require Import Reader BootDecode BootFiles BootImage.
+From WAFER Require Import Reader BootDecode BootFiles BootImage.
 Import ListNotations EmptyHost Reader BootDecode.
 
 Module BootInstance.

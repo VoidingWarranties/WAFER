@@ -1,6 +1,6 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Mathematical interpretation of the typed operations used by the core. *)
-From Sable Require Export Blast.
+From WAFER Require Export Blast.
 From Coq Require Import NArith ZArith Lia List Bool.
 Import ListNotations.
 Module Words.

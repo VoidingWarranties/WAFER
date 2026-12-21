@@ -2,10 +2,10 @@
 (* At the actual record port the efficient RAM, the observed status
    and the frozen monitor suffice. No trace of internal RAM writes is
    required to run the supervisor. *)
-From Sable Require Export RamLink BootRam Deadline.
+From WAFER Require Export RamLink BootRam Deadline.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Import Bench.
 Module RamRig.
   Local Open Scope N_scope.

@@ -2,10 +2,10 @@
 (* Hosted controller behind the same pin-level guard. The only source
    of guest data is a checked boot grant. Publication and completion
    are commands from the guard, not guessed from the last memory beat. *)
-From Sable Require Export EchoPort EchoChoice GlobalRead.
+From WAFER Require Export EchoPort EchoChoice GlobalRead.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module EchoStation.
   Local Open Scope N_scope.
   Local Opaque EchoBoot.finish BootRam.device BootRam.start EchoGuest.reset EchoGuest.fresh.

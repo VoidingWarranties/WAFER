@@ -2,7 +2,7 @@
 (* Restricting the device cannot introduce an internal deadlock.
    A refused boundary transfer finishes in exactly two active clocks,
    including the sampling edge for the latched status. *)
-From Sable Require Export Protection.
+From WAFER Require Export Protection.
 From Coq Require Import List NArith Bool Lia.
 Import ListNotations Processor Mirror PhysicalState Peripheral.
 Module FailStop.

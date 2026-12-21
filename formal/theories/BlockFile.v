@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Directly indexed blocks, including streams larger than the primitive
    array bound. The last block stores at most six padding octets. *)
-From Sable Require Export Format.
+From WAFER Require Export Format.
 From Coq Require Import List ZArith.
 Import ListNotations Format.
 Module BlockFile.

@@ -1,6 +1,6 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Min and max must break a zero tie using both sign bits. *)
-From Sable Require Export FloatSpecial.
+From WAFER Require Export FloatSpecial.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Machine NumericPath NumWords FloatIssue NumericInstruction.
 Module FloatMin.

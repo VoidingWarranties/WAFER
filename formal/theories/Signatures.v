@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* IDs index a duplicate-free dictionary of full Wasm function types.
    Repeated module type entries need not have the same type index. *)
-From Sable Require Export TableClock.
+From WAFER Require Export TableClock.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Peripheral Machine Retire BranchPrefix CallPrefix.
 Module Signatures.

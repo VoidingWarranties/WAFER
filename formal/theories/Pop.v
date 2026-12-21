@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Generic operand pop. The consumer can simultaneously save an operand
    or install an opcode. A zero pointer traps before issuing a packet. *)
-From Sable Require Export Dispatch StackPort.
+From WAFER Require Export Dispatch StackPort.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Peripheral Machine.
 Module Pop.

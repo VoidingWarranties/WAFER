@@ -2,7 +2,7 @@
 (* Compact witnesses for the finite profile. The clock estimate is
    justified for the real routed processor behind the tree guard.
    A measured run must make exactly its claimed number of moves. *)
-From Sable Require Export TreeMeter TreeProfile TreeReserve.
+From WAFER Require Export TreeMeter TreeProfile TreeReserve.
 From Coq Require Import List NArith PeanoNat Bool Lia.
 Import ListNotations.
 Module TreeDuration.

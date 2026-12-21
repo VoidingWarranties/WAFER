@@ -48,9 +48,9 @@ def render(row, out):
     lazy = generate.large_negative(row)
     # Scope the notation imports so Print Assumptions uses the same
     # qualified identifiers as the separate release and corpus audits.
-    text = ["From Sable Require Import ArenaPanel.",
+    text = ["From WAFER Require Import ArenaPanel.",
             "From Coq Require List NArith ZArith Uint63.",
-            'Declare ML Module "sable_data.words".',
+            'Declare ML Module "wafer_data.words".',
             "Section Certificate.",
             "Import List NArith ZArith Uint63 ListNotations EchoCheck.",
             "Local Open Scope N_scope."]
@@ -62,7 +62,7 @@ def render(row, out):
         else:
             path = out / (name + ".words")
             generate.emit(path, struct.pack(f"<{len(raw)}Q", *raw))
-            text += [f'SableWords raw_{name} "{path}".',
+            text += [f'WAFERWords raw_{name} "{path}".',
                      f"Definition {name} := ArenaStamp.blob raw_{name}."]
     number = generate.unsigned
     code, count = number(row["code"], 8), number(row["count"], 32)

@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Use the actual address heap at the backend. Transfer all traffic
    through the guard without modifying either chip's pins or latches. *)
-From Sable Require Export TreeRead TreeCircuit TreeRamLink TreeInit.
+From WAFER Require Export TreeRead TreeCircuit TreeRamLink TreeInit.
 From Coq Require Import List NArith Bool Lia.
 Import ListNotations.
 Module TreeBoard.

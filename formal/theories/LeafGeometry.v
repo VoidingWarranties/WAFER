@@ -2,7 +2,7 @@
 (* SKY130 HD master geometry. Coordinates use the local GDS bias.
    The extraction retains both routing layers, contacts and internal
    conductor shapes. The top level has no polygons below LI. *)
-From Sable Require Export Clip.
+From WAFER Require Export Clip.
 From Coq Require Import List ZArith Bool.
 Import ListNotations Contact GdsElement Clip.
 Module LeafGeometry.

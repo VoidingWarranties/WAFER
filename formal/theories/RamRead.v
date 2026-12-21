@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Access only the frozen result slot and the bounded journal. Never
    reconstruct a list of historical writes from the executable RAM. *)
-From Sable Require Export RamPort CaptureLog.
+From WAFER Require Export RamPort CaptureLog.
 From Coq Require Import NArith Bool List Lia.
 Import ListNotations IndexRam.
 Module RamRead.

@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Import FloatMulDiv.
+From WAFER Require Import FloatMulDiv.
 Print Assumptions Unpack.normalize.
 Print Assumptions UnpackPair.prepare.
 Print Assumptions Residual.view.

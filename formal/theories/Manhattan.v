@@ -2,7 +2,7 @@
 (* Exact even-odd fill on the integer GDS grid. Each sample denotes
    a unit square by its lower left corner. Rectangles use half-open
    bounds for rasterization and closed bounds for possible contacts. *)
-From Sable Require Export GdsElement Contact.
+From WAFER Require Export GdsElement Contact.
 From Coq Require Import List Bool ZArith Lia.
 Import ListNotations GdsElement Contact.
 Module Manhattan.

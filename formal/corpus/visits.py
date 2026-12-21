@@ -41,7 +41,7 @@ def turns(row):
 
 def source(out, key, samples, proposals):
     group = generate.label(key)
-    lines = ["From Sable Require Import ArenaGuest.",
+    lines = ["From WAFER Require Import ArenaGuest.",
              f"From Profile Require Time{group}.",
              "From Coq Require Import List NArith.",
              "Import ListNotations EchoCheck.", "Local Open Scope N_scope."]
@@ -75,7 +75,7 @@ def source(out, key, samples, proposals):
 def bind(out, groups, counts):
     assert (counts["starts"], counts["invocations"], counts["clocks"], counts["callbacks"],
             counts["status_9"]) == (7, 16213, 620481293, 17, 15)
-    lines = ["From Sable Require Import ArenaPanel.",
+    lines = ["From WAFER Require Import ArenaPanel.",
              "From Profile Require Verdicts " + " ".join("Visit"+g for g in groups) + ".",
              "From Coq Require Import List NArith.",
              "Import ListNotations.",

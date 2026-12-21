@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* A shared evaluator for concretely running long boot programs in
    the kernel. The clock proof is independent of the boot image. *)
-From Sable Require Export BatchLogic PhysicalState.
+From WAFER Require Export BatchLogic PhysicalState.
 From Coq Require Import List NArith Bool Lia.
 Import ListNotations Processor Words Mirror.
 Module BatchClock.

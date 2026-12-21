@@ -2,7 +2,7 @@
 (* A complete invocation of the finite storage backend has a unique
    result. The guard can reconstruct that result from serialized pins.
    No trace, step count, or successful allocation is assumed. *)
-From Sable Require Export TreeQuota TreeBoard.
+From WAFER Require Export TreeQuota TreeBoard.
 From Coq Require Import List NArith Bool Lia.
 Import ListNotations.
 Module TreeTerminal.

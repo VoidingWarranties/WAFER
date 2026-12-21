@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Request-level protection. End addresses use mathematical integers,
    including for the last multi-byte access below 2^32. *)
-From Sable Require Export Restriction.
+From WAFER Require Export Restriction.
 From Coq Require Import List NArith Bool Lia.
 Import ListNotations Processor Mirror PhysicalState Peripheral.
 Module Protection.

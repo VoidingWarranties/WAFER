@@ -2,7 +2,7 @@
 (* Read a sample at each labelled metal pad, allowing every contact
    interpretation certified by the layout proof. No D wire or saved
    state is exposed to the external store. *)
-From Sable Require Export SwitchMacro GateDialogue.
+From WAFER Require Export SwitchMacro GateDialogue.
 From Coq Require Import List Bool ZArith Uint63.
 Import ListNotations CellLogic Connectivity.
 Module PadSample.

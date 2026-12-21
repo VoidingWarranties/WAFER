@@ -2,10 +2,10 @@
 (* Persistent precondition when the next entry can be local or a host.
    A request is checked against the original type of the selected name.
    The dynamic store can change on every call. *)
-From Sable Require Export HostedEntry.
+From WAFER Require Export HostedEntry.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module HostedState.
   Local Open Scope N_scope.
   Import HostedEntry.

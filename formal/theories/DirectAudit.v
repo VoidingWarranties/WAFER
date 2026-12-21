@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Import WordConversion.
+From WAFER Require Import WordConversion.
 Print Assumptions IntegerIssue.dispatch.
 Print Assumptions IntegerIssue.direct_contract.
 Print Assumptions WasmWord.signed32.

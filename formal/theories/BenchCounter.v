@@ -1,10 +1,10 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* A successful start changes a mutable global. Neither call to the
    same export may reinitialize the instance or rerun start. *)
-From Sable Require Export BenchMeaning BootCounter.
+From WAFER Require Export BenchMeaning BootCounter.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Import BenchDemo.
 Module BenchCounter.
   Local Open Scope N_scope.

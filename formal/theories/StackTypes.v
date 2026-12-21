@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* The processor numbers operands from the top. WasmCert concatenates
    types from the bottom. Keep this conversion at the proof boundary. *)
-From Sable Require Export Flow.
+From WAFER Require Export Flow.
 From Wasm Require Export typing typing_inversion.
 From Coq Require Import List NArith Lia.
 Import ListNotations.

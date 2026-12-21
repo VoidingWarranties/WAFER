@@ -2,7 +2,7 @@
 (* Functions and tables are immutable between installations in MVP.
    This also holds across the spectest service and across re-entry
    into another module sharing the same store. *)
-From Sable Require Export RelaySteps.
+From WAFER Require Export RelaySteps.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia Relations.Relation_Operators.
 Import ListNotations.

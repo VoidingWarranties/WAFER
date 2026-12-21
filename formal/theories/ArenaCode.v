@@ -2,7 +2,7 @@
 (* Fuse straight-line regions of the evaluator between fetch and return.
    Keep the physical order of allocations and use all references as
    collector roots at the actual allocation step. *)
-From Sable Require Export ArenaCopy.
+From WAFER Require Export ArenaCopy.
 From Coq Require Import List NArith ZArith PeanoNat Bool Lia Uint63.
 From Coq Require PArray.
 Import ListNotations.

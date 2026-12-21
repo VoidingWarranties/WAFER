@@ -1,10 +1,10 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* A launch replaces only entry and argument slots. The guest keeps
    committed effects, including the current size after memory.grow. *)
-From Sable Require Export SparseGuest RamPort Session.
+From WAFER Require Export SparseGuest RamPort Session.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module RamGuest.
   Local Open Scope N_scope.
   Local Notation s:=empty_store_record.

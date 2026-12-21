@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Agreement between live WasmCert installation and the finite
    response format sent by the immutable Wasm evaluator. *)
-From Sable Require Export RelayCatalog TreeClient TreeProfile.
+From WAFER Require Export RelayCatalog TreeClient TreeProfile.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations.

@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Export Transfer Numeric.
+From WAFER Require Export Transfer Numeric.
 Import ListNotations Bus.
 Local Open Scope N_scope.
 Local Open Scope hw_scope.

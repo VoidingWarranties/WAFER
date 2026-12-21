@@ -1,6 +1,6 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 From Coq Require Import List NArith ZArith Bool Lia.
-From Sable Require Export PackReal.
+From WAFER Require Export PackReal.
 Import ListNotations Mirror Words PhysicalState Machine NumericPath NumWords FloatIssue.
 Module NormalClock.
   Module T:=Sticky.

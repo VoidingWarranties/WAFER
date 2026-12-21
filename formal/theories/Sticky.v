@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 From Coq Require Import List NArith ZArith Bool Lia Reals.Reals Psatz.
 From Flocq Require Import Core.Core IEEE754.Binary.
-From Sable Require Export PackClock.
+From WAFER Require Export PackClock.
 Import FloatIssue.
 (* A grid of exact comparisons. Bits below the grid can be collapsed
    to one sticky bit without losing a tie, even after one left shift. *)

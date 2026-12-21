@@ -1,10 +1,10 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* The reference executions here use the unfiltered store. No guest
    capability or firewall check is embedded in this specification. *)
-From Sable Require Export GuestEffects TreeEchoWire.
+From WAFER Require Export GuestEffects TreeEchoWire.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module GuestReplay.
   Local Open Scope N_scope.
   Import HostModule EchoChoice.

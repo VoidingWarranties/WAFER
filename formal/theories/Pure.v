@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Export Progress Constants BasicControl OpcodeTyping.
+From WAFER Require Export Progress Constants BasicControl OpcodeTyping.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror PhysicalState Machine Retire World.
 Module Pure.

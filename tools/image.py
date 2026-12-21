@@ -2,7 +2,7 @@
 """Make a small, self-contained MicroPython demo image for a closed module."""
 # SPDX-License-Identifier: Apache-2.0
 import argparse
-from sable import Bus, Module
+from wafer import Bus, Module
 
 
 def pack(module, export, args):

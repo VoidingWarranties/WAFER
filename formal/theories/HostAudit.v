@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Import HostService.
+From WAFER Require Import HostService.
 Print Assumptions PortExtension.lift.
 Print Assumptions Mailbox.extends.
 Print Assumptions Mailbox.invokes.

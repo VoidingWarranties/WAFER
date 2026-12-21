@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Import CellLibrary.
+From WAFER Require Import CellLibrary.
 Print Assumptions GdsStream.masters.
 Print Assumptions GdsElement.parse_complete.
 Print Assumptions Manhattan.pixels.

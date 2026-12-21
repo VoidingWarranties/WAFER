@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* One active function or a saved caller, with its actual WasmCert
    frame, byte continuation, pending operands and enclosing labels. *)
-From Sable Require Export Enclose History.
+From WAFER Require Export Enclose History.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Machine Retire World.
 Import Display.

@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* From Access through data transfer and stack writeback to Fetch.
    The same snapshot is used for the abstract and physical transition. *)
-From Sable Require Export StackPort.
+From WAFER Require Export StackPort.
 From Coq Require Import List NArith ZArith Lia Bool.
 Import ListNotations Mirror PhysicalState Peripheral Machine Payload MemoryPort.
 Module MemoryRun.

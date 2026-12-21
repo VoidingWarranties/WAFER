@@ -1,10 +1,10 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Assign dense signature IDs in order of first occurrence.
    A type index is not a signature ID. *)
-From Sable Require Export Initial Binary.
+From WAFER Require Export Initial Binary.
 From Wasm Require Import datatypes_properties.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module TypeKeys.
   Local Open Scope N_scope.
   Module D:=Declarations.

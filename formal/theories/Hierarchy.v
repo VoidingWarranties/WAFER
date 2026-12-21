@@ -1,6 +1,6 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Local paths, instance ownership and the lifted connection relation. *)
-From Sable Require Export Assembly.
+From WAFER Require Export Assembly.
 From Coq Require Import List Bool ZArith Lia.
 Import ListNotations Contact Connectivity LeafSummary.
 Module Hierarchy.

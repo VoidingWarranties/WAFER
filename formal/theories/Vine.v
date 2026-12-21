@@ -2,7 +2,7 @@
 (* The proof generator composes these lemmas. Values and the functions
    they implement are indices. The Rocq conversion check against the
    original definitions is independent of the generator. *)
-From Sable Require Export Sapling.
+From WAFER Require Export Sapling.
 Module Vine.
   Import Sapling.
   Lemma lit_at {A} (a:A->tree) (x:A) s:runs (plain a) x s (lit (a x)).

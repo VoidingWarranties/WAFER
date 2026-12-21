@@ -2,7 +2,7 @@
 (* Pair the exact word evaluator with a persistent-array interpretation.
    Shift and mask implement division and reduction modulo powers of two.
    The source of every assignment remains the pre-edge register file. *)
-From Sable Require Export BankArray.
+From WAFER Require Export BankArray.
 From Coq Require Import List NArith Bool Lia.
 Import ListNotations Processor Words Mirror.
 Module Quick.

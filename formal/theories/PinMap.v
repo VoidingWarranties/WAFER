@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* A local node index is the one used by Switch. A port is assigned
    its rail, its numbered argument wire, or the device's own driver. *)
-From Sable Require Export PortRules InstanceName WaveCircuit.
+From WAFER Require Export PortRules InstanceName WaveCircuit.
 From Coq Require Import List Bool Lia ZArith Uint63.
 Import ListNotations CellLogic.
 Module PinMap.

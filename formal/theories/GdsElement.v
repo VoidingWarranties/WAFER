@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Export GdsStream.
+From WAFER Require Export GdsStream.
 From Coq Require Import List Bool ZArith.
 Import ListNotations Format BlockFile GdsStream.
 Module GdsElement.

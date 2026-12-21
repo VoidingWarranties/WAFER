@@ -47,7 +47,7 @@ class Target:
 
 
 def run(tt, image, limit=100000):
-    # First select tt_um_wasm1_sable with the board in ASIC_RP_CONTROL.
+    # First select tt_um_wasm1_wafer with the board in ASIC_RP_CONTROL.
     code, initial, data, start, args, returns = image
     records = initial.copy()
     target = Target(code, records, data.copy())

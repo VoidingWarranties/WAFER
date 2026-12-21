@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Read only the root left by the evaluator. The cache is also used
    for the final walk so each pointer dereference is logarithmic. *)
-From Sable Require Export TreeFast TreeBoard.
+From WAFER Require Export TreeFast TreeBoard.
 From Coq Require Import List NArith PeanoNat Bool Lia.
 Import ListNotations.
 Module TreeFinish.

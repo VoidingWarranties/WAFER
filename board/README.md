@@ -8,17 +8,17 @@ behavior have not been tested.
 1. Power down before changing connections. Disconnect any other drivers on
    ui and uio. Set the input switches off. Use the demo board's normal
    logic levels and the firmware/shuttle index for your chip.
-2. Copy `sable_board.py` and `sable_image.py` to the board. At the REPL,
+2. Copy `wafer_board.py` and `wafer_image.py` to the board. At the REPL,
    with the board object named `tt`, use the following after the project
    has a shuttle slot.
 
 ```python
 from ttboard.mode import RPMode
-from sable_board import run
-from sable_image import IMAGE
+from wafer_board import run
+from wafer_image import IMAGE
 
 tt.mode = RPMode.ASIC_RP_CONTROL
-tt.shuttle.tt_um_wasm1_sable.enable()
+tt.shuttle.tt_um_wasm1_wafer.enable()
 print(run(tt, IMAGE))   # 120
 ```
 
@@ -31,13 +31,13 @@ heap. A dedicated synchronous controller is needed for high clock rates.
 
 ## Check every opcode on a new chip
 
-After trying factorial, copy `sable_check.py` and `sable.bin` to the same
+After trying factorial, copy `wafer_check.py` and `wafer.bin` to the same
 board. Use binary transfer for the 93,699-byte file. Keep the project
 selected and the mode and wiring from step 2. Run at the REPL with
-`sable.bin` in the current directory.
+`wafer.bin` in the current directory.
 
 ```python
-from sable_check import check
+from wafer_check import check
 print(check(tt))   # 31233
 ```
 
@@ -76,9 +76,9 @@ these commands from the repository root.
 ```sh
 mkdir -p build
 wat2wasm examples/factorial.wat -o build/factorial.wasm
-python3 tools/image.py build/factorial.wasm fac 5 > board/sable_image.py
+python3 tools/image.py build/factorial.wasm fac 5 > board/wafer_image.py
 ```
 
 Arguments and results are integers containing the bits of a Wasm value.
 Use a trusted image. The generated file is Python source. The full
-`tools/sable.py` host additionally supports imported functions and objects.
+`tools/wafer.py` host additionally supports imported functions and objects.

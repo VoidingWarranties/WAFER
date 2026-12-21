@@ -2,7 +2,7 @@
 (* Skip a custom payload, and copy an active data payload. Both
    contents are arbitrary bytes. Only the latter contributes to the
    instance, and only the source range appears in the journal. *)
-From Sable Require Export BootVariation.
+From WAFER Require Export BootVariation.
 From Wasm Require Import datatypes operations.
 From Coq Require Import List NArith Lia Bool.
 Import ListNotations Reader Consumption BootVariation.

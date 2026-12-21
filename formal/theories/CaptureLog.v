@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Frozen return slot, 20 byte report and a bounded read of the staging
    region. The wire checker and a direct read of memory agree exactly. *)
-From Sable Require Export Receipt.
+From WAFER Require Export Receipt.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations.

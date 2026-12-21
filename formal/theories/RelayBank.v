@@ -3,7 +3,7 @@
    control frames is local to the invocation. Linear memory and
    globals use the module's original WasmCert store addresses. A
    callback can itself be a native function from a different module. *)
-From Sable Require Export RelayImage.
+From WAFER Require Export RelayImage.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations.

@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Import StationDemo.
+From WAFER Require Import StationDemo.
 Print Assumptions IndexRam.write.
 Print Assumptions IndexRam.append.
 Print Assumptions IndexRam.exact.

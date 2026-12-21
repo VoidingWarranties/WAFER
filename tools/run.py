@@ -5,7 +5,7 @@ import argparse
 import ctypes as ct
 from functools import lru_cache
 from pathlib import Path
-from sable import Bus, Module, Trap
+from wafer import Bus, Module, Trap
 
 U = ct.c_uint64
 ACCESS = ct.CFUNCTYPE(ct.c_int, ct.c_int, ct.c_uint32, ct.POINTER(U), ct.c_int)
@@ -14,7 +14,7 @@ ACCESS = ct.CFUNCTYPE(ct.c_int, ct.c_int, ct.c_uint32, ct.POINTER(U), ct.c_int)
 @lru_cache
 def library(gates=False):
     folder = "sky130" if gates else "rtl"
-    lib = ct.CDLL(str(Path(__file__).resolve().parents[1] / "build" / folder / "libsable.so"))
+    lib = ct.CDLL(str(Path(__file__).resolve().parents[1] / "build" / folder / "libwafer.so"))
     if gates and lib.compared_pins() != 24:
         raise RuntimeError("gate library needs the 24-bit comparison enabled")
     lib.invoke.argtypes = [ACCESS, ct.POINTER(U), U, ct.c_uint32]

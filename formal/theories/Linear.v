@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Extensional refinement of the memory region, including all invisible
    bytes past the current size. Unallocated storage reads as zero here. *)
-From Sable Require Export Snapshot ModelReview ModelExamples.
+From WAFER Require Export Snapshot ModelReview ModelExamples.
 From Wasm Require Export list_extra memory_list datatypes operations.
 From Coq Require Import List Bool NArith ZArith Lia.
 Import ListNotations.

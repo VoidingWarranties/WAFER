@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Split sign, biased exponent, and fraction. The encoded exponent
    of the smallest normal and the subnormals has one effective value. *)
-From Sable Require Export FloatSign.
+From WAFER Require Export FloatSign.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Machine NumericPath NumWords FloatIssue.
 Module FloatFields.

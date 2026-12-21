@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import sys
 
-from sable import I32, Module
+from wafer import I32, Module
 
 
 def freeze(path):

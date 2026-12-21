@@ -1,6 +1,6 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Export Cut.
-From Sable Require Import GraphData.
+From WAFER Require Export Cut.
+From WAFER Require Import GraphData.
 From Coq Require Import List.
 Module Reference.
   Definition graph := Cut.as_list Cut.decode GraphData.nodes.

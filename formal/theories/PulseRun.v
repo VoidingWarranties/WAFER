@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Run each individual clock with a persistent register array.
    Preserve failures as well as the command, bus log and time. *)
-From Sable Require Export QuickClock.
+From WAFER Require Export QuickClock.
 From Coq Require Import NArith Bool List Lia.
 From Coq Require PArray.
 Import ListNotations Processor Mirror PhysicalState Peripheral.

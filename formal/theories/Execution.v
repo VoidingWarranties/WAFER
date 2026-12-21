@@ -1,9 +1,9 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* One boundary of a linked instance, under any stack of callers. *)
-From Sable Require Export Leave Invoke.
+From WAFER Require Export Leave Invoke.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Machine Retire World.
-Import Sable.Display.Display.
+Import WAFER.Display.Display.
 Module Execution.
   Local Open Scope N_scope.
   Local Opaque step Clock.next.

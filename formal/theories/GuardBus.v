@@ -2,7 +2,7 @@
 (* Wiring of the interface between the AIGER guard, macro pads and RAM.
    RX and TX are least significant bit first. The six output flags
    occupy bits 7:2 on the physical bidirectional bus. *)
-From Sable Require Export GuardRun.
+From WAFER Require Export GuardRun.
 From Coq Require Import List NArith Bool Lia.
 Import ListNotations Words BitNet.
 Module GuardBus.

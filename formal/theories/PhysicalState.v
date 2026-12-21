@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Shadow output fields exist only to sample combinational pins. The next
    clock observes no such field, even for a malformed incoming command. *)
-From Sable Require Export Cycle Symbolic.
+From WAFER Require Export Cycle Symbolic.
 From Coq Require Import List Bool NArith Lia.
 Import ListNotations Processor Mirror Words Combinational.
 Module PhysicalState.

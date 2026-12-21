@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Structured binary grammar independent of any code map or memories.
    Each instruction records only the byte cursors relevant at runtime. *)
-From Sable Require Export FlatCode.
+From WAFER Require Export FlatCode.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Reader.
 Import World Reader Consumption.

@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Import BootAddition BootMalformed BootValidation BootLinkage BootSegments BootEncoding BootStart BootTrap PayloadCheck PayloadMemory.
+From WAFER Require Import BootAddition BootMalformed BootValidation BootLinkage BootSegments BootEncoding BootStart BootTrap PayloadCheck PayloadMemory.
 Print Assumptions BatchClock.next.
 Print Assumptions BatchClock.pads.
 Print Assumptions BatchRun.same.

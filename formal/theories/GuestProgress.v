@@ -2,10 +2,10 @@
 (* A running call need never halt. Every prefix of its guarded pin
    traffic is also an unfiltered prefix and can be extended through
    termination or through any requested number of Wasm reductions. *)
-From Sable Require Export GuestService EchoReturn.
+From WAFER Require Export GuestService EchoReturn.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Import Processor Mirror PhysicalState Peripheral.
 Module GuestProgress.
   Local Open Scope N_scope.

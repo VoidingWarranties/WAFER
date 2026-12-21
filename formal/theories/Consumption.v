@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* A cursor always designates a suffix of the original, immutable
    source. Absolute byte positions survive nested sized productions. *)
-From Sable Require Export Prefix.
+From WAFER Require Export Prefix.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Reader.
 Module Consumption.

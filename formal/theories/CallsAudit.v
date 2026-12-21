@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Import Signatures Launch.
+From WAFER Require Import Signatures Launch.
 Print Assumptions Signatures.agree.
 Print Assumptions Signatures.call_direct.
 Print Assumptions Signatures.call_indirect.

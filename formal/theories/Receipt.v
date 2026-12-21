@@ -2,7 +2,7 @@
 (* A fail-closed checker for the complete output of the compiled loader.
    No property of the producer is needed. Rejection does not consume the
    journal, which may contain arbitrary incomplete staging records. *)
-From Sable Require Export CatalogBytes.
+From WAFER Require Export CatalogBytes.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations.

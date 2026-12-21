@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Non-vacuity at the tagged service boundary. The bytes of each public
    request and each response are part of the theorem statement. *)
-From Sable Require Export StationWire BenchAdd BenchCounter BootAddition BootTrap.
+From WAFER Require Export StationWire BenchAdd BenchCounter BootAddition BootTrap.
 From Coq Require Import List NArith.
 Import ListNotations RamTurns.
 Module StationDemo.

@@ -1,10 +1,10 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Relate the executable transactions and the mathematical port in both
    directions. Count active clocks directly on the same pin history. *)
-From Sable Require Export TagCount.
+From WAFER Require Export TagCount.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Import Bench.
 Module TagProof.
   Local Open Scope N_scope.

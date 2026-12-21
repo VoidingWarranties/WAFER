@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* The real loader hands off to a closed function that branches back
    to the body of its only loop. *)
-From Sable Require Export RapidCalls.
+From WAFER Require Export RapidCalls.
 From Coq Require Import List NArith Strings.Byte.
 Import ListNotations.
 Module LoopEntry.

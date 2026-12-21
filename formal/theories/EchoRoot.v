@@ -2,10 +2,10 @@
 (* A root callback uses the ordinary descriptor path at control
    depth zero. Prove a finite route through reset, host writes and
    reads, stack restoration and retirement. *)
-From Sable Require Export EchoReady Burst.
+From WAFER Require Export EchoReady Burst.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module EchoRoot.
   Local Open Scope N_scope.
   Local Opaque Clock.next.

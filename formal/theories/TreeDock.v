@@ -2,7 +2,7 @@
 (* Connect the indexed private store to both physical circuits.
    The two directions preserve every input and output, the internal
    guard state, the status code and the final staging decision. *)
-From Sable Require Export TreeCompute TreeHandoff TreeEchoPort.
+From WAFER Require Export TreeCompute TreeHandoff TreeEchoPort.
 From Coq Require Import List NArith PeanoNat Bool Lia.
 Import ListNotations.
 Module TreeDock.

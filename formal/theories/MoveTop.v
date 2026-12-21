@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Both br and function return may transfer one result. The source
    address uses the old SP even though the same edge restores SP. *)
-From Sable Require Export BranchJump.
+From WAFER Require Export BranchJump.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Peripheral Machine Retire.
 Module MoveTop.

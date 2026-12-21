@@ -38,13 +38,13 @@
   #v(-5.5pt)
   #line()
 ]
-#set document(title: "Sable • WebAssembly 1.0 core for Tiny Tapeout", author: "Sable contributors", date: none)
+#set document(title: "WAFER • Wasm ASIC Formal Equivalence and Refinement", author: "WAFER contributors", date: none)
 #set text(font: sans, size: 10.6pt, fill: ink, lang: "en", hyphenate: false)
 #show raw: set text(font: mono, size: 9.3pt)
 #set par(leading: 5.1pt, spacing: 8pt, justify: false)
 #set page(paper: "a4", margin: (x: 44pt, top: 56pt, bottom: 50pt),
   header: context [
-    #label[SABLE]
+    #label[WAFER]
     #box(width: 8pt)[] #small[Hardware integration and verification]
     #std.h(1fr)
     #small[#("0" + str(counter(page).get().first()))   /   06]
@@ -54,19 +54,19 @@
   footer: [
     #line()
     #v(2pt)
-    #small[`tt_um_wasm1_sable`] #std.h(1fr) #small[SKY130A   •   Kôika layout   •   cc85494]
+    #small[`tt_um_wasm1_wafer`] #std.h(1fr) #small[SKY130A   •   Kôika layout   •   cc85494]
   ],
 )
 
-#text(weight: "bold", size: 35pt, tracking: -1pt)[Sable]
+#text(weight: "bold", size: 35pt, tracking: -1pt)[WAFER]
 #std.h(6pt)
 #text(fill: teal, weight: "semibold", size: 19pt)[WebAssembly 1.0 core]
 #v(4pt)
-#text(size: 12pt)[A Kôika stack machine for 3 × 4 Tiny Tapeout tiles at 10 MHz.]
+#text(size: 12pt)[Wasm ASIC Formal Equivalence and Refinement]
 #v(12pt)
 #grid(columns: (224pt, 1fr), column-gutter: 18pt,
   [
-    #image("wiring.png", width: 100%, alt: "Routing of the Sable processor in the checked SKY130 GDS")
+    #image("wiring.png", width: 100%, alt: "Routing of the WAFER processor in the checked SKY130 GDS")
     #v(4pt)
     #small[Candidate GDS  ·  508.76 × 511.36 µm]
   ],
@@ -126,7 +126,7 @@ Select the project before reset. Drive `ui[7:0]` and only bits 0 and 1 of `uio`.
 #note[*First check.* Hold READY and FAULT low. Assert reset for four rising edges, release it and step once. The header should stay at `0x70` with VALID and FIRST high. Drive READY and FAULT high for one edge to check that HALT and TRAP assert with status 10. Reset again before executing code.]
 #small[For a slow host, stop the clock low between steps. Keep every input stable across the sampling edge. A free-running clock requires a synchronous controller.]
 #h[Demo board check]
-With the project selected and the input switches off, follow `board/README.md` to run the MicroPython driver. The supplied board image computes 5! and returns 120. The separate `sable.bin` test checks the pins on every clock, including stalls and the final trap.
+With the project selected and the input switches off, follow `board/README.md` to run the MicroPython driver. The supplied board image computes 5! and returns 120. The separate `wafer.bin` test checks the pins on every clock, including stalls and the final trap.
 #pagebreak()
 
 #title[Backing store reference]
@@ -196,7 +196,7 @@ Keep these spaces separate. Addresses are 32-bit record indices except for code 
   [C loader], [The core runs `prepare.wasm`. Use `--checked-boot` to check its receipt before publishing effects.], [Certificates for individual runs],
   [Direct entry], [A trusted producer supplies the entire validated image, including segments, types and block targets.], [Execution proof given a valid image],
 )
-The 308-byte evaluator calls `sable.store` to read, test and construct pairs and manipulate a return stack. The 22,178-pair program implements the decoder, type checker, linker and image builder. The controller checks the proposed rows against the frozen bytes.
+The 308-byte evaluator calls `wafer.store` to read, test and construct pairs and manipulate a return stack. The 22,178-pair program implements the decoder, type checker, linker and image builder. The controller checks the proposed rows against the frozen bytes.
 #h[Handle failures by phase]
 *Before commit.* A normal evaluator halt can carry a refusal. Read its decision before launching a guest. Keep malformed input, invalid types, missing bindings and segment errors separate from a bad catalog or insufficient space. Discard incomplete staging.
 
@@ -255,13 +255,13 @@ The storage model counts 2,030,540 operations. The last command simulates every 
 #h[Layout comparison]
 The hand-written reference used 641 flip-flops. Mapped area fell from 96,349.91 to 95,128.736 µm². Routed wire length rose from 754.614 to 783.097 mm. Both macros use the same outline. Only the Kôika route is covered by the release theorem.
 #h[Before submission]
-Confirm the author in `info.yaml`, the module name, the shuttle template and a 3 × 4 slot. Run the official workflows on the intended revision. The synthesis input is `src/sable.v`. A new layout requires new signoff and proof inputs.
+Confirm the author in `info.yaml`, the module name, the shuttle template and a 3 × 4 slot. Run the official workflows on the intended revision. The synthesis input is `src/wafer.v`. A new layout requires new signoff and proof inputs.
 #v(2pt)
 #small[The candidate has no reserved shuttle slot. No tests on fabricated silicon have taken place.]
 #pagebreak()
 
 #title[What the proof covers]
-#label[RELEASE THEOREM   /   SableRelease.sable]
+#label[RELEASE THEOREM   /   WAFERRelease.wafer]
 #v(4pt)
 From reset, the proof connects a frozen candidate and import catalog to observations on a digital model of the packaged GDS. It covers refusal, handoff, a possible start, host calls, completed requests and finite prefixes. Progress requires service. A guest may loop forever.
 #h[Follow the evidence]
@@ -275,7 +275,7 @@ From reset, the proof connects a frozen candidate and import catalog to observat
 )
 #h[Reproduce the checks]
 Run these separately from the project root. The first needs Python 3.11 or later. The second adds KLayout. The third needs the pinned Coq 8.18 switch and SKY130 PDK described in `formal/README.md` and `formal/release/README.md`.
-#cmd[`make release-evidence` #linebreak() `make release-signoff` #linebreak() `make rocq-sable JOBS=1`]
+#cmd[`make release-evidence` #linebreak() `make release-signoff` #linebreak() `make rocq-wafer JOBS=1`]
 #small[The first command matches the recorded results and source digests. The third regenerates the certificates, checks the assumptions and replays the kernel proofs. This clean run used 3.65 CPU hours. The largest child reached 4.10 GiB of resident memory.]
 #h[Independent tests]
 The WG 1.0 suite has 19,270 commands in 73 scripts, including 430 text-only commands. RTL and gate reports cover all 172 opcodes. The evaluator profile accelerates preparation in the full suite. Separate proofs check the boot clocks and guest sessions for frozen import catalogs.
@@ -287,4 +287,4 @@ The WG 1.0 suite has 19,270 commands in 73 scripts, including 430 text-only comm
 #note[*Trust boundary.* Review the WasmCert numeric corrections, binary grammar, kernel assumptions and binding to the delivered files. A real system also depends on the storage service, host behavior, isolation and electrical conditions. FPGA mapping, analog behavior, shuttle integration and manufacturing remain separate.]
 #small[For exact statements and counts see `formal/release/theorem.md` and `docs/results.md`.]
 #v(6pt)
-#link("https://github.com/VoidingWarranties/formal-wasm-asic/tree/sable-verification")[#text(fill: teal, weight: "semibold")[VoidingWarranties/formal-wasm-asic  ·  sable-verification]]
+#link("https://github.com/VoidingWarranties/formal-wasm-asic")[#text(fill: teal, weight: "semibold")[VoidingWarranties/formal-wasm-asic]]

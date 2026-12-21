@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Two-sided clock bounds. A grant at clock n implies the same
    grant in any longer window. Every shorter schedule must time out. *)
-From Sable Require Export Watchdog BootEncoding.
+From WAFER Require Export Watchdog BootEncoding.
 From Coq Require Import List NArith Bool Lia.
 Import ListNotations Bench.
 Module Deadline.

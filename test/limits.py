@@ -6,7 +6,7 @@ import argparse
 
 from integration import assemble
 from run import Simulator
-from sable import Bus, Module, Trap
+from wafer import Bus, Module, Trap
 
 
 class Meter(Bus):

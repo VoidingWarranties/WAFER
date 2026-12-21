@@ -14,7 +14,7 @@ $(V)/ArenaAlloc.vo: $(V)/ArenaLink.vo
 $(V)/ArenaReturn.vo: $(V)/ArenaFetch.vo $(V)/ArenaAlloc.vo
 $(V)/ArenaProof.vo: $(V)/ArenaReturn.vo $(V)/ArenaSeed.vo
 $(V)/ArenaStamp.vo: $(V)/ArenaInput.vo
-$(V)/ArenaStamp.vo: $(PLUG)/sable_data.cmxs boot/prepare.rom
+$(V)/ArenaStamp.vo: $(PLUG)/wafer_data.cmxs boot/prepare.rom
 $(V)/ArenaTrial.vo: $(V)/ArenaProof.vo $(V)/ArenaStamp.vo $(V)/PanelExamples.vo
 $(V)/ArenaGuest.vo: $(V)/ArenaTrial.vo
 $(V)/ArenaPanel.vo: $(V)/ArenaGuest.vo
@@ -27,7 +27,7 @@ arena-audit: $(V)/ArenaPanel.vo
 	PYTHONPATH=tools:test python3 formal/corpus/arena.py "$(CORE)" --stage all
 
 ATTEST := build/tree-certificate
-tree-proposal: $(B)/sable-run
+tree-proposal: $(B)/wafer-run
 	PYTHONPATH=tools:test python3 formal/corpus/tree_attest.py
 tree-candidate: $(V)/ArenaPanel.vo tree-proposal
 	cmp "$(PNL)" $(EQ)/input.pnl.v

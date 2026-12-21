@@ -1,15 +1,15 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* The only resident Wasm code for this path. Check the actual bytes,
    including both initialized data segments, under a one-entry catalog. *)
-From Sable Require Export HostModule TreeControl.
+From WAFER Require Export HostModule TreeControl.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module TreeWasm.
   Local Open Scope N_scope.
   Definition binary:list N:=[
     0;97;115;109;1;0;0;0;1;10;2;96;1;127;1;127;96;0;1;127;
-    2;15;1;5;115;97;98;108;101;5;115;116;111;114;101;0;0;3;2;1;
+    2;15;1;5;119;97;102;101;114;5;115;116;111;114;101;0;0;3;2;1;
     1;5;4;1;1;1;1;7;11;1;7;112;114;101;112;97;114;101;0;1;
     10;29;1;27;1;1;127;3;64;32;0;32;0;45;0;128;2;16;0;106;
     45;0;0;34;0;13;0;11;65;0;11;11;214;1;2;0;65;0;11;105;
@@ -26,7 +26,7 @@ Module TreeWasm.
     0;0;0;0;0;0;0;12].
   Definition byte x:=match Byte.of_N x with Some b=>b|None=>Byte.x00 end.
   Definition imports:Claims.env:=
-    [((map byte [115;97;98;108;101],map byte [115;116;111;114;101]),
+    [((map byte [119;97;102;101;114],map byte [115;116;111;114;101]),
        Claims.Function (Tf [T_i32] [T_i32]))].
   Definition install :=
     match Compact.predict imports Receipt.cap binary with

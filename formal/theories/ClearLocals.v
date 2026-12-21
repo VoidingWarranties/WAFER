@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* The clearing loop consumes exactly one private slot per iteration.
    On exhaustion previous clears persist. No packet wraps around to zero. *)
-From Sable Require Export FrameClock Variables.
+From WAFER Require Export FrameClock Variables.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Peripheral Machine Retire BranchPrefix CallPrefix.
 Module ClearLocals.

@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* The actual CPU and store protocol, starting with an arbitrary power-up
    state. All read snapshots and committed writes are part of the result. *)
-From Sable Require Export Snapshot SampleImage.
+From WAFER Require Export Snapshot SampleImage.
 From Coq Require Import List NArith ZArith Bool.
 Import ListNotations Peripheral.
 Module FullAdd.

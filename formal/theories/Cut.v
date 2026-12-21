@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Link the entire internal circuit to literals of an independently supplied
    graph. No assumptions on active inputs or reset are made at the cut. *)
-From Sable Require Export Aig Pins.
+From WAFER Require Export Aig Pins.
 From Coq Require Import List Bool ZArith.
 Import Aig Blast Processor ListNotations.
 

@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Export FullAdd GateDialogue Routed.
+From WAFER Require Export FullAdd GateDialogue Routed.
 From Coq Require Import NArith List.
 Module MacroAdd.
   Import PowerModel FullAdd.

@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Persistent maps for the monitor. Untouched word locations are absent.
    Linear memory alone assigns zero to an absent byte. *)
-From Sable Require Export Snapshot.
+From WAFER Require Export Snapshot.
 From Coq Require Import List NArith Bool Lia FSets.FMapPositive.
 Import ListNotations.
 Module IndexRam.

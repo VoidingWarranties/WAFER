@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Export Receipt.
+From WAFER Require Export Receipt.
 From Coq Require Import List NArith.
 Import ListNotations.
 Module Request.

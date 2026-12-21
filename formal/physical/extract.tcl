@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: Apache-2.0
 # Extract devices from the stream itself. Do not read DEF/LEF or reference .mag cells.
-set name tt_um_wasm1_sable
+set name $::env(ROUTE_TOP)
 set root $::env(PDK_ROOT)/sky130A
 drc off
 crashbackups disable
 locking disable
 gds polygon subcells false
-gds read $::env(SABLE_VIEWS)/$name.gds
+gds read $::env(WAFER_VIEWS)/$name.gds
 # Port order only. Leave the cell interiors in the extraction.
 readspice $root/libs.ref/sky130_fd_sc_hd/spice/sky130_fd_sc_hd.spice
 load $name -dereference
@@ -21,5 +21,5 @@ extract all
 ext2spice lvs
 ext2spice -o stream.spice $name.ext
 feedback save feedback.txt
-puts stdout "SABLE_EXTRACTION_COMPLETE"
+puts stdout "WAFER_EXTRACTION_COMPLETE"
 quit -noprompt

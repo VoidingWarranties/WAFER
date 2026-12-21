@@ -2,10 +2,10 @@
 (* Caller policy, independent of the response. The caller must ask for
    the start before exports and stop on a failed start or transport
    fault. The macro supplies the observed status and the new store. *)
-From Sable Require Export TreeBenchCalls.
+From WAFER Require Export TreeBenchCalls.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module TreeClientCalls.
   Import TreeBench TreeBenchCalls.
   Local Open Scope N_scope.

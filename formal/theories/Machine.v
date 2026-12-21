@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Typed reachability is inherited from Kôika at every physical edge.
    Scheduling facts are derived from the actual write enables. *)
-From Sable Require Export ReadPacket WritePacket.
+From WAFER Require Export ReadPacket WritePacket.
 From Coq Require Import List NArith Lia Bool.
 Import ListNotations Processor Mirror Words PhysicalState Peripheral.
 Module Machine.

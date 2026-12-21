@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* A clock phase includes settling every clock buffer in the extracted
    network. The result does not depend on the states of the other nets. *)
-From Sable Require Export ClockIndex WaveCircuit.
+From WAFER Require Export ClockIndex WaveCircuit.
 From Coq Require Import List Bool Lia ZArith Uint63.
 Import ListNotations CellLogic.
 Module ClockTree.

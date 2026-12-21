@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Import Normalize.
+From WAFER Require Import Normalize.
 Print Assumptions RoundBits.ties.
 Print Assumptions RoundBits.total.
 Print Assumptions RoundBits.over.

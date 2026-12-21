@@ -2,7 +2,7 @@
 // Optional off-chip controller for one closed module. This is a separate
 // FPGA design, not part of the Tiny Tapeout source manifest.
 `default_nettype none
-module sable_store(
+module wafer_store(
     input  wire        clk,
     input  wire        reset_n,
     output wire        core_rst_n,
@@ -14,7 +14,7 @@ module sable_store(
     output wire [7:0]  status,
     output wire [63:0] result
 );
-    `include "sable_layout.vh"
+    `include "wafer_layout.vh"
     localparam [1:0] COPY=0, HOLD1=1, HOLD2=2, RUN=3;
     reg [1:0] mode;
     reg starting, primed;
@@ -22,7 +22,7 @@ module sable_store(
     reg [7:0] rom [0:IMAGE_BYTES-1];
     reg [7:0] ram [0:IMAGE_BYTES-1];
     reg [7:0] rom_byte, ram_byte;
-    initial $readmemh("sable.hex", rom);
+    initial $readmemh("wafer.hex", rom);
 
     reg [7:0] header;
     reg [31:0] address;

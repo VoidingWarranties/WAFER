@@ -1,10 +1,10 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* The accepted data bytes, although never fetched by the loader,
    enter the actual WasmCert instance through the sealed source. *)
-From Sable Require Export OpaquePayload.
+From WAFER Require Export OpaquePayload.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Import OpaquePayload.
 Module PayloadMemory.
   Local Open Scope N_scope.

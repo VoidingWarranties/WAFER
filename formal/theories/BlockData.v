@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Smaller primitive array literals bound the cost of independent replay
    with Coq 8.18. The resulting data are ordinary immutable arrays. *)
-From Sable Require Export Format.
+From WAFER Require Export Format.
 From Coq Require Import List.
 Import Format.
 Module BlockData.

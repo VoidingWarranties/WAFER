@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Replay a control path on any implementation of the storage
    interface, including one with a finite allocation budget. *)
-From Sable Require Export TreeReset.
+From WAFER Require Export TreeReset.
 From Coq Require Import List NArith Bool Lia.
 Import ListNotations Processor Mirror Words PhysicalState Peripheral.
 Module TreeRoute.

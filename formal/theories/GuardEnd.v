@@ -2,10 +2,10 @@
 (* A physical invocation does not assume an abstract packet history.
    The inputs, latches, gates, record operations, log and count
    determine one another under the external store contract. *)
-From Sable Require Export GuardEvents GuardSystem.
+From WAFER Require Export GuardEvents GuardSystem.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module GuardEnd.
   Local Open Scope N_scope.
   Local Opaque BootSource.rom BootLaunch.machine BootLaunch.loaded BootSource.store

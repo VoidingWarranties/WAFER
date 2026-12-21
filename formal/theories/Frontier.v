@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Cancellation of an acknowledged path from any completed conversation,
    including arbitrary ready-low cycles. No fuel bound on either run. *)
-From Sable Require Export Path.
+From WAFER Require Export Path.
 From Coq Require Import List NArith Lia Bool.
 Import ListNotations Processor Mirror PhysicalState Peripheral.
 Module Frontier.

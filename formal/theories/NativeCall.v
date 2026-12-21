@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Function entry: argument order, implicit label and allocation.
    A trap after a partial allocation cannot enter guest code. *)
-From Sable Require Export ClearLocals.
+From WAFER Require Export ClearLocals.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Peripheral Machine Retire BranchPrefix CallPrefix.
 Module NativeCall.

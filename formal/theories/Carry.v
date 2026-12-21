@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Shared 65-bit addition, subtraction and carry. The intermediate bit
    above the architectural width also drives the division recurrence. *)
-From Sable Require Export NumWords.
+From WAFER Require Export NumWords.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Machine NumericPath.
 Module Carry.

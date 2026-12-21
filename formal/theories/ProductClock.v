@@ -1,6 +1,6 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 From Coq Require Import List NArith ZArith Bool Lia Reals.Reals.
-From Sable Require Export Residual UnpackPair.
+From WAFER Require Export Residual UnpackPair.
 Import ListNotations Mirror Words PhysicalState Machine NumericPath NumWords FloatIssue.
 (* Floating-point multiplication retains the high half of the product.
    After each step, (C+A*B)*d+r is the original full product. *)

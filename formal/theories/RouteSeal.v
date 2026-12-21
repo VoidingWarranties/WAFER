@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Relate both traversals of the byte-checked powered netlist to the
    directory used to admit placements, and bind all the alias wires. *)
-From Sable Require Export RouteIndex LibraryIndex.
+From WAFER Require Export RouteIndex LibraryIndex.
 From Coq Require Import List Bool Lia ZArith Uint63.
 Import ListNotations CellLogic.
 Module RouteSeal.

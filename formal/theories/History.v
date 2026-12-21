@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Physical representation of the current function's suspended labels.
    Slots below FP and BP belong to the caller chain. *)
-From Sable Require Export Display.
+From WAFER Require Export Display.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Machine Retire World.
 Import Display.

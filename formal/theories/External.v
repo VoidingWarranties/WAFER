@@ -2,10 +2,10 @@
 (* An external handler may change shared objects, return or refuse.
    On refusal the handler's own report distinguishes an application
    trap without effects from transport failure. The wire code is 10. *)
-From Sable Require Export ReplyPath.
+From WAFER Require Export ReplyPath.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Machine Retire World.
-Import Sable.Display.Display.
+Import WAFER.Display.Display.
 Module External.
   Local Open Scope N_scope.
   Local Opaque step Clock.next.

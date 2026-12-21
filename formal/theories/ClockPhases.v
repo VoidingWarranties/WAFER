@@ -2,7 +2,7 @@
 (* One settled low phase per sample and a following high clock phase.
    Only clock distribution and power are constrained in the high phase.
    Each storage cell admits arbitrary data changes after its capture. *)
-From Sable Require Export WireLevels ClockTree PinMap.
+From WAFER Require Export WireLevels ClockTree PinMap.
 From Coq Require Import List Bool ZArith Uint63.
 Import ListNotations CellLogic.
 Module ClockPhases.

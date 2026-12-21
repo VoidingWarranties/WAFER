@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Initialize the actual two roots. No pre-existing heap invariant
    or assumed initial image is required. *)
-From Sable Require Export TreeSeed TreeBuild TreeArena.
+From WAFER Require Export TreeSeed TreeBuild TreeArena.
 From Coq Require Import List NArith Bool Lia.
 Import ListNotations.
 Module TreeInit.

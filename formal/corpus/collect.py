@@ -15,7 +15,7 @@ import tempfile
 
 import boot
 from run import Simulator
-from sable import Trap
+from wafer import Trap
 from spec import compile_wast, imports, step
 from station_spec import requests
 

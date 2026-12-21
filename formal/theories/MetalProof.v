@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Joint form of the physical result, including both external behaviour
    and internal wire and electrode correspondence. *)
-From Sable Require Export MacroRun.
+From WAFER Require Export MacroRun.
 From Coq Require Import List Bool Uint63.
 Import ListNotations CellLogic Contact Connectivity.
 Module MetalProof.

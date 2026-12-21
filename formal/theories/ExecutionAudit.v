@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Import Initial.
+From WAFER Require Import Initial.
 Print Assumptions Trail.move.
 Print Assumptions Trail.lift.
 Print Assumptions Trail.trap.

@@ -2,10 +2,10 @@
 (* The CPU resets before every invocation. Only the entry field of the
    static image can change. Table length, code, descriptors, signatures
    and the block map must agree across the switch. *)
-From Sable Require Export Deploy.
+From WAFER Require Export Deploy.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module Rearm.
   Local Open Scope N_scope.
   Record same p q : Prop := {

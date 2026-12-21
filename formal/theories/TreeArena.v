@@ -2,7 +2,7 @@
 (* Reference-address implementation of the store. Collection can be
    scheduled independently of the evaluator. Both failed and successful
    commands have to agree, including the value returned to the core. *)
-From Sable Require Export TreeHeap TreeBus.
+From WAFER Require Export TreeHeap TreeBus.
 From Coq Require Import List PeanoNat NArith Bool Lia.
 Import ListNotations.
 Module TreeArena.

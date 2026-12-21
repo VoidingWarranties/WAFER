@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* A prefix of any legal store is buffered only. The unique mode change
    and the write event both occur at the last accepted payload byte. *)
-From Sable Require Export Octets.
+From WAFER Require Export Octets.
 From Coq Require Import List NArith Lia Bool.
 Import ListNotations Processor Mirror Words PhysicalState Peripheral Packet Octets.
 Module WritePacket.

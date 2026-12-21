@@ -1,10 +1,10 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Wire histories of mixtures of native calls and directly
    dispatched imports. Start is optional and cannot be repeated. *)
-From Sable Require Export EchoHistory GuardSession.
+From WAFER Require Export EchoHistory GuardSession.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module EchoSchedule.
   Local Open Scope N_scope.
   Local Opaque GuardRun.restore GuardRun.latch GuardRun.output.

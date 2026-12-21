@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Slot-address generation, local/global reads and writes, and tee.
    Locals live below the bottom of the current operand stack. *)
-From Sable Require Export ObjectPort BasicControl.
+From WAFER Require Export ObjectPort BasicControl.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Peripheral Machine Retire.
 Module VariableClock.

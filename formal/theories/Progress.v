@@ -2,7 +2,7 @@
 (* One instruction in its actual operand and expression context. A literal
    already is a WasmCert value. A stutter consumes one expression. The
    third outcome is embedding exhaustion, with no fabricated Wasm trap. *)
-From Sable Require Export Effects.
+From WAFER Require Export Effects.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror PhysicalState Machine Retire World.
 Module Progress.

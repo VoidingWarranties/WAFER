@@ -2,7 +2,7 @@
 (* A check of one finite run. The measured count also supplies a
    sufficient service schedule for the powered core and physical guard.
    No scheduling, byte decoding or heap witnesses are trusted. *)
-From Sable Require Export ArenaProof ArenaStamp PanelExamples.
+From WAFER Require Export ArenaProof ArenaStamp PanelExamples.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations TreeBench.
@@ -123,7 +123,7 @@ Module ArenaTrial.
       forall R,Connectivity.interpretation R -> ReleaseProof.implements b R /\ Forall (good b R) ts.
   Theorem route ts:Forall checked ts -> released ts.
   Proof.
-    intros C. destruct ReleaseProof.sable as [X [F [b [M [_ A]]]]].
+    intros C. destruct ReleaseProof.wafer as [X [F [b [M [_ A]]]]].
     split;[exact X|]. split;[exact F|]. exists b. split;[exact M|].
     split;[exact (layout _ _ (proj1 M) Connectivity.possible_interpretation ts C)|].
     intros R H. exact (conj (A _ H) (layout _ _ (proj1 M) H ts C)).

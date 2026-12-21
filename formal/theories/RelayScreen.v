@@ -3,7 +3,7 @@
    answer at every turn. A service exception is a distinct protocol:
    a successful request followed by a fault on the reply, plus an
    actual reducing callee with a trapping result. *)
-From Sable Require Export PulseRun RelayEqual RelayPromise.
+From WAFER Require Export PulseRun RelayEqual RelayPromise.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations.

@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* The grammar uses Unicode scalar ranges and minimum encoded values.
    The decision procedure uses only byte ranges, as the boot program does. *)
-From Sable Require Export Consumption.
+From WAFER Require Export Consumption.
 From Coq Require Import List NArith ZArith Bool Lia Strings.Byte.
 Import ListNotations Reader Consumption.
 Module Utf8.

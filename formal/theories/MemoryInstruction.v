@@ -2,7 +2,7 @@
 (* Instruction-boundary simulation from the original encoding, through
    every physical clock, to a WasmCert reduction and another boundary.
    Out-of-bounds accesses preserve the original snapshot. *)
-From Sable Require Export MemoryEntry.
+From WAFER Require Export MemoryEntry.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror PhysicalState Peripheral Machine Retire.
 Module MemoryInstruction.

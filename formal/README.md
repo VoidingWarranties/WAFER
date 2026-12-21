@@ -1,4 +1,4 @@
-# Sable proof build
+# WAFER proof build
 
 The [implementation plan](../docs/plan.md) defines the target and its
 acceptance criteria. Development outputs live under `build/rocq`.
@@ -6,12 +6,12 @@ The [Kôika source](rtl/) generates both RTL modules.
 
 ## Which theorem to replay
 
-* [`SableRelease.sable`](theories/SableRelease.v) is the top-level result.
-  `make rocq-sable` uses the pinned GDS and a single recursive kernel replay
+* [`WAFERRelease.wafer`](theories/WAFERRelease.v) is the top-level result.
+  `make rocq-wafer` uses the pinned GDS and a single recursive kernel replay
   for the physical and functional proofs. [The statement and its premises](release/theorem.md)
   cover both clients. [`PanelExamples.transactions`](theories/PanelExamples.v)
   exhibits physical runs with exact input bytes and observations.
-* [`HostedSystem.sable`](theories/HostedSystem.v) extends that result to a
+* [`HostedSystem.wafer`](theories/HostedSystem.v) extends that result to a
   monitored mailbox with imported starts and re-exported hosts.
   [`HostedScope.any`](theories/HostedScope.v) includes pending requests
   at arbitrary pulses. Run `make rocq-mailbox` to check these separately.
@@ -20,7 +20,7 @@ The [Kôika source](rtl/) generates both RTL modules.
   physical runs of four [linked scripts](corpus/shared.md), including
   the trapping start in `linking.wast`. Use `make rocq-relay CORE=...`.
   The external service keeps a separate guard context per published guest.
-* [`SableProof.sable`](theories/SableProof.v) joins the digital macro,
+* [`WAFERProof.wafer`](theories/WAFERProof.v) joins the digital macro,
   evaluator, indexed storage, external firewall and a typed host.
   Use `make rocq-tree` after installing the toolchain below and the
   [physical prerequisites](release/README.md). Read the
@@ -34,7 +34,7 @@ The [Kôika source](rtl/) generates both RTL modules.
   distinguishes the guest, its rejection phase, a bad catalog and a full
   destination. Start traps and subsequent calls appear in the guest trace.
 * [`TreeDock.grant`](theories/TreeDock.v) connects the indexed controller
-  used by `sable-tree` to the same guarded handoff. The [C boot path](../boot)
+  used by `wafer-tree` to the same guarded handoff. The [C boot path](../boot)
   has [per-run checks](corpus/README.md) and a [separate extracted service](station/README.md).
   The two paths use distinct fixed images and [firewalls](guard/README.md).
 * `make rocq-release` checks a short example against the same
@@ -58,10 +58,10 @@ HD functional Verilog models. From the root of the checkout, in a fresh
 switch, run
 
 ```sh
-opam switch create sable --empty
-opam repository add --switch=sable rocq-released https://rocq-prover.org/opam/released
-opam switch import --switch=sable formal/sable.export
-eval "$(opam env --switch=sable --set-switch)"
+opam switch create wafer --empty
+opam repository add --switch=wafer rocq-released https://rocq-prover.org/opam/released
+opam switch import --switch=wafer formal/wafer.export
+eval "$(opam env --switch=wafer --set-switch)"
 export LIBERTY="$PDK_ROOT/sky130A/libs.ref/sky130_fd_sc_hd/lib/sky130_fd_sc_hd__tt_025C_1v80.lib"
 make -f formal/Makefile libraries
 make rocq-pilot
@@ -118,7 +118,7 @@ results. Only the upstream reproducer uses the compatibility patch alone.
 
 `make rocq-audit` compares the union of three transitive assumption
 reports with [the reviewed list](pilot/assumptions.txt) and rechecks
-`Sable.Pilot` with `coqchk`. The first replay took about 90 seconds for
+`WAFER.Pilot` with `coqchk`. The first replay took about 90 seconds for
 the latter check. The list comprises primitive 63-bit integer operations
 and specifications, dependent functional extensionality, classical
 excluded middle and the two classical real-number decision principles.
@@ -134,7 +134,7 @@ extracts its compiled circuit, checks both shipped Verilog files against
 regeneration, runs strict lint and repeats the compiler proof audit. To
 update the checked-in RTL after editing the Kôika source, run
 `make rocq-update`, inspect the diff and rerun verification. The
-Tiny Tapeout manifest consumes only `src/sable.v`.
+Tiny Tapeout manifest consumes only `src/wafer.v`.
 
 * [Hardware.v](rtl/Hardware.v) builds **typed Kôika actions** with explicit
   widths. Guarded patches describe simultaneous pre-edge reads and
@@ -194,7 +194,7 @@ the stack limits and 19,270 WG commands over 741,217,063 clocks. The
 
 The [boot guide](../boot/README.md) gives the ABI and regression commands.
 `make rocq-boot` builds the literal byte and descriptor inputs, checks
-four assumption reports and runs `coqchk` on `Sable.BootInstance`.
+four assumption reports and runs `coqchk` on `WAFER.BootInstance`.
 
 * [Reader.v](theories/Reader.v) proves that successful bounded LEB
   reads consume an input prefix, consume at least one and at most

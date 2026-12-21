@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Batched, append-only store allocation. The same instance is tied
    into every native closure, including mutually recursive ones. *)
-From Sable Require Export Catalog.
+From WAFER Require Export Catalog.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations.

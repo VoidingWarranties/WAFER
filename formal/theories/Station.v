@@ -2,10 +2,10 @@
 (* Executable service for a single installation. The untrusted driver
    supplies the inputs of the complete record port and the public phase
    signals. Every boot or guest record uses the same function. *)
-From Sable Require Export Entry BootRam RamLink.
+From WAFER Require Export Entry BootRam RamLink.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module Station.
   Local Open Scope N_scope.
   Local Opaque BootSource.rom BootSeed.file BootRam.start BootRam.layout

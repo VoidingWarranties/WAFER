@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* A delimiter closes a nested label or starts a function return.
    The then-arm reaches 'else' and uses the saved continuation PC. *)
-From Sable Require Export OpenLabel.
+From WAFER Require Export OpenLabel.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Peripheral Machine Retire.
 Module CloseLabel.

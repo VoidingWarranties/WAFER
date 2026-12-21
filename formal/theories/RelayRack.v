@@ -4,7 +4,7 @@
    always reset. Only a published module gets a slot. A selected slot
    is written back after each call. No command can manufacture a
    ready context or change an inactive slot. *)
-From Sable Require Export RelayClock.
+From WAFER Require Export RelayClock.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations TreeBench.

@@ -1,9 +1,9 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Pin-level evidence and Wasm results refer to the same stores. *)
-From Sable Require Export BenchMeaning BootPaths BootCases.
+From WAFER Require Export BenchMeaning BootPaths BootCases.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Import BenchMeaning BootPaths.
 Module BenchAdd.
   Local Open Scope N_scope.

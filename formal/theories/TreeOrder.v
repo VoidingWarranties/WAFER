@@ -1,6 +1,6 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Preserve the exact stable tie-breaking order of the journal. *)
-From Sable Require Export TreeCombine Request.
+From WAFER Require Export TreeCombine Request.
 From Coq Require Import List Lia.
 Module TreeOrder.
   Lemma sufficient n xs ys:

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Compare two Sable builds while ignoring only file creation timestamps."""
+"""Compare two WAFER builds while ignoring only file creation timestamps."""
 import argparse
 from hashlib import sha256
 from itertools import product
@@ -9,7 +9,7 @@ from pathlib import Path
 import re
 import struct
 
-TOP = "tt_um_wasm1_sable"
+TOP = "tt_um_wasm1_wafer"
 RC = ("min", "nom", "max")
 PVT = ("ff_n40C_1v95", "tt_025C_1v80", "ss_100C_1v60")
 

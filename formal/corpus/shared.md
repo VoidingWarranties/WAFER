@@ -8,7 +8,7 @@ and obtain 57,005 from the new function in the table.
 
 [`RelayExamples.routed`](../theories/RelayExamples.v) places that sequence,
 and the other commands below, on the same floor as
-[`ReleaseProof.sable`](../release/theorem.md). Each script starts from a
+[`ReleaseProof.wafer`](../release/theorem.md). Each script starts from a
 fresh copy of the 13-object `spectest` environment. Within one script the
 processor registers, visible objects, callback history, and guard
 contexts persist across commands.
@@ -58,7 +58,7 @@ the independent certificates. The second command above regenerates and
 checks [RelayCases.v](../theories/RelayCases.v) against the
 [stateful proposals](relay.json). It compiles the proofs, audits
 [theorem assumptions](../theories/RelayAudit.v), and recursively rechecks
-`Sable.RelayExamples`. This is a long run. The timing proposals cover
+`WAFER.RelayExamples`. This is a long run. The timing proposals cover
 1,667,536,480 evaluator operations and 1,173,945,715,316 active boot
 clocks before waits, control edges or guest execution. They include
 catalog snapshots specific to these tests.

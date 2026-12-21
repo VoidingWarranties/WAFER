@@ -2,7 +2,7 @@
 (* The private code and stacks have no extra records above their
    bounds. A successful operation on this store is always admitted by
    the guest firewall. No assumption on the actual address bits. *)
-From Sable Require Export HeadShape Protection BoundedPort.
+From WAFER Require Export HeadShape Protection BoundedPort.
 From Coq Require Import List NArith Bool Lia.
 Import ListNotations Peripheral.
 Module GuestAccess.

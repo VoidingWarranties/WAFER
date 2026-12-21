@@ -2,7 +2,7 @@
 (* Reconstruct a complete active-clock and transaction log from actual
    RAM operations and accepted beats. A syntactically bad request or
    firewall denial is visible on the handshake with no store operation. *)
-From Sable Require Export GuardFabric.
+From WAFER Require Export GuardFabric.
 From Coq Require Import List NArith Bool Lia.
 Import ListNotations Words BitNet.
 Module GuardEvents.

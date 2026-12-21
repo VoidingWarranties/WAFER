@@ -2,10 +2,10 @@
 (* Whole-machine instruction boundaries. A nonempty prefix either
    advances the specification, shortens the unconsumed expression,
    exits, or enters a typed external call. *)
-From Sable Require Export Enter Activation.
+From WAFER Require Export Enter Activation.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Machine Retire World.
-Import Sable.Display.Display.
+Import WAFER.Display.Display.
 Module Runtime.
   Local Open Scope N_scope.
   Local Opaque step Clock.next.

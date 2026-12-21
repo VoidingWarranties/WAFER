@@ -2,7 +2,7 @@
 (* A cut is either reset or the state after executing one table row.
    The arithmetic unit retains its last operands, so carry the previous
    row and response through the proof. Everything else is fixed. *)
-From Sable Require Export TreeBus.
+From WAFER Require Export TreeBus.
 From Coq Require Import List NArith Bool Lia.
 Import ListNotations Processor Mirror Words PhysicalState Peripheral.
 Module TreeCut.

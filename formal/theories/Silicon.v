@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* One description, one technology, one submitted stream. The connectivity
    result and the synchronous digital simulation are separate claims. *)
-From Sable Require Export LayoutInstance Routed.
+From WAFER Require Export LayoutInstance Routed.
 From Coq Require Import List.
 Module Silicon.
   Import PowerModel SkyCells.

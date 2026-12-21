@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 From Coq Require Import List NArith ZArith Bool Lia Reals.Reals Psatz.
 From Flocq Require Import Core.Core IEEE754.Binary.
-From Sable Require Export FloatReal.
+From WAFER Require Export FloatReal.
 Import Words.
 (* Preserve the quotient comparisons used for rounding. The bottom
    bit is the OR of the quotient LSB and the nonzero remainder. *)

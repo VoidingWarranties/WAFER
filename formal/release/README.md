@@ -1,11 +1,21 @@
 # Replaying the Kôika route
 
-[route.zip](route.zip) contains the physical proof inputs for the Sable
+[route.zip](route.zip) contains the physical proof inputs for the WAFER
 RTL at `cc85494e248dc4478d75f4ec8ba86394c15b9f0b`. The
 [manifest](route.json) records the input files, tool revisions, three
 PDK digests, archive and every member. The copy of the macro in
 `tt_submission` is a local candidate for a Tiny Tapeout run. It has
 neither been submitted nor tested in silicon.
+
+## Archived identifiers
+
+The archived top cell is `tt_um_wasm1_sable`. New synthesis uses
+`tt_um_wasm1_wafer`. The archive, route manifest and all extracted
+members retain their original names and bytes. The bundle checker
+reverses the project rename in memory and checks each design input
+against its original digest. The proof build uses the archived name
+for its exact Verilog and GDS parsers when reading the pinned netlist.
+Fresh routes use the WAFER name.
 
 ## Reproduction
 
@@ -18,7 +28,7 @@ From a fresh checkout, set `PDK_ROOT` to the parent of the pinned
 Use Python 3.11 or later. No reroute or access to the original run
 directory is required.
 
-For the [combined release theorem](theorem.md), use `make rocq-sable`.
+For the [combined release theorem](theorem.md), use `make rocq-wafer`.
 This includes the evaluated Wasm loader, indexed storage, firewall and
 the circuit's metal and device traces. For the smaller physical proof
 and its mutation checks, run
@@ -52,8 +62,8 @@ only Python.
 make release-signoff
 R=build/rocq/release
 make equiv UNPOWERED="$R/layout/nl/tt_um_wasm1_sable.nl.v"
-make timed VIEWS="$R/layout"
-make io-timing VIEWS="$R/layout"
+make timed ROUTE_TOP=tt_um_wasm1_sable VIEWS="$R/layout"
+make io-timing ROUTE_TOP=tt_um_wasm1_sable VIEWS="$R/layout"
 ```
 
 The reports directory contains abbreviated STA inputs, measured margins,
@@ -73,7 +83,7 @@ following reset, and [hierarchical LVS](../layout/README.md) with
 geometry. The Wasm execution clause concerns this single program.
 For a proof from arbitrary input bytes on these same artifacts, use
 `make rocq-tree` and see [the evaluator and its external service](../compiler/README.md).
-Its [top-level theorem](../theories/SableProof.v) includes a finite private
+Its [top-level theorem](../theories/WAFERProof.v) includes a finite private
 bank, two host profiles and an external firewall.
 The correspondence between layout layers and devices, the digital
 switch and settling model, and the timing and electrical assumptions

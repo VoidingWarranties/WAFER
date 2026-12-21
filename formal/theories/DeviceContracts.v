@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Export Spice.
+From WAFER Require Export Spice.
 From Coq Require Import List String Bool PeanoNat.
 Import ListNotations Format Spice.
 Module DeviceContracts.

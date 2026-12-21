@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* No counter overflow can corrupt packet reconstruction at a clock edge.
    This proof does not assume a cooperative core or a truthful RAM. *)
-From Sable Require Export GuardCheck.
+From WAFER Require Export GuardCheck.
 From Coq Require Import List NArith Bool Lia.
 Import ListNotations Words BitNet.
 Module GuardRange.

@@ -2,7 +2,7 @@
 (* LEB arithmetic for a 70-bit right-shifting register. The mathematical
    integer is signed and unbounded. Each new group contributes seven
    bits, so padding discards exactly the old accumulator. *)
-From Sable Require Export CodePort.
+From WAFER Require Export CodePort.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState.
 Module LebDigits.

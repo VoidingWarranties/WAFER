@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Priority and class decoder. A complete byte table separates the
    instruction prefix, one-byte delimiters and all forbidden opcodes. *)
-From Sable Require Export LebRun.
+From WAFER Require Export LebRun.
 From Coq Require Import List NArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Machine.
 Module Choice.

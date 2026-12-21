@@ -1,9 +1,9 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Exercise the general contract with a concrete host, a directly imported start, a re-export, indirect calls, traps and persistent effects. *)
-From Sable Require Export HostedSystem TreeExamples.
+From WAFER Require Export HostedSystem TreeExamples.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module HostedDemo.
   Local Open Scope N_scope.
   Import HostModule.

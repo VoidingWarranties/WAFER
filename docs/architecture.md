@@ -1,6 +1,6 @@
 # Architecture
 
-Sable is a non-pipelined stack machine. A rising edge advances one transfer
+WAFER is a non-pipelined stack machine. A rising edge advances one transfer
 beat or one internal state. All logic uses the same clock. It has no RAM
 macros, PLLs, clock gates or generated clocks. All flops use synchronous
 reset. Operand and control stacks are indexed independently.
@@ -9,7 +9,7 @@ The processor is written in [Kôika](../formal/rtl/), embedded in Rocq.
 The [schedule](../formal/rtl/Processor.v) samples the pins before a
 simultaneous update of the bus, instruction and arithmetic state. The
 53 instruction phases and 24 arithmetic states share one clock. The
-Tiny Tapeout flow reads [the generated Verilog](../src/sable.v).
+Tiny Tapeout flow reads [the generated Verilog](../src/wafer.v).
 The arithmetic tests use [a standalone numeric module](../formal/rtl/numeric_test.v)
 generated from the same Kôika rules. Only the full processor enters synthesis.
 
@@ -59,7 +59,7 @@ Wasm and uses a checked receipt. Its time and storage limits differ.
 The universal loader theorem applies to the evaluator path. Both
 profiles limit the candidate and catalog to 1 MiB each.
 
-The [reference loader](../tools/sable.py) uses WABT in 1.0 mode and
+The [reference loader](../tools/wafer.py) uses WABT in 1.0 mode and
 independently checks the opcode
 whitelist, single-byte block types, zero reserved bytes, custom section
 names and identical branch table label types. It matches import types,

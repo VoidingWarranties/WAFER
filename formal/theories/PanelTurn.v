@@ -1,10 +1,10 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* A turn includes the handshakes and reset gaps. In particular the
    board at the beginning of the next turn is not chosen afresh. *)
-From Sable Require Export PanelBoot.
+From WAFER Require Export PanelBoot.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display TreeBench.
+Import ListNotations World WAFER.Display.Display TreeBench.
 Module PanelTurn.
   Local Open Scope N_scope.
   Local Opaque TreeGuardRun.latch TreeGuardRun.output TreeGuardLink.connected

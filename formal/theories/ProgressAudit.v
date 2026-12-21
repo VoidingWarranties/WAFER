@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Import Primitive.
+From WAFER Require Import Primitive.
 Print Assumptions Flow.sound.
 Print Assumptions StackTypes.front.
 Print Assumptions World.active_push.

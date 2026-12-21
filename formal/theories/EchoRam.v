@@ -2,7 +2,7 @@
 (* One record-level implementation of a host call. Only a correctly
    addressed 64-bit mailbox write may produce a callback. The reply
    stays latched by function index for the subsequent read. *)
-From Sable Require Export EchoWords Mailbox.
+From WAFER Require Export EchoWords Mailbox.
 From Wasm Require Import datatypes operations.
 From Coq Require Import List NArith Bool Lia.
 Import ListNotations Peripheral RamPort.

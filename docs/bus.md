@@ -1,6 +1,6 @@
-# Sable external store protocol
+# WAFER external store protocol
 
-Sable is a single-clock execution core. Use the [verified loader](../formal/compiler/README.md)
+WAFER is a single-clock execution core. Use the [verified loader](../formal/compiler/README.md)
 to prepare a guest from untrusted bytes, or enter a guest directly with a
 trusted, validated image. Both modes use the same byte transactions. An
 FPGA, microcontroller or simulator can provide the backing store. Addresses
@@ -113,7 +113,7 @@ last byte, including for unaligned stores.
    complete preparation result and revoke boot privileges before running
    a guest. For direct entry, the caller supplies the same validated
    guest records, including checked segments and initialized objects.
-   The Python loader in `tools/sable.py` illustrates direct entry.
+   The Python loader in `tools/wafer.py` illustrates direct entry.
 2. If the module declares a start function, boot it once with no arguments
    and wait for successful halt. A trap fails instantiation.
 3. Set the entry index and preload argument slots in declaration order.

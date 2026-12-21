@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Conservative contact bounds and a certified broad phase. All planes
    and coordinates are nonnegative integers in a fixed common frame. *)
-From Sable Require Export Format.
+From WAFER Require Export Format.
 From Coq Require Import ZArith List Bool Lia.
 Import ListNotations.
 Module Contact.

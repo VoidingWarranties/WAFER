@@ -2,10 +2,10 @@
 (* Carry physical latch values all the way from successful boot,
    through the optional start, to repeated export invocations.
    The backend selects entries and signals staging completion. *)
-From Sable Require Export GuardEnd.
+From WAFER Require Export GuardEnd.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module GuardSession.
   Local Open Scope N_scope.
   Local Opaque GuardEnd.actual GuardRun.latch GuardRun.restore BootLaunch.machine Deploy.installed.

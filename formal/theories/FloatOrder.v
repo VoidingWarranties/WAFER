@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Magnitude ordering of binary interchange encodings agrees with
    Flocq's canonical exponents and significands, also at underflow. *)
-From Sable Require Export FloatFields.
+From WAFER Require Export FloatFields.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Words FloatIssue.
 Module FloatOrder.

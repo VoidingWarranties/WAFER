@@ -2,10 +2,10 @@
 (* Decode each successful result directly from its returned slot.
    Compose an arbitrary sequence of closed calls, retaining the
    WasmCert store from one reduction as input to the next. *)
-From Sable Require Export BenchDemo.
+From WAFER Require Export BenchDemo.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module BenchMeaning.
   Local Open Scope N_scope.
   Definition returned r m:=

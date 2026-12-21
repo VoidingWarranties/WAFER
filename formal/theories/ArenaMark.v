@@ -2,7 +2,7 @@
 (* First pass of the bounded evaluator's collector. Build a relocation
    plan in ascending order by inspecting references in descending
    order. A task may only be produced at a live address. *)
-From Sable Require Export ArenaHeap.
+From WAFER Require Export ArenaHeap.
 From Coq Require Import List NArith ZArith PeanoNat Bool Lia Uint63.
 From Coq Require PArray.
 Import ListNotations.

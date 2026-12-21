@@ -2,10 +2,10 @@
 (* Caller policy and clocked service are independent. An invocation
    schedule carries the real import list for preparing the guest, and
    tests eligibility of an entry regardless of its implementation. *)
-From Sable Require Export HostedTrace TreeClientCalls.
+From WAFER Require Export HostedTrace TreeClientCalls.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module HostedCalls.
   Local Open Scope N_scope.
   Import HostedEntry HostedGuard TreeBench TreeBenchCalls.

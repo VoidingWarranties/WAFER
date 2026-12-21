@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Decode the last twenty-four bits of the physical trace. The processor
    state, including all mapped cut points, is invisible to the responder. *)
-From Sable Require Export Closed Sequential.
+From WAFER Require Export Closed Sequential.
 From Coq Require Import List Bool NArith Lia.
 Import ListNotations Processor.
 Module GateDialogue.

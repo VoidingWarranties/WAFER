@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* An accepted instance always refers to a real, scheduled row. Its
    library master actually occurs in the stream, under exactly its name. *)
-From Sable Require Export RouteSeal.
+From WAFER Require Export RouteSeal.
 From Coq Require Import List Bool Lia ZArith Uint63.
 Import ListNotations.
 Module InstanceName.

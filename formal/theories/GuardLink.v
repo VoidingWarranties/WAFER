@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Connect only pads, the checked AIGER and the parallel record port.
    Only clocks with the seal asserted belong to this interval. *)
-From Sable Require Export GuardStore.
+From WAFER Require Export GuardStore.
 From Coq Require Import List NArith Bool Lia.
 Import ListNotations Words BitNet.
 Module GuardLink.

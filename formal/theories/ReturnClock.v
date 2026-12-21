@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* The current frame's BP, not CP, determines the return record.
    A return from inside arbitrarily many labels discards them. *)
-From Sable Require Export NativeCall.
+From WAFER Require Export NativeCall.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Peripheral Machine Retire BranchPrefix CallPrefix.
 Module ReturnClock.

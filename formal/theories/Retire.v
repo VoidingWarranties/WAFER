@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Architectural state at successive instruction boundaries. The file
    may still contain scratch data and the last transfer's address. *)
-From Sable Require Export Operands.
+From WAFER Require Export Operands.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Peripheral Machine.
 Module Retire.

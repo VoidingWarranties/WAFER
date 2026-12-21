@@ -2,10 +2,10 @@
 (* Each observed turn includes the active guest clocks and the complete
    callback history. Status 9 has a separate embedding outcome. The next
    turn can only follow a successful start or a resumable export call. *)
-From Sable Require Export ArenaTrial.
+From WAFER Require Export ArenaTrial.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module ArenaGuest.
   Import EchoCheck.
   Local Open Scope N_scope.

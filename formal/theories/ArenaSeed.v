@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Check the same firmware and construct exactly the arena from
    TreeInit, including the numbering of every allocated pair. *)
-From Sable Require Export ArenaInput TreeInit.
+From WAFER Require Export ArenaInput TreeInit.
 From Coq Require Import List NArith ZArith PeanoNat Bool Lia Uint63.
 From Coq Require PArray.
 Import ListNotations.

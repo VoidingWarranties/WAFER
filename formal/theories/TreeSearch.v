@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Programs see data constructors, never proof objects. Compute tests
    on encodings and prove them equal to decidable choices. *)
-From Sable Require Export Sapling.
+From WAFER Require Export Sapling.
 From Coq Require Import List Bool NArith.
 Import ListNotations.
 Module TreeSearch.

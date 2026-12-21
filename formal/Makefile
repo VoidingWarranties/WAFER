@@ -3,10 +3,10 @@
 SHELL := /bin/bash
 LIBERTY ?= $(PDK_ROOT)/sky130A/libs.ref/sky130_fd_sc_hd/lib/sky130_fd_sc_hd__tt_025C_1v80.lib
 B := build/rocq
-V := $(B)/Sable
+V := $(B)/WAFER
 P := $(B)/pilot
 D := $(B)/deps
-LOAD := -R $(D)/koika/coq Koika -R $(D)/wasm/theories Wasm -Q $(V) Sable
+LOAD := -R $(D)/koika/coq Koika -R $(D)/wasm/theories Wasm -Q $(V) WAFER
 FLAGS := -q -w -notation-overridden,-abstract-large-number
 KC := $(D)/koika/coq/CompilerCorrectness/Correctness.vo
 WC := $(D)/wasm/theories/interp_instantiate_sound.vo
@@ -57,7 +57,7 @@ assumptions: pilot $(V)/Assumptions.v
 	coqc $(FLAGS) $(LOAD) $(V)/Assumptions.v > $(P)/assumptions.log
 	python3 formal/scripts/assumptions.py formal/pilot/assumptions.txt $(P)/assumptions.log 3
 audit: assumptions
-	coqchk -silent $(LOAD) Sable.Pilot
+	coqchk -silent $(LOAD) WAFER.Pilot
 
 HD := $(PDK_ROOT)/sky130A/libs.ref/sky130_fd_sc_hd/verilog
 .PHONY: pilot-sim
@@ -81,45 +81,45 @@ $(V)/Control.vo: $(V)/Decoder.vo
 $(V)/Processor.vo: $(V)/Control.vo
 $(B)/circuit.ml: formal/rtl/Extract.v $(V)/Processor.vo
 	cp $< $(B)/Extract.v
-	cd $(B) && coqc -q -R deps/koika/coq Koika -Q Sable Sable Extract.v
+	cd $(B) && coqc -q -R deps/koika/coq Koika -Q WAFER WAFER Extract.v
 
 $(B)/emit: $(B)/circuit.ml formal/rtl/emit.ml
 	cp formal/rtl/emit.ml $(B)/
 	cd $(B) && ocamlfind ocamlopt -package zarith -linkpkg -w -3 -o emit circuit.mli circuit.ml emit.ml
 
-$(B)/sable.v: $(B)/emit
+$(B)/wafer.v: $(B)/emit
 	$< >$@
 
 $(B)/numeric.v: $(B)/emit
 	$< --numeric >$@
 
 .PHONY: rtl
-rtl: $(B)/sable.v $(B)/numeric.v
+rtl: $(B)/wafer.v $(B)/numeric.v
 
-TOP := tt_um_wasm1_sable
+TOP := tt_um_wasm1_wafer
 RUN := $(B)/build
 .PHONY: rtl-lint sim numeric integration differential limits spec testfloat
 rtl-lint: rtl
-	verilator --lint-only -Wall -Wno-DECLFILENAME --top-module $(TOP) $(B)/sable.v
+	verilator --lint-only -Wall -Wno-DECLFILENAME --top-module $(TOP) $(B)/wafer.v
 	verilator --lint-only -Wall -Wno-DECLFILENAME --top-module wasm_numeric $(B)/numeric.v
-	iverilog -g2005 -Wall -tnull -s $(TOP) $(B)/sable.v
+	iverilog -g2005 -Wall -tnull -s $(TOP) $(B)/wafer.v
 
 $(RUN)/num/Vwasm_numeric: $(B)/numeric.v test/numeric.cpp
 	mkdir -p $(RUN)
 	verilator -cc --exe --build -j $(JOBS) -CFLAGS "-std=c++20" --Mdir $(RUN)/num \
 	  --top-module wasm_numeric $< $(abspath test/numeric.cpp)
 
-$(RUN)/rtl/libsable.so: $(B)/sable.v test/pins.cpp
+$(RUN)/rtl/libwafer.so: $(B)/wafer.v test/pins.cpp
 	mkdir -p $(RUN)
 	verilator -cc --exe --build -j $(JOBS) -CFLAGS "-fPIC" -LDFLAGS "-shared" \
-	  --Mdir $(RUN)/rtl --top-module $(TOP) $< $(abspath test/pins.cpp) -o libsable.so
+	  --Mdir $(RUN)/rtl --top-module $(TOP) $< $(abspath test/pins.cpp) -o libwafer.so
 
 # Test regenerated RTL without replacing the checked-in build's reports.
 $(B)/tools/run.py: tools/run.py
 	mkdir -p $(B)/tools
 	cp $< $@
 
-sim: $(RUN)/rtl/libsable.so $(B)/tools/run.py
+sim: $(RUN)/rtl/libwafer.so $(B)/tools/run.py
 numeric: $(RUN)/num/Vwasm_numeric
 	$< $(N)
 testfloat: $(RUN)/num/Vwasm_numeric
@@ -130,24 +130,24 @@ spec: sim
 	test -d "$(CORE)"
 	cd $(B) && PYTHONPATH=tools:../../tools python3 ../../test/spec.py "$(abspath $(CORE))"
 .PHONY: rtl-equiv
-rtl-equiv: $(B)/sable.v
+rtl-equiv: $(B)/wafer.v
 	python3 formal/scripts/rtl_compare.py
 	python3 formal/scripts/rtl_compare.py --mutate
 
 .PHONY: synth
-synth: $(B)/sable.v
+synth: $(B)/wafer.v
 	test -f "$(LIBERTY)"
 	yosys -ql $(B)/synth.log -p 'read_verilog $<; synth -flatten -top $(TOP) -noabc; dfflibmap -liberty $(LIBERTY); abc -liberty $(LIBERTY); clean; stat -liberty $(LIBERTY); write_verilog -noattr -noexpr $(B)/mapped.v'
 	grep -A2 'Chip area' $(B)/synth.log
 $(V)/ProcessorAudit.vo: $(V)/Combinational.vo
 .PHONY: rtl-check processor-audit
 rtl-check: rtl-lint
-	cmp $(B)/sable.v src/sable.v
+	cmp $(B)/wafer.v src/wafer.v
 	cmp $(B)/numeric.v formal/rtl/numeric_test.v
 processor-audit: $(V)/Combinational.vo $(V)/ProcessorAudit.v
 	coqc $(FLAGS) $(LOAD) $(V)/ProcessorAudit.v >$(B)/processor-assumptions.log
 	python3 formal/scripts/assumptions.py formal/rtl/assumptions.txt $(B)/processor-assumptions.log 6
-	coqchk -silent $(LOAD) Sable.Combinational
+	coqchk -silent $(LOAD) WAFER.Combinational
 
 $(V)/BootDecode.vo: $(V)/Reader.vo $(WC)
 
@@ -160,7 +160,7 @@ $(V)/BootInstance.vo: $(V)/BootImage.vo
 boot-audit: $(V)/BootInstance.vo $(V)/BootAudit.v
 	coqc $(FLAGS) $(LOAD) $(V)/BootAudit.v > $(B)/boot-assumptions.log
 	python3 formal/scripts/assumptions.py formal/boot-assumptions.txt $(B)/boot-assumptions.log 4
-	coqchk -silent $(LOAD) Sable.BootInstance
+	coqchk -silent $(LOAD) WAFER.BootInstance
 $(V)/GuardBits.v: $(V)/Handoff.vo formal/scripts/guard.py boot/prepare.wasm boot/prepare.json tools/boot.py
 	PYTHONPATH=tools python3 formal/scripts/guard.py
 $(B)/guard_table.vh: $(V)/GuardBits.v
@@ -173,7 +173,7 @@ guard-table: $(V)/GuardBits.vo $(B)/guard_table.vh
 guard-audit: guard-table $(V)/Transactions.vo $(V)/GuardAudit.v
 	coqc $(FLAGS) $(LOAD) $(V)/GuardAudit.v > $(B)/guard-assumptions.log
 	python3 formal/scripts/assumptions.py formal/rtl/assumptions.txt $(B)/guard-assumptions.log 13
-	coqchk -silent $(LOAD) Sable.GuardBits Sable.Transactions
+	coqchk -silent $(LOAD) WAFER.GuardBits WAFER.Transactions
 
 $(V)/Transactions.vo: $(V)/Wire.vo
 $(V)/Combinational.vo: $(V)/Processor.vo
@@ -183,7 +183,7 @@ $(V)/Aig.vo: $(V)/Symbolic.vo
 $(V)/Pins.vo: $(V)/Symbolic.vo
 $(B)/reference.ml: formal/gates/ExtractPins.v $(V)/Pins.vo
 	cp $< $(B)/
-	cd $(B) && coqc -q -R deps/koika/coq Koika -Q Sable Sable ExtractPins.v
+	cd $(B) && coqc -q -R deps/koika/coq Koika -Q WAFER WAFER ExtractPins.v
 $(B)/nodes: $(B)/reference.ml formal/gates/nodes.ml
 	cp formal/gates/nodes.ml $(B)/
 	cd $(B) && ocamlfind ocamlopt -package zarith -linkpkg -w -3 -o nodes reference.mli reference.ml nodes.ml
@@ -198,18 +198,18 @@ $(V)/Reference.vo: $(V)/Cut.vo $(V)/GraphData.vo
 reference-audit: $(V)/Reference.vo $(V)/ReferenceAudit.v
 	coqc $(FLAGS) $(LOAD) $(V)/ReferenceAudit.v > $(B)/reference-assumptions.log
 	python3 formal/scripts/assumptions.py formal/gates/reference-axioms.txt $(B)/reference-assumptions.log 5
-	coqchk -bytecode-compiler yes -silent $(LOAD) Sable.Reference
+	coqchk -bytecode-compiler yes -silent $(LOAD) WAFER.Reference
 $(V)/Resolution.vo: $(V)/Aig.vo
 $(V)/Compare.vo: $(V)/Reference.vo $(V)/Resolution.vo
 
-PLUG := $(B)/plugins/sable_data
-$(PLUG)/sable_data.cmxs: formal/gates/sable_data.mlg formal/gates/META
+PLUG := $(B)/plugins/wafer_data
+$(PLUG)/wafer_data.cmxs: formal/gates/wafer_data.mlg formal/gates/META
 	mkdir -p $(PLUG)
 	cp $^ $(PLUG)/
-	cd $(PLUG) && coqpp sable_data.mlg && ocamlfind ocamlopt -thread -rectypes -package coq-core.vernac -shared -o sable_data.cmxs sable_data.ml
+	cd $(PLUG) && coqpp wafer_data.mlg && ocamlfind ocamlopt -thread -rectypes -package coq-core.vernac -shared -o wafer_data.cmxs wafer_data.ml
 
 $(V)/GateInstance.vo: $(V)/Compare.vo $(V)/GateData.vo
-$(V)/GateData.vo: $(PLUG)/sable_data.cmxs
+$(V)/GateData.vo: $(PLUG)/wafer_data.cmxs
 export OCAMLPATH := $(abspath $(B)/plugins):$(OCAMLPATH)
 $(V)/CellLogic.vo: $(V)/Cut.vo
 $(V)/Powered.vo: $(V)/CellLogic.vo
@@ -218,10 +218,16 @@ SKY_TT := $(PDK_ROOT)/sky130A/libs.ref/sky130_fd_sc_hd/lib/sky130_fd_sc_hd__tt_0
 $(V)/SkyCells.v: formal/gates/catalog.py formal/gates/sky130.json formal/gates/netlist.py $(SKY_TT) | $(V)
 	python3 $< $(SKY_TT) >$@
 $(V)/SkyCells.vo: $(V)/Format.vo
-$(V)/PowerData.vo: $(PLUG)/sable_data.cmxs
+$(V)/PowerData.vo: $(PLUG)/wafer_data.cmxs
 $(V)/PowerModel.vo: $(V)/PowerData.vo $(V)/SkyCells.vo
 $(V)/PowerInstance.vo: $(V)/PowerModel.vo $(V)/GateInstance.vo
-$(V)/Exact.vo: $(V)/Format.vo
+# Keep the exact original header and cell names when replaying the pinned route.
+ROUTE_TOP = $(if $(filter tt_um_wasm1_sable.v,$(notdir $(PNL))),tt_um_wasm1_sable,$(TOP))
+export ROUTE_TOP
+$(V)/RouteName.v: FORCE | $(V)
+	@printf '%s\n' 'From Coq Require Import String.' 'Definition route_top := "$(ROUTE_TOP)"%string.' >$@.tmp
+	@if cmp -s $@.tmp $@; then rm -f $@.tmp; else mv $@.tmp $@; fi
+$(V)/Exact.vo: $(V)/Format.vo $(V)/RouteName.vo
 $(V)/ExactInstance.vo: $(V)/PowerModel.vo $(V)/Exact.vo
 $(V)/Structure.vo: $(V)/Exact.vo
 $(V)/StructureInstance.vo: $(V)/PowerModel.vo $(V)/Structure.vo
@@ -264,7 +270,7 @@ macro-report: macro-inventory $(V)/Faults.vo $(V)/RoutedAudit.v
 	coqc $(FLAGS) $(LOAD) $(V)/RoutedAudit.v >$(B)/routed-assumptions.log
 	python3 formal/scripts/assumptions.py formal/gates/axioms.txt $(B)/routed-assumptions.log 8
 macro-audit: macro-report
-	coqchk -bytecode-compiler yes $(LOAD) Sable.Faults >$(B)/routed-replay.log 2>&1 || { tail -20 $(B)/routed-replay.log; exit 1; }
+	coqchk -bytecode-compiler yes $(LOAD) WAFER.Faults >$(B)/routed-replay.log 2>&1 || { tail -20 $(B)/routed-replay.log; exit 1; }
 	tail -1 $(B)/routed-replay.log
 $(V)/Trajectory.vo: $(V)/Switch.vo
 $(V)/Settled.vo: $(V)/Trajectory.vo
@@ -277,7 +283,7 @@ $(V)/Spice.vo: $(V)/Capture.vo $(V)/BlockData.vo $(V)/Exact.vo
 SPICE_HD := $(PDK_ROOT)/sky130A/libs.ref/sky130_fd_sc_hd/spice/sky130_fd_sc_hd.spice
 $(V)/DeviceData.v: formal/devices/embed_spice.py formal/gates/evidence.py $(SPICE_HD) | $(V)
 	PYTHONPATH=formal/gates python3 $< $(SPICE_HD) $(B)/devices >$@
-$(V)/DeviceData.vo: $(PLUG)/sable_data.cmxs $(V)/BlockData.vo
+$(V)/DeviceData.vo: $(PLUG)/wafer_data.cmxs $(V)/BlockData.vo
 $(V)/DeviceContracts.vo: $(V)/Spice.vo
 $(V)/DeviceInstance.vo: $(V)/DeviceContracts.vo $(V)/SkyCells.vo $(V)/DeviceData.vo
 $(V)/DeviceFaults.vo: $(V)/DeviceInstance.vo
@@ -286,12 +292,12 @@ device-report: $(V)/DeviceFaults.vo $(V)/DeviceAudit.v
 	coqc $(FLAGS) $(LOAD) $(V)/DeviceAudit.v >$(B)/device-assumptions.log
 	python3 formal/scripts/assumptions.py formal/devices/axioms.txt $(B)/device-assumptions.log 14
 device-audit: device-report
-	coqchk -bytecode-compiler yes $(LOAD) Sable.DeviceFaults >$(B)/device-replay.log 2>&1 || { tail -20 $(B)/device-replay.log; exit 1; }
+	coqchk -bytecode-compiler yes $(LOAD) WAFER.DeviceFaults >$(B)/device-replay.log 2>&1 || { tail -20 $(B)/device-replay.log; exit 1; }
 	tail -1 $(B)/device-replay.log
 $(V)/Contact.vo: $(V)/Format.vo
 $(V)/Connectivity.vo: $(V)/Contact.vo
 $(V)/BlockFile.vo: $(V)/Format.vo
-$(V)/GdsStream.vo: $(V)/BlockFile.vo
+$(V)/GdsStream.vo: $(V)/BlockFile.vo $(V)/RouteName.vo
 
 GEO := $(B)/geometry
 GDS ?= runs/wokwi/final/gds/$(TOP).gds
@@ -304,7 +310,7 @@ $(V)/GdsChip.v: $(GEO)/chip.gds formal/layout/embed_gds.py formal/gates/evidence
 	PYTHONPATH=formal/gates python3 formal/layout/embed_gds.py $< $(GEO) chip >$@
 $(V)/GdsCells.v: $(GDS_HD) formal/layout/embed_gds.py formal/gates/evidence.py | $(V)
 	PYTHONPATH=formal/gates python3 formal/layout/embed_gds.py $< $(GEO) pdk >$@
-$(V)/GdsCells.vo $(V)/GdsChip.vo: $(V)/BlockFile.vo $(PLUG)/sable_data.cmxs
+$(V)/GdsCells.vo $(V)/GdsChip.vo: $(V)/BlockFile.vo $(PLUG)/wafer_data.cmxs
 $(V)/GdsElement.vo: $(V)/GdsStream.vo
 $(V)/Manhattan.vo: $(V)/GdsElement.vo $(V)/Contact.vo
 $(V)/Clip.vo: $(V)/Manhattan.vo
@@ -314,7 +320,7 @@ $(V)/DevicesFromMask.vo: $(V)/LeafWire.vo
 $(GEO)/masks.ml: formal/layout/ExportMasks.v $(V)/DevicesFromMask.vo $(V)/SkyCells.vo
 	mkdir -p $(GEO)
 	cp $< $(GEO)/
-	cd $(GEO) && coqc -q -w -notation-overridden -R ../deps/koika/coq Koika -Q ../Sable Sable ExportMasks.v
+	cd $(GEO) && coqc -q -w -notation-overridden -R ../deps/koika/coq Koika -Q ../WAFER WAFER ExportMasks.v
 GEOOPT := ocamlfind ocamlopt -thread -rectypes -package zarith,coq-core.kernel -w -3
 $(GEO)/masks.cmx: $(GEO)/masks.ml
 	cd $(GEO) && $(GEOOPT) -c masks.mli masks.ml
@@ -329,7 +335,7 @@ $(GEO)/leaves.txt: $(GEO)/dump $(SPICE_HD) $(GDS_HD)
 	$< $(GDS_HD) $(SPICE_HD) >$@
 $(V)/LeafData.v: formal/layout/leaf_hints.py $(GEO)/leaves.txt formal/gates/evidence.py | $(V)
 	PYTHONPATH=formal/gates python3 $< $(GEO)/leaves.txt $(GEO)/forests >$@
-$(V)/LeafData.vo: $(V)/Format.vo $(PLUG)/sable_data.cmxs
+$(V)/LeafData.vo: $(V)/Format.vo $(PLUG)/wafer_data.cmxs
 $(V)/LeafSummary.vo: $(V)/DevicesFromMask.vo
 $(V)/CellLibrary.vo: $(V)/LeafSummary.vo $(V)/DeviceInstance.vo $(V)/GdsCells.vo $(V)/LeafData.vo
 .PHONY: cells-report cells-audit
@@ -337,7 +343,7 @@ cells-report: $(V)/CellLibrary.vo $(V)/CellAudit.v
 	coqc $(FLAGS) $(LOAD) $(V)/CellAudit.v >$(B)/cell-assumptions.log
 	python3 formal/scripts/assumptions.py formal/layout/cell-axioms.txt $(B)/cell-assumptions.log 16
 cells-audit: cells-report
-	coqchk -bytecode-compiler yes $(LOAD) Sable.CellLibrary >$(B)/cell-replay.log 2>&1 || { tail -20 $(B)/cell-replay.log; exit 1; }
+	coqchk -bytecode-compiler yes $(LOAD) WAFER.CellLibrary >$(B)/cell-replay.log 2>&1 || { tail -20 $(B)/cell-replay.log; exit 1; }
 	tail -1 $(B)/cell-replay.log
 $(V)/Sites.vo: $(V)/LeafSummary.vo
 $(V)/NetNames.vo: $(V)/Sites.vo
@@ -347,7 +353,7 @@ $(V)/Assembly.vo: $(V)/Pads.vo
 $(GEO)/layout.ml: formal/layout/ExportScene.v $(V)/Assembly.vo $(V)/SkyCells.vo
 	mkdir -p $(GEO)
 	cp $< $(GEO)/
-	cd $(GEO) && coqc -q -w -notation-overridden -R ../deps/koika/coq Koika -Q ../Sable Sable ExportScene.v
+	cd $(GEO) && coqc -q -w -notation-overridden -R ../deps/koika/coq Koika -Q ../WAFER WAFER ExportScene.v
 $(GEO)/layout.cmx: $(GEO)/layout.ml
 	cd $(GEO) && $(GEOOPT) -c layout.mli layout.ml
 $(GEO)/export: formal/layout/export.ml $(GEO)/input.cmx $(GEO)/layout.cmx
@@ -362,7 +368,7 @@ $(GEO)/hints.bin: $(GEO)/export $(GEO)/forest $(GEO)/chip.gds $(GDS_HD) $(SPICE_
 	set -o pipefail; ulimit -s 65536; $(GEO)/export $(GEO)/chip.gds $(GDS_HD) $(SPICE_HD) $(GEO)/forests $(EQ) | $(GEO)/forest >$@
 $(V)/ForestData.v: $(GEO)/hints.bin formal/layout/embed_forest.py formal/gates/evidence.py | $(V)
 	PYTHONPATH=formal/gates python3 formal/layout/embed_forest.py $(GEO) >$@
-$(V)/ForestData.vo: $(PLUG)/sable_data.cmxs $(V)/BlockData.vo
+$(V)/ForestData.vo: $(PLUG)/wafer_data.cmxs $(V)/BlockData.vo
 $(V)/LayoutInstance.vo: $(V)/Layout.vo $(V)/CellLibrary.vo $(V)/PowerModel.vo $(V)/GdsChip.vo $(V)/ForestData.vo
 $(V)/LayoutFaults.vo: $(V)/Layout.vo
 
@@ -377,13 +383,13 @@ layout-report: $(V)/LayoutInstance.vo $(V)/LayoutFaults.vo $(V)/LayoutAudit.v
 	coqc $(FLAGS) $(LOAD) $(V)/LayoutAudit.v >$(B)/layout-assumptions.log
 	python3 formal/scripts/assumptions.py formal/layout/axioms.txt $(B)/layout-assumptions.log 16
 layout-audit: layout-report layout-negative
-	coqchk -bytecode-compiler yes $(LOAD) Sable.LayoutInstance Sable.LayoutFaults >$(B)/layout-replay.log 2>&1 || { tail -20 $(B)/layout-replay.log; exit 1; }
+	coqchk -bytecode-compiler yes $(LOAD) WAFER.LayoutInstance WAFER.LayoutFaults >$(B)/layout-replay.log 2>&1 || { tail -20 $(B)/layout-replay.log; exit 1; }
 	tail -1 $(B)/layout-replay.log
 silicon-report: macro-report device-report cells-report layout-report $(V)/Silicon.vo $(V)/SiliconAudit.v
 	coqc $(FLAGS) $(LOAD) $(V)/SiliconAudit.v >$(B)/silicon-assumptions.log
 	python3 formal/scripts/assumptions.py formal/layout/silicon-axioms.txt $(B)/silicon-assumptions.log 1
 silicon-audit: silicon-report layout-negative
-	coqchk -bytecode-compiler yes $(LOAD) Sable.Silicon Sable.Faults Sable.LayoutFaults Sable.DeviceFaults >$(B)/silicon-replay.log 2>&1 || { tail -20 $(B)/silicon-replay.log; exit 1; }
+	coqchk -bytecode-compiler yes $(LOAD) WAFER.Silicon WAFER.Faults WAFER.LayoutFaults WAFER.DeviceFaults >$(B)/silicon-replay.log 2>&1 || { tail -20 $(B)/silicon-replay.log; exit 1; }
 	tail -1 $(B)/silicon-replay.log
 $(V)/Words.vo: $(V)/Blast.vo
 $(V)/Mirror.vo: $(V)/Words.vo
@@ -407,13 +413,13 @@ clock-report: $(V)/Addresses.vo $(V)/Snapshot.vo $(V)/FullAdd.vo $(V)/ClockAudit
 	coqc $(FLAGS) $(LOAD) $(V)/FullAddAudit.v >$(B)/example-assumptions.log
 	python3 formal/scripts/assumptions.py formal/boot-assumptions.txt $(B)/example-assumptions.log 6
 clock-audit: clock-report
-	coqchk -bytecode-compiler yes $(LOAD) Sable.FullAdd Sable.Addresses >$(B)/clock-replay.log 2>&1 || { tail -20 $(B)/clock-replay.log; exit 1; }
+	coqchk -bytecode-compiler yes $(LOAD) WAFER.FullAdd WAFER.Addresses >$(B)/clock-replay.log 2>&1 || { tail -20 $(B)/clock-replay.log; exit 1; }
 	tail -1 $(B)/clock-replay.log
 add-report: $(V)/MacroAdd.vo $(V)/MacroAddAudit.v
 	coqc $(FLAGS) $(LOAD) $(V)/MacroAddAudit.v >$(B)/macro-add-assumptions.log
 	python3 formal/scripts/assumptions.py formal/add-assumptions.txt $(B)/macro-add-assumptions.log 4
 add-audit: add-report
-	coqchk -bytecode-compiler yes $(LOAD) Sable.MacroAdd >$(B)/macro-add-replay.log 2>&1 || { tail -20 $(B)/macro-add-replay.log; exit 1; }
+	coqchk -bytecode-compiler yes $(LOAD) WAFER.MacroAdd >$(B)/macro-add-replay.log 2>&1 || { tail -20 $(B)/macro-add-replay.log; exit 1; }
 	tail -1 $(B)/macro-add-replay.log
 $(V)/Addresses.vo: $(V)/Cycle.vo
 .PHONY: upstream
@@ -427,7 +433,7 @@ model-report: $(V)/ModelReview.vo $(V)/ModelAudit.v
 	coqc $(FLAGS) $(LOAD) $(V)/ModelAudit.v >$(B)/model-assumptions.log
 	python3 formal/scripts/assumptions.py formal/boot-assumptions.txt $(B)/model-assumptions.log 10
 model-audit: model-report
-	coqchk -bytecode-compiler yes $(LOAD) Sable.ModelReview >$(B)/model-replay.log 2>&1 || { tail -20 $(B)/model-replay.log; exit 1; }
+	coqchk -bytecode-compiler yes $(LOAD) WAFER.ModelReview >$(B)/model-replay.log 2>&1 || { tail -20 $(B)/model-replay.log; exit 1; }
 	tail -1 $(B)/model-replay.log
 $(V)/Linear.vo: $(V)/Snapshot.vo $(V)/ModelReview.vo
 $(V)/Payload.vo: $(V)/Linear.vo $(V)/Addresses.vo
@@ -439,7 +445,7 @@ memory-report: $(V)/MemoryStep.vo $(V)/MemoryAudit.v
 	coqc $(FLAGS) $(LOAD) $(V)/MemoryAudit.v >$(B)/memory-assumptions.log
 	python3 formal/scripts/assumptions.py formal/boot-assumptions.txt $(B)/memory-assumptions.log 17
 memory-audit: memory-report
-	coqchk -bytecode-compiler yes $(LOAD) Sable.MemoryStep >$(B)/memory-replay.log 2>&1 || { tail -20 $(B)/memory-replay.log; exit 1; }
+	coqchk -bytecode-compiler yes $(LOAD) WAFER.MemoryStep >$(B)/memory-replay.log 2>&1 || { tail -20 $(B)/memory-replay.log; exit 1; }
 	tail -1 $(B)/memory-replay.log
 $(V)/BusStep.vo: $(V)/Snapshot.vo $(V)/Addresses.vo
 $(V)/SiliconAdd.vo: $(V)/Silicon.vo $(V)/MacroAdd.vo
@@ -448,7 +454,7 @@ release-report: $(V)/SiliconAdd.vo $(V)/SiliconAddAudit.v
 	coqc $(FLAGS) $(LOAD) $(V)/SiliconAddAudit.v >$(B)/release-assumptions.log
 	python3 formal/scripts/assumptions.py formal/release/assumptions.txt $(B)/release-assumptions.log 1
 release-audit: rtl-check silicon-report add-report release-report layout-negative
-	coqchk -bytecode-compiler yes $(LOAD) Sable.SiliconAdd Sable.Faults Sable.LayoutFaults Sable.DeviceFaults >$(B)/release-replay.log 2>&1 || { tail -20 $(B)/release-replay.log; exit 1; }
+	coqchk -bytecode-compiler yes $(LOAD) WAFER.SiliconAdd WAFER.Faults WAFER.LayoutFaults WAFER.DeviceFaults >$(B)/release-replay.log 2>&1 || { tail -20 $(B)/release-replay.log; exit 1; }
 	tail -1 $(B)/release-replay.log
 $(V)/Path.vo: $(V)/BusStep.vo
 $(V)/Packet.vo: $(V)/Path.vo
@@ -460,7 +466,7 @@ packet-report: $(V)/ReadPacket.vo $(V)/WritePacket.vo $(V)/PacketAudit.v
 	coqc $(FLAGS) $(LOAD) $(V)/PacketAudit.v >$(B)/packet-assumptions.log
 	python3 formal/scripts/assumptions.py /dev/null $(B)/packet-assumptions.log 9
 packet-audit: packet-report
-	coqchk -bytecode-compiler yes $(LOAD) Sable.ReadPacket Sable.WritePacket >$(B)/packet-replay.log 2>&1 || { tail -20 $(B)/packet-replay.log; exit 1; }
+	coqchk -bytecode-compiler yes $(LOAD) WAFER.ReadPacket WAFER.WritePacket >$(B)/packet-replay.log 2>&1 || { tail -20 $(B)/packet-replay.log; exit 1; }
 	tail -1 $(B)/packet-replay.log
 $(V)/Machine.vo: $(V)/ReadPacket.vo $(V)/WritePacket.vo
 $(V)/StackPort.vo: $(V)/Machine.vo $(V)/MemoryStep.vo
@@ -471,7 +477,7 @@ memory-run-report: $(V)/PageRun.vo $(V)/MemoryRunAudit.v
 	coqc $(FLAGS) $(LOAD) $(V)/MemoryRunAudit.v >$(B)/memory-run-assumptions.log
 	python3 formal/scripts/assumptions.py formal/boot-assumptions.txt $(B)/memory-run-assumptions.log 9
 memory-run-audit: memory-run-report
-	coqchk -bytecode-compiler yes $(LOAD) Sable.PageRun >$(B)/memory-run-replay.log 2>&1 || { tail -20 $(B)/memory-run-replay.log; exit 1; }
+	coqchk -bytecode-compiler yes $(LOAD) WAFER.PageRun >$(B)/memory-run-replay.log 2>&1 || { tail -20 $(B)/memory-run-replay.log; exit 1; }
 	tail -1 $(B)/memory-run-replay.log
 $(V)/CodePort.vo: $(V)/Machine.vo $(V)/Reader.vo
 $(V)/LebDigits.vo: $(V)/CodePort.vo
@@ -483,7 +489,7 @@ leb-report: $(V)/LebRun.vo $(V)/LebAudit.v
 	coqc $(FLAGS) $(LOAD) $(V)/LebAudit.v >$(B)/leb-assumptions.log
 	python3 formal/scripts/assumptions.py /dev/null $(B)/leb-assumptions.log 8
 leb-audit: leb-report
-	coqchk -bytecode-compiler yes $(LOAD) Sable.LebRun >$(B)/leb-replay.log 2>&1 || { tail -20 $(B)/leb-replay.log; exit 1; }
+	coqchk -bytecode-compiler yes $(LOAD) WAFER.LebRun >$(B)/leb-replay.log 2>&1 || { tail -20 $(B)/leb-replay.log; exit 1; }
 	tail -1 $(B)/leb-replay.log
 $(V)/Choice.vo: $(V)/LebRun.vo
 $(V)/Prefix.vo: $(V)/Choice.vo
@@ -499,7 +505,7 @@ instruction-report: $(V)/MemoryInstruction.vo $(V)/InstructionAudit.v
 	coqc $(FLAGS) $(LOAD) $(V)/InstructionAudit.v >$(B)/instruction-assumptions.log
 	python3 formal/scripts/assumptions.py formal/boot-assumptions.txt $(B)/instruction-assumptions.log 12
 instruction-audit: instruction-report
-	coqchk -bytecode-compiler yes $(LOAD) Sable.MemoryInstruction >$(B)/instruction-replay.log 2>&1 || { tail -20 $(B)/instruction-replay.log; exit 1; }
+	coqchk -bytecode-compiler yes $(LOAD) WAFER.MemoryInstruction >$(B)/instruction-replay.log 2>&1 || { tail -20 $(B)/instruction-replay.log; exit 1; }
 	tail -1 $(B)/instruction-replay.log
 $(V)/PageEntry.vo: $(V)/MemoryEntry.vo
 $(V)/PageInstruction.vo: $(V)/PageEntry.vo $(V)/PageRun.vo
@@ -508,7 +514,7 @@ pages-report: $(V)/PageInstruction.vo $(V)/PageAudit.v
 	coqc $(FLAGS) $(LOAD) $(V)/PageAudit.v >$(B)/pages-assumptions.log
 	python3 formal/scripts/assumptions.py formal/boot-assumptions.txt $(B)/pages-assumptions.log 4
 pages-audit: pages-report
-	coqchk -bytecode-compiler yes $(LOAD) Sable.PageInstruction >$(B)/pages-replay.log 2>&1 || { tail -20 $(B)/pages-replay.log; exit 1; }
+	coqchk -bytecode-compiler yes $(LOAD) WAFER.PageInstruction >$(B)/pages-replay.log 2>&1 || { tail -20 $(B)/pages-replay.log; exit 1; }
 	tail -1 $(B)/pages-replay.log
 $(V)/NumericPath.vo: $(V)/Retire.vo
 $(V)/NumericExit.vo: $(V)/NumericPath.vo
@@ -519,7 +525,7 @@ numeric-path-report: $(V)/NumericInstruction.vo $(V)/NumericPathAudit.v
 	coqc $(FLAGS) $(LOAD) $(V)/NumericPathAudit.v >$(B)/numeric-path-assumptions.log
 	python3 formal/scripts/assumptions.py formal/boot-assumptions.txt $(B)/numeric-path-assumptions.log 9
 numeric-path-audit: numeric-path-report
-	coqchk -bytecode-compiler yes $(LOAD) Sable.NumericInstruction >$(B)/numeric-path-replay.log 2>&1 || { tail -20 $(B)/numeric-path-replay.log; exit 1; }
+	coqchk -bytecode-compiler yes $(LOAD) WAFER.NumericInstruction >$(B)/numeric-path-replay.log 2>&1 || { tail -20 $(B)/numeric-path-replay.log; exit 1; }
 	tail -1 $(B)/numeric-path-replay.log
 $(V)/NumWords.vo: $(V)/NumericPath.vo
 $(V)/IntegerIssue.vo: $(V)/NumWords.vo
@@ -531,7 +537,7 @@ direct-report: $(V)/WordConversion.vo $(V)/DirectAudit.v
 	coqc $(FLAGS) $(LOAD) $(V)/DirectAudit.v >$(B)/direct-assumptions.log
 	python3 formal/scripts/assumptions.py formal/boot-assumptions.txt $(B)/direct-assumptions.log 11
 direct-audit: direct-report
-	coqchk -bytecode-compiler yes $(LOAD) Sable.WordConversion >$(B)/direct-replay.log 2>&1 || { tail -20 $(B)/direct-replay.log; exit 1; }
+	coqchk -bytecode-compiler yes $(LOAD) WAFER.WordConversion >$(B)/direct-replay.log 2>&1 || { tail -20 $(B)/direct-replay.log; exit 1; }
 	tail -1 $(B)/direct-replay.log
 $(V)/Carry.vo: $(V)/NumWords.vo
 $(V)/AddClock.vo: $(V)/Carry.vo $(V)/IntegerIssue.vo
@@ -543,7 +549,7 @@ comparison-report: $(V)/IntegerCompare.vo $(V)/ComparisonAudit.v
 	coqc $(FLAGS) $(LOAD) $(V)/ComparisonAudit.v >$(B)/comparison-assumptions.log
 	python3 formal/scripts/assumptions.py formal/boot-assumptions.txt $(B)/comparison-assumptions.log 7
 comparison-audit: comparison-report
-	coqchk -bytecode-compiler yes $(LOAD) Sable.IntegerCompare >$(B)/comparison-replay.log 2>&1 || { tail -20 $(B)/comparison-replay.log; exit 1; }
+	coqchk -bytecode-compiler yes $(LOAD) WAFER.IntegerCompare >$(B)/comparison-replay.log 2>&1 || { tail -20 $(B)/comparison-replay.log; exit 1; }
 	tail -1 $(B)/comparison-replay.log
 $(V)/Stages.vo: $(V)/Carry.vo $(V)/IntegerIssue.vo
 $(V)/Multiply.vo: $(V)/Stages.vo $(V)/IntegerAdd.vo
@@ -557,7 +563,7 @@ mul-div-report: $(V)/Multiply.vo $(V)/DivSpec.vo $(V)/MultiplyDivideAudit.v
 	coqc $(FLAGS) $(LOAD) $(V)/MultiplyDivideAudit.v >$(B)/mul-div-assumptions.log
 	python3 formal/scripts/assumptions.py formal/boot-assumptions.txt $(B)/mul-div-assumptions.log 13
 mul-div-audit: mul-div-report
-	coqchk -bytecode-compiler yes $(LOAD) Sable.Multiply Sable.DivSpec >$(B)/mul-div-replay.log 2>&1 || { tail -20 $(B)/mul-div-replay.log; exit 1; }
+	coqchk -bytecode-compiler yes $(LOAD) WAFER.Multiply WAFER.DivSpec >$(B)/mul-div-replay.log 2>&1 || { tail -20 $(B)/mul-div-replay.log; exit 1; }
 	tail -1 $(B)/mul-div-replay.log
 $(V)/PermutationBits.vo: $(V)/WasmWord.vo $(V)/Stages.vo
 $(V)/ShiftBits.vo: $(V)/PermutationBits.vo
@@ -569,7 +575,7 @@ shift-count-report: $(V)/CountClock.vo $(V)/ShiftCountAudit.v
 	coqc $(FLAGS) $(LOAD) $(V)/ShiftCountAudit.v >$(B)/shift-count-assumptions.log
 	python3 formal/scripts/assumptions.py formal/boot-assumptions.txt $(B)/shift-count-assumptions.log 12
 shift-count-audit: shift-count-report
-	coqchk -bytecode-compiler yes $(LOAD) Sable.CountClock >$(B)/shift-count-replay.log 2>&1 || { tail -20 $(B)/shift-count-replay.log; exit 1; }
+	coqchk -bytecode-compiler yes $(LOAD) WAFER.CountClock >$(B)/shift-count-replay.log 2>&1 || { tail -20 $(B)/shift-count-replay.log; exit 1; }
 	tail -1 $(B)/shift-count-replay.log
 $(V)/StackPut.vo: $(V)/Retire.vo $(V)/WasmWord.vo
 $(V)/Constants.vo: $(V)/StackPut.vo
@@ -582,7 +588,7 @@ variables-report: $(V)/Variables.vo $(V)/Constants.vo $(V)/VariablesAudit.v
 	coqc $(FLAGS) $(LOAD) $(V)/VariablesAudit.v >$(B)/variables-assumptions.log
 	python3 formal/scripts/assumptions.py formal/boot-assumptions.txt $(B)/variables-assumptions.log 18
 variables-audit: variables-report
-	coqchk -bytecode-compiler yes $(LOAD) Sable.Variables Sable.Constants >$(B)/variables-replay.log 2>&1 || { tail -20 $(B)/variables-replay.log; exit 1; }
+	coqchk -bytecode-compiler yes $(LOAD) WAFER.Variables WAFER.Constants >$(B)/variables-replay.log 2>&1 || { tail -20 $(B)/variables-replay.log; exit 1; }
 	tail -1 $(B)/variables-replay.log
 $(V)/Records.vo: $(V)/ObjectPort.vo
 $(V)/BlockStart.vo: $(V)/Records.vo $(V)/BasicControl.vo
@@ -597,7 +603,7 @@ labels-report: $(V)/MoveTop.vo $(V)/LabelsAudit.v
 	coqc $(FLAGS) $(LOAD) $(V)/LabelsAudit.v >$(B)/labels-assumptions.log
 	python3 formal/scripts/assumptions.py formal/boot-assumptions.txt $(B)/labels-assumptions.log 18
 labels-audit: labels-report
-	coqchk -bytecode-compiler yes $(LOAD) Sable.MoveTop >$(B)/labels-replay.log 2>&1 || { tail -20 $(B)/labels-replay.log; exit 1; }
+	coqchk -bytecode-compiler yes $(LOAD) WAFER.MoveTop >$(B)/labels-replay.log 2>&1 || { tail -20 $(B)/labels-replay.log; exit 1; }
 	tail -1 $(B)/labels-replay.log
 $(V)/CallPrefix.vo: $(V)/BranchPrefix.vo
 $(V)/TableClock.vo: $(V)/CallPrefix.vo
@@ -613,7 +619,7 @@ calls-report: $(V)/Signatures.vo $(V)/Launch.vo $(V)/CallsAudit.v
 	coqc $(FLAGS) $(LOAD) $(V)/CallsAudit.v >$(B)/calls-assumptions.log
 	python3 formal/scripts/assumptions.py formal/boot-assumptions.txt $(B)/calls-assumptions.log 18
 calls-audit: calls-report
-	coqchk -bytecode-compiler yes $(LOAD) Sable.Signatures Sable.Launch >$(B)/calls-replay.log 2>&1 || { tail -20 $(B)/calls-replay.log; exit 1; }
+	coqchk -bytecode-compiler yes $(LOAD) WAFER.Signatures WAFER.Launch >$(B)/calls-replay.log 2>&1 || { tail -20 $(B)/calls-replay.log; exit 1; }
 	tail -1 $(B)/calls-replay.log
 $(V)/PortExtension.vo: $(V)/Launch.vo
 $(V)/Mailbox.vo: $(V)/PortExtension.vo
@@ -624,7 +630,7 @@ host-report: $(V)/HostService.vo $(V)/HostAudit.v
 	coqc $(FLAGS) $(LOAD) $(V)/HostAudit.v >$(B)/host-assumptions.log
 	python3 formal/scripts/assumptions.py formal/boot-assumptions.txt $(B)/host-assumptions.log 12
 host-audit: host-report
-	coqchk -bytecode-compiler yes $(LOAD) Sable.HostService >$(B)/host-replay.log 2>&1 || { tail -20 $(B)/host-replay.log; exit 1; }
+	coqchk -bytecode-compiler yes $(LOAD) WAFER.HostService >$(B)/host-replay.log 2>&1 || { tail -20 $(B)/host-replay.log; exit 1; }
 	tail -1 $(B)/host-replay.log
 $(V)/FloatWord.vo: $(V)/WasmWord.vo
 $(V)/FloatIssue.vo: $(V)/FloatWord.vo
@@ -640,7 +646,7 @@ float-fast-report: $(V)/FloatMin.vo $(V)/FloatFastAudit.v
 	coqc $(FLAGS) $(LOAD) $(V)/FloatFastAudit.v >$(B)/float-fast-assumptions.log
 	python3 formal/scripts/assumptions.py formal/boot-assumptions.txt $(B)/float-fast-assumptions.log 16
 float-fast-audit: float-fast-report
-	coqchk -bytecode-compiler yes $(LOAD) Sable.FloatMin >$(B)/float-fast-replay.log 2>&1 || { tail -20 $(B)/float-fast-replay.log; exit 1; }
+	coqchk -bytecode-compiler yes $(LOAD) WAFER.FloatMin >$(B)/float-fast-replay.log 2>&1 || { tail -20 $(B)/float-fast-replay.log; exit 1; }
 	tail -1 $(B)/float-fast-replay.log
 $(V)/Exponent.vo: $(V)/FloatSpecial.vo $(V)/Stages.vo
 $(V)/FloatSeed.vo: $(V)/Exponent.vo
@@ -654,7 +660,7 @@ trunc-report: $(V)/FloatTrunc.vo $(V)/TruncAudit.v
 	coqc $(FLAGS) $(LOAD) $(V)/TruncAudit.v >$(B)/trunc-assumptions.log
 	python3 formal/scripts/assumptions.py formal/boot-assumptions.txt $(B)/trunc-assumptions.log 14
 trunc-audit: trunc-report
-	coqchk -bytecode-compiler yes $(LOAD) Sable.FloatTrunc >$(B)/trunc-replay.log 2>&1 || { tail -20 $(B)/trunc-replay.log; exit 1; }
+	coqchk -bytecode-compiler yes $(LOAD) WAFER.FloatTrunc >$(B)/trunc-replay.log 2>&1 || { tail -20 $(B)/trunc-replay.log; exit 1; }
 	tail -1 $(B)/trunc-replay.log
 $(V)/RoundBits.vo: $(V)/FloatSeed.vo
 $(V)/PackClock.vo: $(V)/RoundBits.vo
@@ -668,7 +674,7 @@ round-report: $(V)/Normalize.vo $(V)/RoundAudit.v
 	coqc $(FLAGS) $(LOAD) $(V)/RoundAudit.v >$(B)/round-assumptions.log
 	python3 formal/scripts/assumptions.py formal/boot-assumptions.txt $(B)/round-assumptions.log 13
 round-audit: round-report
-	coqchk -bytecode-compiler yes $(LOAD) Sable.Normalize >$(B)/round-replay.log 2>&1 || { tail -20 $(B)/round-replay.log; exit 1; }
+	coqchk -bytecode-compiler yes $(LOAD) WAFER.Normalize >$(B)/round-replay.log 2>&1 || { tail -20 $(B)/round-replay.log; exit 1; }
 	tail -1 $(B)/round-replay.log
 $(V)/FloatReal.vo: $(V)/Normalize.vo
 $(V)/FromInteger.vo: $(V)/DivSpec.vo $(V)/FloatReal.vo $(V)/IntRange.vo
@@ -678,7 +684,7 @@ float-convert-report: $(V)/FromInteger.vo $(V)/Resize.vo $(V)/FloatConvertAudit.
 	coqc $(FLAGS) $(LOAD) $(V)/FloatConvertAudit.v >$(B)/float-convert-assumptions.log
 	python3 formal/scripts/assumptions.py formal/boot-assumptions.txt $(B)/float-convert-assumptions.log 12
 float-convert-audit: float-convert-report
-	coqchk -bytecode-compiler yes $(LOAD) Sable.FromInteger Sable.Resize >$(B)/float-convert-replay.log 2>&1 || { tail -20 $(B)/float-convert-replay.log; exit 1; }
+	coqchk -bytecode-compiler yes $(LOAD) WAFER.FromInteger WAFER.Resize >$(B)/float-convert-replay.log 2>&1 || { tail -20 $(B)/float-convert-replay.log; exit 1; }
 	tail -1 $(B)/float-convert-replay.log
 $(V)/IntegralReal.vo: $(V)/FloatReal.vo
 $(V)/IntegralSpec.vo: $(V)/IntegralReal.vo
@@ -690,7 +696,7 @@ integral-report: $(V)/IntegralOp.vo $(V)/IntegralAudit.v
 	coqc $(FLAGS) $(LOAD) $(V)/IntegralAudit.v >$(B)/integral-assumptions.log
 	python3 formal/scripts/assumptions.py formal/boot-assumptions.txt $(B)/integral-assumptions.log 13
 integral-audit: integral-report
-	coqchk -bytecode-compiler yes $(LOAD) Sable.IntegralOp >$(B)/integral-replay.log 2>&1 || { tail -20 $(B)/integral-replay.log; exit 1; }
+	coqchk -bytecode-compiler yes $(LOAD) WAFER.IntegralOp >$(B)/integral-replay.log 2>&1 || { tail -20 $(B)/integral-replay.log; exit 1; }
 	tail -1 $(B)/integral-replay.log
 $(V)/Unpack.vo: $(V)/FloatReal.vo
 $(V)/UnpackPair.vo: $(V)/Unpack.vo
@@ -705,7 +711,7 @@ float-products-report: $(V)/FloatMulDiv.vo $(V)/FloatProductsAudit.v
 	coqc $(FLAGS) $(LOAD) $(V)/FloatProductsAudit.v >$(B)/float-products-assumptions.log
 	python3 formal/scripts/assumptions.py formal/boot-assumptions.txt $(B)/float-products-assumptions.log 14
 float-products-audit: float-products-report
-	coqchk -bytecode-compiler yes $(LOAD) Sable.FloatMulDiv >$(B)/float-products-replay.log 2>&1 || { tail -20 $(B)/float-products-replay.log; exit 1; }
+	coqchk -bytecode-compiler yes $(LOAD) WAFER.FloatMulDiv >$(B)/float-products-replay.log 2>&1 || { tail -20 $(B)/float-products-replay.log; exit 1; }
 	tail -1 $(B)/float-products-replay.log
 $(V)/RootBits.vo: $(V)/Trial.vo
 $(V)/RootClock.vo: $(V)/RootBits.vo
@@ -716,7 +722,7 @@ root-report: $(V)/FloatRoot.vo $(V)/RootAudit.v
 	coqc $(FLAGS) $(LOAD) $(V)/RootAudit.v >$(B)/root-assumptions.log
 	python3 formal/scripts/assumptions.py formal/boot-assumptions.txt $(B)/root-assumptions.log 13
 root-audit: root-report
-	coqchk -bytecode-compiler yes $(LOAD) Sable.FloatRoot >$(B)/root-replay.log 2>&1 || { tail -20 $(B)/root-replay.log; exit 1; }
+	coqchk -bytecode-compiler yes $(LOAD) WAFER.FloatRoot >$(B)/root-replay.log 2>&1 || { tail -20 $(B)/root-replay.log; exit 1; }
 	tail -1 $(B)/root-replay.log
 $(V)/AlignBits.vo: $(V)/FloatReal.vo
 $(V)/AlignClock.vo: $(V)/AlignBits.vo
@@ -729,7 +735,7 @@ float-add-report: $(V)/FloatAdd.vo $(V)/FloatAddAudit.v
 	coqc $(FLAGS) $(LOAD) $(V)/FloatAddAudit.v >$(B)/float-add-assumptions.log
 	python3 formal/scripts/assumptions.py formal/boot-assumptions.txt $(B)/float-add-assumptions.log 11
 float-add-audit: float-add-report
-	coqchk -bytecode-compiler yes $(LOAD) Sable.FloatAdd >$(B)/float-add-replay.log 2>&1 || { tail -20 $(B)/float-add-replay.log; exit 1; }
+	coqchk -bytecode-compiler yes $(LOAD) WAFER.FloatAdd >$(B)/float-add-replay.log 2>&1 || { tail -20 $(B)/float-add-replay.log; exit 1; }
 	tail -1 $(B)/float-add-replay.log
 $(V)/ArithmeticRow.vo: $(V)/FloatTrunc.vo $(V)/FromInteger.vo $(V)/Resize.vo $(V)/IntegralOp.vo $(V)/FloatMulDiv.vo $(V)/FloatRoot.vo $(V)/FloatAdd.vo $(V)/FloatMin.vo $(V)/ShiftClock.vo $(V)/CountClock.vo $(V)/WordConversion.vo
 $(V)/ArithmeticTable.vo: $(V)/ArithmeticRow.vo $(V)/Multiply.vo
@@ -739,7 +745,7 @@ arithmetic-report: $(V)/OpcodeTyping.vo $(V)/ArithmeticAudit.v
 	coqc $(FLAGS) $(LOAD) $(V)/ArithmeticAudit.v >$(B)/arithmetic-assumptions.log
 	python3 formal/scripts/assumptions.py formal/boot-assumptions.txt $(B)/arithmetic-assumptions.log 8
 arithmetic-audit: arithmetic-report
-	coqchk -bytecode-compiler yes $(LOAD) Sable.OpcodeTyping >$(B)/arithmetic-replay.log 2>&1 || { tail -20 $(B)/arithmetic-replay.log; exit 1; }
+	coqchk -bytecode-compiler yes $(LOAD) WAFER.OpcodeTyping >$(B)/arithmetic-replay.log 2>&1 || { tail -20 $(B)/arithmetic-replay.log; exit 1; }
 	tail -1 $(B)/arithmetic-replay.log
 $(V)/OpcodeTyping.vo: $(V)/NumericCatalog.vo
 $(V)/Flow.vo: $(V)/MemoryStep.vo
@@ -756,7 +762,7 @@ progress-report: $(V)/Primitive.vo $(V)/ProgressAudit.v
 	coqc $(FLAGS) $(LOAD) $(V)/ProgressAudit.v >$(B)/progress-assumptions.log
 	python3 formal/scripts/assumptions.py formal/boot-assumptions.txt $(B)/progress-assumptions.log 21
 progress-audit: progress-report
-	coqchk -bytecode-compiler yes $(LOAD) Sable.Primitive >$(B)/progress-replay.log 2>&1 || { tail -20 $(B)/progress-replay.log; exit 1; }
+	coqchk -bytecode-compiler yes $(LOAD) WAFER.Primitive >$(B)/progress-replay.log 2>&1 || { tail -20 $(B)/progress-replay.log; exit 1; }
 	tail -1 $(B)/progress-replay.log
 $(V)/Zones.vo: $(V)/Primitive.vo $(V)/OpenLabel.vo $(V)/BranchTable.vo
 $(V)/Display.vo: $(V)/Zones.vo $(V)/MoveTop.vo
@@ -776,7 +782,7 @@ activation-report: $(V)/Activation.vo $(V)/ActivationAudit.v
 	coqc $(FLAGS) $(LOAD) $(V)/ActivationAudit.v >$(B)/activation-assumptions.log
 	python3 formal/scripts/assumptions.py formal/boot-assumptions.txt $(B)/activation-assumptions.log 20
 activation-audit: activation-report
-	coqchk -bytecode-compiler yes $(LOAD) Sable.Activation >$(B)/activation-replay.log 2>&1 || { tail -20 $(B)/activation-replay.log; exit 1; }
+	coqchk -bytecode-compiler yes $(LOAD) WAFER.Activation >$(B)/activation-replay.log 2>&1 || { tail -20 $(B)/activation-replay.log; exit 1; }
 	tail -1 $(B)/activation-replay.log
 $(V)/Trail.vo: $(V)/Within.vo $(V)/Unwind.vo $(V)/Launch.vo
 $(V)/Procedures.vo: $(V)/Links.vo $(V)/Launch.vo
@@ -791,7 +797,7 @@ execution-report: $(V)/Initial.vo $(V)/ExecutionAudit.v
 	coqc $(FLAGS) $(LOAD) $(V)/ExecutionAudit.v >$(B)/execution-assumptions.log
 	python3 formal/scripts/assumptions.py formal/boot-assumptions.txt $(B)/execution-assumptions.log 11
 execution-audit: execution-report
-	coqchk -bytecode-compiler yes $(LOAD) Sable.Initial >$(B)/execution-replay.log 2>&1 || { tail -20 $(B)/execution-replay.log; exit 1; }
+	coqchk -bytecode-compiler yes $(LOAD) WAFER.Initial >$(B)/execution-replay.log 2>&1 || { tail -20 $(B)/execution-replay.log; exit 1; }
 	tail -1 $(B)/execution-replay.log
 $(V)/Frontier.vo: $(V)/Path.vo
 $(V)/Reductions.vo: $(V)/Flow.vo
@@ -805,7 +811,7 @@ behavior-report: $(V)/Behavior.vo $(V)/BehaviorAudit.v
 	coqc $(FLAGS) $(LOAD) $(V)/BehaviorAudit.v >$(B)/behavior-assumptions.log
 	python3 formal/scripts/assumptions.py formal/behavior-assumptions.txt $(B)/behavior-assumptions.log 16
 behavior-audit: behavior-report
-	coqchk -bytecode-compiler yes $(LOAD) Sable.Behavior >$(B)/behavior-replay.log 2>&1 || { tail -20 $(B)/behavior-replay.log; exit 1; }
+	coqchk -bytecode-compiler yes $(LOAD) WAFER.Behavior >$(B)/behavior-replay.log 2>&1 || { tail -20 $(B)/behavior-replay.log; exit 1; }
 	tail -1 $(B)/behavior-replay.log
 $(V)/Callback.vo: $(V)/Behavior.vo $(V)/HostService.vo
 $(V)/ReplyState.vo: $(V)/Callback.vo
@@ -819,7 +825,7 @@ endpoint-report: $(V)/SiliconExecution.vo $(V)/SiliconExecutionAudit.v
 	coqc $(FLAGS) $(LOAD) $(V)/SiliconExecutionAudit.v >$(B)/endpoint-assumptions.log
 	python3 formal/scripts/assumptions.py formal/release/assumptions.txt $(B)/endpoint-assumptions.log 10
 endpoint-audit: endpoint-report
-	coqchk -bytecode-compiler yes $(LOAD) Sable.SiliconExecution >$(B)/endpoint-replay.log 2>&1 || { tail -20 $(B)/endpoint-replay.log; exit 1; }
+	coqchk -bytecode-compiler yes $(LOAD) WAFER.SiliconExecution >$(B)/endpoint-replay.log 2>&1 || { tail -20 $(B)/endpoint-replay.log; exit 1; }
 	tail -1 $(B)/endpoint-replay.log
 $(V)/Consumption.vo: $(V)/Prefix.vo
 $(V)/FlatCode.vo: $(V)/Zones.vo $(V)/Consumption.vo
@@ -836,7 +842,7 @@ binary-report: $(V)/BinaryCases.vo $(V)/BinaryAudit.v
 	coqc $(FLAGS) $(LOAD) $(V)/BinaryAudit.v >$(B)/binary-assumptions.log
 	python3 formal/scripts/assumptions.py formal/boot-assumptions.txt $(B)/binary-assumptions.log 28
 binary-audit: binary-report
-	coqchk -bytecode-compiler yes $(LOAD) Sable.BinaryCases >$(B)/binary-replay.log 2>&1 || { tail -20 $(B)/binary-replay.log; exit 1; }
+	coqchk -bytecode-compiler yes $(LOAD) WAFER.BinaryCases >$(B)/binary-replay.log 2>&1 || { tail -20 $(B)/binary-replay.log; exit 1; }
 	tail -1 $(B)/binary-replay.log
 $(V)/ModuleTypes.vo: $(V)/Binary.vo $(WC)
 $(V)/Mvp.vo: $(V)/ModuleTypes.vo
@@ -851,7 +857,7 @@ install-report: $(V)/InstallCases.vo $(V)/InstallAudit.v
 	coqc $(FLAGS) $(LOAD) $(V)/InstallAudit.v >$(B)/install-assumptions.log
 	python3 formal/scripts/assumptions.py formal/boot-assumptions.txt $(B)/install-assumptions.log 22
 install-audit: install-report
-	coqchk -bytecode-compiler yes $(LOAD) Sable.InstallCases >$(B)/install-replay.log 2>&1 || { tail -20 $(B)/install-replay.log; exit 1; }
+	coqchk -bytecode-compiler yes $(LOAD) WAFER.InstallCases >$(B)/install-replay.log 2>&1 || { tail -20 $(B)/install-replay.log; exit 1; }
 	tail -1 $(B)/install-replay.log
 $(V)/TypeKeys.vo: $(V)/Initial.vo $(V)/Binary.vo
 $(V)/Rows.vo: $(V)/TypeKeys.vo
@@ -872,7 +878,7 @@ deploy-report: $(V)/BootLaunch.vo $(V)/Examples.vo $(V)/DeployAudit.v
 	coqc $(FLAGS) $(LOAD) $(V)/DeployAudit.v >$(B)/deploy-assumptions.log
 	python3 formal/scripts/assumptions.py formal/boot-assumptions.txt $(B)/deploy-assumptions.log 25
 deploy-audit: deploy-report
-	coqchk -bytecode-compiler yes $(LOAD) Sable.BootLaunch Sable.Examples >$(B)/deploy-replay.log 2>&1 || { tail -20 $(B)/deploy-replay.log; exit 1; }
+	coqchk -bytecode-compiler yes $(LOAD) WAFER.BootLaunch WAFER.Examples >$(B)/deploy-replay.log 2>&1 || { tail -20 $(B)/deploy-replay.log; exit 1; }
 	tail -1 $(B)/deploy-replay.log
 $(V)/SiliconSource.vo: $(V)/SiliconExecution.vo $(V)/BootLaunch.vo $(V)/Examples.vo
 .PHONY: source-report source-audit
@@ -882,7 +888,7 @@ source-report: $(V)/SiliconSource.vo $(V)/SiliconSourceAudit.v
 	coqc $(FLAGS) $(LOAD) $(V)/SiliconSourceAudit.v >$(B)/source-assumptions.log
 	python3 formal/scripts/assumptions.py formal/release/assumptions.txt $(B)/source-assumptions.log 5
 source-audit: source-report
-	coqchk -bytecode-compiler yes $(LOAD) Sable.SiliconSource >$(B)/source-replay.log 2>&1 || { tail -20 $(B)/source-replay.log; exit 1; }
+	coqchk -bytecode-compiler yes $(LOAD) WAFER.SiliconSource >$(B)/source-replay.log 2>&1 || { tail -20 $(B)/source-replay.log; exit 1; }
 	tail -1 $(B)/source-replay.log
 $(V)/Claims.vo: $(V)/Install.vo $(V)/Segments.vo
 $(V)/Compact.vo: $(V)/Claims.vo
@@ -892,7 +898,7 @@ $(V)/Receipt.vo: $(V)/CatalogBytes.vo
 $(V)/CaptureLog.vo: $(V)/Receipt.vo
 $(B)/monitor.ml: formal/checker/ExportReceipt.v $(V)/CaptureLog.vo
 	cp $< $(B)/ExportReceipt.v
-	cd $(B) && coqc $(FLAGS) -R deps/koika/coq Koika -R deps/wasm/theories Wasm -Q Sable Sable ExportReceipt.v
+	cd $(B) && coqc $(FLAGS) -R deps/koika/coq Koika -R deps/wasm/theories Wasm -Q WAFER WAFER ExportReceipt.v
 $(B)/certify: formal/checker/certify.ml $(B)/monitor.ml
 	cp $< $(B)/
 	cd $(B) && ocamlfind ocamlopt -rectypes -package zarith -linkpkg -w -3 -o certify monitor.mli monitor.ml certify.ml
@@ -903,7 +909,7 @@ receipt-report: $(V)/CaptureLog.vo $(V)/ReceiptAudit.v
 	coqc $(FLAGS) $(LOAD) $(V)/ReceiptAudit.v >$(B)/receipt-assumptions.log
 	python3 formal/scripts/assumptions.py formal/boot-assumptions.txt $(B)/receipt-assumptions.log 18
 receipt-audit: receipt-report
-	coqchk -bytecode-compiler yes $(LOAD) Sable.CaptureLog >$(B)/receipt-replay.log 2>&1 || { tail -20 $(B)/receipt-replay.log; exit 1; }
+	coqchk -bytecode-compiler yes $(LOAD) WAFER.CaptureLog >$(B)/receipt-replay.log 2>&1 || { tail -20 $(B)/receipt-replay.log; exit 1; }
 	tail -1 $(B)/receipt-replay.log
 $(V)/Publication.vo: $(V)/CaptureLog.vo $(V)/BootLaunch.vo $(V)/Behavior.vo
 $(V)/Restriction.vo: $(V)/Behavior.vo $(V)/PortExtension.vo
@@ -916,7 +922,7 @@ handover-report: $(V)/GateBoot.vo $(V)/GateBootAudit.v
 	coqc $(FLAGS) $(LOAD) $(V)/GateBootAudit.v >$(B)/handover-assumptions.log
 	python3 formal/scripts/assumptions.py formal/release/assumptions.txt $(B)/handover-assumptions.log 18
 handover-audit: handover-report
-	coqchk -bytecode-compiler yes $(LOAD) Sable.GateBoot >$(B)/handover-replay.log 2>&1 || { tail -20 $(B)/handover-replay.log; exit 1; }
+	coqchk -bytecode-compiler yes $(LOAD) WAFER.GateBoot >$(B)/handover-replay.log 2>&1 || { tail -20 $(B)/handover-replay.log; exit 1; }
 	tail -1 $(B)/handover-replay.log
 $(V)/Rearm.vo: $(V)/Deploy.vo
 $(V)/BoundedPort.vo: $(V)/External.vo
@@ -930,7 +936,7 @@ system-report: $(V)/System.vo $(V)/SystemAudit.v
 	coqc $(FLAGS) $(LOAD) $(V)/SystemAudit.v >$(B)/system-assumptions.log
 	python3 formal/scripts/assumptions.py formal/release/assumptions.txt $(B)/system-assumptions.log 17
 system-audit: system-report
-	coqchk -bytecode-compiler yes $(LOAD) Sable.System >$(B)/system-replay.log 2>&1 || { tail -20 $(B)/system-replay.log; exit 1; }
+	coqchk -bytecode-compiler yes $(LOAD) WAFER.System >$(B)/system-replay.log 2>&1 || { tail -20 $(B)/system-replay.log; exit 1; }
 	tail -1 $(B)/system-replay.log
 $(V)/GuardShift.vo: $(V)/Protection.vo
 $(V)/GuardPort.vo: $(V)/GuardShift.vo
@@ -946,13 +952,13 @@ serializer-report: $(V)/GuardSystem.vo $(V)/GuardSystemAudit.v
 	coqc $(FLAGS) $(LOAD) $(V)/GuardSystemAudit.v >$(B)/serializer-assumptions.log
 	python3 formal/scripts/assumptions.py formal/release/assumptions.txt $(B)/serializer-assumptions.log 22
 serializer-audit: serializer-report
-	coqchk -bytecode-compiler yes $(LOAD) Sable.GuardSystem >$(B)/serializer-replay.log 2>&1 || { tail -20 $(B)/serializer-replay.log; exit 1; }
+	coqchk -bytecode-compiler yes $(LOAD) WAFER.GuardSystem >$(B)/serializer-replay.log 2>&1 || { tail -20 $(B)/serializer-replay.log; exit 1; }
 	tail -1 $(B)/serializer-replay.log
 $(V)/BitNet.vo: $(V)/Cut.vo $(V)/Words.vo
 $(V)/GuardLogic.vo: $(V)/BitNet.vo $(V)/GuardPort.vo $(V)/GuardBits.vo
 $(B)/guardReference.ml: formal/guard/ExtractGuard.v $(V)/GuardLogic.vo
 	cp $< $(B)/
-	cd $(B) && coqc $(FLAGS) -R deps/koika/coq Koika -R deps/wasm/theories Wasm -Q Sable Sable ExtractGuard.v
+	cd $(B) && coqc $(FLAGS) -R deps/koika/coq Koika -R deps/wasm/theories Wasm -Q WAFER WAFER ExtractGuard.v
 $(V)/GuardMode.vo: $(V)/GuardLogic.vo $(V)/Handoff.vo
 $(B)/guardNodes: $(B)/guardReference.ml formal/guard/guardNodes.ml
 	cp formal/guard/guardNodes.ml $(B)/
@@ -960,14 +966,14 @@ $(B)/guardNodes: $(B)/guardReference.ml formal/guard/guardNodes.ml
 $(B)/guard.aig: $(B)/guardNodes
 	$< >$@
 GU := $(B)/guard
-$(GU)/yosys.aag: fpga/sable_guard.v fpga/guard_table.vh formal/guard/guard.ys | $(V)
+$(GU)/yosys.aag: fpga/wafer_guard.v fpga/guard_table.vh formal/guard/guard.ys | $(V)
 	mkdir -p $(GU)
 	yosys -ql $(GU)/convert.log formal/guard/guard.ys
 $(V)/GuardData.v: $(GU)/yosys.aag $(B)/guard.aig $(B)/sweep formal/guard/propose.py $(wildcard formal/gates/*.py) formal/guard/guard.aag
 	python3 formal/guard/propose.py
 	cmp formal/guard/guard.aag $(GU)/guard.aag
 	cp $(GU)/GuardData.v $@
-$(V)/GuardData.vo: $(PLUG)/sable_data.cmxs
+$(V)/GuardData.vo: $(PLUG)/wafer_data.cmxs
 $(V)/GuardWords.vo: $(V)/GuardMode.vo
 $(V)/GuardNext.vo: $(V)/GuardWords.vo
 $(V)/Aiger.vo: $(V)/Cut.vo
@@ -991,7 +997,7 @@ fpga-report: guard-table $(V)/GuardFaults.vo $(V)/GuardSession.vo $(V)/GuardSess
 	coqc $(FLAGS) $(LOAD) $(V)/GuardSessionAudit.v >$(B)/fpga-assumptions.log
 	python3 formal/scripts/assumptions.py formal/release/assumptions.txt $(B)/fpga-assumptions.log 34
 fpga-audit: fpga-report
-	coqchk -bytecode-compiler yes $(LOAD) Sable.GuardSession Sable.GuardFaults >$(B)/fpga-replay.log 2>&1 || { tail -20 $(B)/fpga-replay.log; exit 1; }
+	coqchk -bytecode-compiler yes $(LOAD) WAFER.GuardSession WAFER.GuardFaults >$(B)/fpga-replay.log 2>&1 || { tail -20 $(B)/fpga-replay.log; exit 1; }
 	tail -1 $(B)/fpga-replay.log
 $(V)/GuardFaults.vo: $(V)/GuardCheck.vo
 $(V)/Batch.vo: $(V)/Mirror.vo
@@ -1026,7 +1032,7 @@ producer-report: $(V)/BootAddition.vo $(V)/BootMalformed.vo $(V)/BootValidation.
 	coqc $(FLAGS) $(LOAD) $(V)/ProducerAudit.v >$(B)/producer-assumptions.log
 	python3 formal/scripts/assumptions.py formal/boot-assumptions.txt $(B)/producer-assumptions.log 31
 producer-audit: producer-report
-	coqchk -bytecode-compiler yes $(LOAD) Sable.BootAddition Sable.BootMalformed Sable.BootValidation Sable.BootLinkage Sable.BootSegments Sable.BootEncoding Sable.BootStart Sable.BootTrap Sable.PayloadCheck Sable.PayloadMemory >$(B)/producer-replay.log 2>&1 || { tail -20 $(B)/producer-replay.log; exit 1; }
+	coqchk -bytecode-compiler yes $(LOAD) WAFER.BootAddition WAFER.BootMalformed WAFER.BootValidation WAFER.BootLinkage WAFER.BootSegments WAFER.BootEncoding WAFER.BootStart WAFER.BootTrap WAFER.PayloadCheck WAFER.PayloadMemory >$(B)/producer-replay.log 2>&1 || { tail -20 $(B)/producer-replay.log; exit 1; }
 	tail -1 $(B)/producer-replay.log
 $(V)/Bench.vo: $(V)/GuardSession.vo $(V)/BootReplay.vo
 $(V)/BenchBoot.vo: $(V)/Bench.vo
@@ -1044,7 +1050,7 @@ continuous-report: $(V)/BenchAdd.vo $(V)/BenchCounter.vo $(V)/ContinuousAudit.v
 	coqc $(FLAGS) $(LOAD) $(V)/ContinuousAudit.v >$(B)/continuous-assumptions.log
 	python3 formal/scripts/assumptions.py formal/release/assumptions.txt $(B)/continuous-assumptions.log 28
 continuous-audit: continuous-report
-	coqchk -bytecode-compiler yes $(LOAD) Sable.BenchAdd Sable.BenchCounter >$(B)/continuous-replay.log 2>&1 || { tail -20 $(B)/continuous-replay.log; exit 1; }
+	coqchk -bytecode-compiler yes $(LOAD) WAFER.BenchAdd WAFER.BenchCounter >$(B)/continuous-replay.log 2>&1 || { tail -20 $(B)/continuous-replay.log; exit 1; }
 	tail -1 $(B)/continuous-replay.log
 $(V)/Window.vo: $(V)/Bench.vo
 $(V)/Watchdog.vo: $(V)/Window.vo $(V)/BenchCalls.vo
@@ -1056,7 +1062,7 @@ watchdog-report: $(V)/Deadline.vo $(V)/WindowAudit.v
 	coqc $(FLAGS) $(LOAD) $(V)/WindowAudit.v >$(B)/watchdog-assumptions.log
 	python3 formal/scripts/assumptions.py formal/release/assumptions.txt $(B)/watchdog-assumptions.log 21
 watchdog-audit: watchdog-report
-	coqchk -bytecode-compiler yes $(LOAD) Sable.Deadline >$(B)/watchdog-replay.log 2>&1 || { tail -20 $(B)/watchdog-replay.log; exit 1; }
+	coqchk -bytecode-compiler yes $(LOAD) WAFER.Deadline >$(B)/watchdog-replay.log 2>&1 || { tail -20 $(B)/watchdog-replay.log; exit 1; }
 	tail -1 $(B)/watchdog-replay.log
 $(V)/IndexRam.vo: $(V)/Snapshot.vo
 $(V)/RamPort.vo: $(V)/IndexRam.vo
@@ -1075,21 +1081,21 @@ $(V)/Station.vo: $(V)/Entry.vo $(V)/BootRam.vo $(V)/RamLink.vo
 # wrapper below supplies only top-level handshakes and input arguments.
 $(B)/runtime.ml: formal/station/ExportStation.v $(V)/Runner.vo
 	cp $< $(B)/ExportStation.v
-	cd $(B) && coqc $(FLAGS) -R deps/koika/coq Koika -R deps/wasm/theories Wasm -Q Sable Sable ExportStation.v
+	cd $(B) && coqc $(FLAGS) -R deps/koika/coq Koika -R deps/wasm/theories Wasm -Q WAFER WAFER ExportStation.v
 
 $(B)/runtime.cmx: $(B)/runtime.ml
 	! grep -n 'AXIOM TO BE REALIZED' $< $(B)/runtime.mli
 	ulimit -s 262144 && cd $(B) && ocamlfind ocamlopt -rectypes -package zarith -w -3 -c runtime.mli runtime.ml
 
-$(B)/sable-run: $(B)/runtime.cmx formal/station/bridge.c formal/station/sable_run.ml formal/station/driver.ml build/guard/guard.so
-	cp formal/station/{bridge.c,driver.ml,sable_run.ml} $(B)/
+$(B)/wafer-run: $(B)/runtime.cmx formal/station/bridge.c formal/station/wafer_run.ml formal/station/driver.ml build/guard/guard.so
+	cp formal/station/{bridge.c,driver.ml,wafer_run.ml} $(B)/
 	cd $(B) && ocamlopt -ccopt -Wall -ccopt -Wextra -c bridge.c
-	cd $(B) && ocamlfind ocamlopt -rectypes -package zarith -linkpkg -o sable-run \
-	  runtime.cmx driver.ml sable_run.ml bridge.o ../guard/guard.o ../guard/Vguard_top__ALL.a \
+	cd $(B) && ocamlfind ocamlopt -rectypes -package zarith -linkpkg -o wafer-run \
+	  runtime.cmx driver.ml wafer_run.ml bridge.o ../guard/guard.o ../guard/Vguard_top__ALL.a \
 	  ../guard/verilated.o ../guard/verilated_threads.o -cclib -lstdc++ -cclib -latomic -cclib -lpthread
 
 .PHONY: station
-station: $(B)/sable-run
+station: $(B)/wafer-run
 $(V)/RamTurns.vo: $(V)/Station.vo $(V)/BenchMeaning.vo $(V)/Window.vo
 $(V)/GlobalRead.vo: $(V)/Station.vo
 $(V)/StationEnd.vo: $(V)/RamTurns.vo $(V)/RamRig.vo $(V)/GlobalRead.vo
@@ -1102,7 +1108,7 @@ station-report: $(V)/StationDemo.vo $(V)/StationAudit.v
 	coqc $(FLAGS) $(LOAD) $(V)/StationAudit.v >$(B)/station-assumptions.log
 	python3 formal/scripts/assumptions.py formal/release/assumptions.txt $(B)/station-assumptions.log 40
 station-audit: station-report
-	coqchk -bytecode-compiler yes $(LOAD) Sable.StationDemo >$(B)/station-replay.log 2>&1 || { tail -20 $(B)/station-replay.log; exit 1; }
+	coqchk -bytecode-compiler yes $(LOAD) WAFER.StationDemo >$(B)/station-replay.log 2>&1 || { tail -20 $(B)/station-replay.log; exit 1; }
 	tail -1 $(B)/station-replay.log
 $(V)/Burst.vo: $(V)/Machine.vo $(V)/BatchClock.vo $(V)/RamPort.vo $(V)/Protection.vo
 $(V)/BurstBoot.vo: $(V)/Burst.vo $(V)/BootRam.vo $(V)/BootReplay.vo
@@ -1125,15 +1131,15 @@ rapid-report: $(V)/RapidReject.vo $(V)/RapidEdges.vo $(V)/Spin.vo $(V)/RapidAudi
 	coqc $(FLAGS) $(LOAD) $(V)/RapidAudit.v >$(B)/rapid-assumptions.log
 	python3 formal/scripts/assumptions.py formal/corpus/assumptions.txt $(B)/rapid-assumptions.log 47
 rapid-audit: rapid-report
-	coqchk -bytecode-compiler yes $(LOAD) Sable.RapidReject Sable.RapidEdges Sable.Spin >$(B)/rapid-replay.log 2>&1 || { tail -20 $(B)/rapid-replay.log; exit 1; }
+	coqchk -bytecode-compiler yes $(LOAD) WAFER.RapidReject WAFER.RapidEdges WAFER.Spin >$(B)/rapid-replay.log 2>&1 || { tail -20 $(B)/rapid-replay.log; exit 1; }
 	tail -1 $(B)/rapid-replay.log
 $(V)/RapidEdges.vo: $(V)/RapidCalls.vo
 
 .PHONY: attest host-attest
 export CERT_INPUT CERT_CALLS CERT_COUNT CERT_CATALOG
-host-attest: $(V)/TagCases.vo $(B)/sable-run
+host-attest: $(V)/TagCases.vo $(B)/wafer-run
 attest: $(V)/RapidCalls.vo
-attest host-attest: $(V)/RapidReject.vo $(PLUG)/sable_data.cmxs
+attest host-attest: $(V)/RapidReject.vo $(PLUG)/wafer_data.cmxs
 	cmp "$(PNL)" $(EQ)/input.pnl.v
 	cmp "$(GDS)" $(GEO)/chip.gds
 	PYTHONPATH=tools:test python3 formal/corpus/$(if $(filter host-attest,$@),hosted,attest).py
@@ -1143,7 +1149,7 @@ attest host-attest: $(V)/RapidReject.vo $(PLUG)/sable_data.cmxs
 $(V)/RapidReject.vo: $(V)/RapidBoot.vo
 
 .PHONY: corpus
-corpus: $(V)/RapidCalls.vo $(V)/RapidReject.vo $(V)/TagBatch.vo $(PLUG)/sable_data.cmxs
+corpus: $(V)/RapidCalls.vo $(V)/RapidReject.vo $(V)/TagBatch.vo $(PLUG)/wafer_data.cmxs
 	cmp "$(PNL)" $(EQ)/input.pnl.v
 	cmp "$(GDS)" $(GEO)/chip.gds
 	test -d "$(CORE)"
@@ -1191,7 +1197,7 @@ echo-report: $(V)/EchoEdges.vo $(V)/EchoAudit.v
 	coqc $(FLAGS) $(LOAD) $(V)/EchoAudit.v >$(B)/echo-assumptions.log
 	python3 formal/scripts/assumptions.py formal/corpus/assumptions.txt $(B)/echo-assumptions.log 151
 echo-audit: echo-report tag-report
-	coqchk -bytecode-compiler yes $(LOAD) Sable.TagCases >$(B)/echo-replay.log 2>&1 || { tail -20 $(B)/echo-replay.log; exit 1; }
+	coqchk -bytecode-compiler yes $(LOAD) WAFER.TagCases >$(B)/echo-replay.log 2>&1 || { tail -20 $(B)/echo-replay.log; exit 1; }
 	tail -1 $(B)/echo-replay.log
 $(V)/Tagged.vo: $(V)/EchoCheck.vo $(V)/StationWire.vo
 $(V)/TagCount.vo: $(V)/Tagged.vo
@@ -1215,29 +1221,29 @@ $(V)/Request.v: formal/compiler/Request.v | $(V)
 	cp $< $@
 $(V)/Request.vo: $(V)/Receipt.vo
 
-TERMS := $(B)/plugins/sable_terms
-$(TERMS)/sable_terms.cmxs: formal/compiler/sable_terms.mlg formal/compiler/META
+TERMS := $(B)/plugins/wafer_terms
+$(TERMS)/wafer_terms.cmxs: formal/compiler/wafer_terms.mlg formal/compiler/META
 	mkdir -p $(TERMS)
 	cp $^ $(TERMS)/
-	cd $(TERMS) && coqpp sable_terms.mlg && ocamlfind ocamlopt -thread -rectypes -package coq-core.vernac -shared -o sable_terms.cmxs sable_terms.ml
-$(B)/terms.jsonl: $(TERMS)/sable_terms.cmxs $(V)/Request.vo formal/compiler/Inspect.v
+	cd $(TERMS) && coqpp wafer_terms.mlg && ocamlfind ocamlopt -thread -rectypes -package coq-core.vernac -shared -o wafer_terms.cmxs wafer_terms.ml
+$(B)/terms.jsonl: $(TERMS)/wafer_terms.cmxs $(V)/Request.vo formal/compiler/Inspect.v
 	cp formal/compiler/Inspect.v $(V)/
 	coqc $(FLAGS) $(LOAD) $(V)/Inspect.v
 $(V)/Vine.vo: $(V)/Sapling.vo
 $(V)/VineFix.vo: $(V)/Vine.vo
-$(B)/math.jsonl: $(TERMS)/sable_terms.cmxs $(V)/TreeMath.vo formal/compiler/MathTerms.v
+$(B)/math.jsonl: $(TERMS)/wafer_terms.cmxs $(V)/TreeMath.vo formal/compiler/MathTerms.v
 	cp formal/compiler/MathTerms.v $(V)/
 	coqc $(FLAGS) $(LOAD) $(V)/MathTerms.v
 $(V)/TreeTypes.vo: $(V)/Vine.vo
 $(V)/TreeBinary.vo: $(V)/TreeTypes.vo $(V)/VineFix.vo $(V)/TreeMath.vo
 $(V)/TreeIndex.vo: $(V)/TreeBinary.vo
 $(V)/TreeSearch.vo: $(V)/Sapling.vo
-$(B)/search.jsonl: $(TERMS)/sable_terms.cmxs $(V)/TreeSearch.vo formal/compiler/SearchTerms.v
+$(B)/search.jsonl: $(TERMS)/wafer_terms.cmxs $(V)/TreeSearch.vo formal/compiler/SearchTerms.v
 	cp formal/compiler/SearchTerms.v $(V)/
 	coqc $(FLAGS) $(LOAD) $(V)/SearchTerms.v
 $(V)/TreeCompare.vo: $(V)/TreeGeneric.vo $(V)/TreeData.vo
 $(V)/TreeFold.vo: $(V)/TreeData.vo
-$(B)/combine.jsonl: $(TERMS)/sable_terms.cmxs $(V)/TreeCombine.vo formal/compiler/CombineTerms.v
+$(B)/combine.jsonl: $(TERMS)/wafer_terms.cmxs $(V)/TreeCombine.vo formal/compiler/CombineTerms.v
 	cp formal/compiler/CombineTerms.v $(V)/
 	coqc $(FLAGS) $(LOAD) $(V)/CombineTerms.v
 $(V)/TreeOrder.vo: $(V)/TreeCombine.vo $(V)/Request.vo
@@ -1260,14 +1266,14 @@ $(V)/TreeStore.vo: $(V)/Sapling.vo
 $(V)/TreeControl.vo: $(V)/TreeStore.vo
 $(B)/treeCode.ml: formal/compiler/ExportTree.v $(V)/TreeBoot.vo
 	cp $< $(B)/
-	cd $(B) && coqc $(FLAGS) -R deps/koika/coq Koika -R deps/wasm/theories Wasm -Q Sable Sable ExportTree.v
+	cd $(B) && coqc $(FLAGS) -R deps/koika/coq Koika -R deps/wasm/theories Wasm -Q WAFER WAFER ExportTree.v
 $(B)/pack: formal/compiler/pack.ml $(B)/treeCode.ml
 	cp $< $(B)/
 	ulimit -s 262144 && cd $(B) && ocamlfind ocamlopt -package zarith -linkpkg -rectypes -w -3 -o pack treeCode.mli treeCode.ml pack.ml
 $(B)/prepare.rom: $(B)/pack
 	$< >$@
 $(V)/TreeROM.vo: $(V)/Sapling.vo $(V)/TreeSearch.vo
-$(V)/TreeImage.vo: $(V)/TreeImage.v $(V)/TreeROM.vo $(V)/TreeBoot.vo $(V)/TreeControl.vo $(PLUG)/sable_data.cmxs $(B)/prepare.rom boot/prepare.rom
+$(V)/TreeImage.vo: $(V)/TreeImage.v $(V)/TreeROM.vo $(V)/TreeBoot.vo $(V)/TreeControl.vo $(PLUG)/wafer_data.cmxs $(B)/prepare.rom boot/prepare.rom
 	cmp $(B)/prepare.rom boot/prepare.rom
 	coqc $(FLAGS) $(LOAD) $(V)/TreeImage.v
 $(V)/TreeWasm.vo: $(V)/HostModule.vo $(V)/TreeControl.vo
@@ -1290,13 +1296,13 @@ $(V)/TreeGuardLogic.vo: $(V)/BitNet.vo $(V)/TreeGuardPort.vo $(V)/GuardBits.vo
 $(TG)/guardReference.ml: formal/guard/ExtractGuard.v $(V)/TreeGuardLogic.vo formal/compiler/guard.py
 	mkdir -p $(TG)
 	python3 formal/compiler/guard.py $< $(TG)/ExtractGuard.v
-	cd $(TG) && coqc $(FLAGS) -R ../deps/koika/coq Koika -R ../deps/wasm/theories Wasm -Q ../Sable Sable ExtractGuard.v
+	cd $(TG) && coqc $(FLAGS) -R ../deps/koika/coq Koika -R ../deps/wasm/theories Wasm -Q ../WAFER WAFER ExtractGuard.v
 $(TG)/guard.aig: $(TG)/guardReference.ml formal/guard/guardNodes.ml formal/compiler/guard.py
 	python3 formal/compiler/guard.py formal/guard/guardNodes.ml $(TG)/guardNodes.ml
 	cd $(TG) && ocamlfind ocamlopt -package zarith -linkpkg -w -3 -o guardNodes guardReference.mli guardReference.ml guardNodes.ml && ./guardNodes >guard.aig
-$(TG)/guard/yosys.aag: fpga/sable_guard.v fpga/guard_table.vh formal/guard/guard.ys
+$(TG)/guard/yosys.aag: fpga/wafer_guard.v fpga/guard_table.vh formal/guard/guard.ys
 	mkdir -p $(TG)/guard
-	sed -e 's|read_verilog |read_verilog -DSABLE_TREE_BOOT |' -e 's|$(GU)/|$(TG)/guard/|' formal/guard/guard.ys >$(TG)/guard.ys
+	sed -e 's|read_verilog |read_verilog -DWAFER_TREE_BOOT |' -e 's|$(GU)/|$(TG)/guard/|' formal/guard/guard.ys >$(TG)/guard.ys
 	yosys -ql $(TG)/convert.log $(TG)/guard.ys
 $(TG)/guard/GuardData.v: $(TG)/guard/yosys.aag $(TG)/guard.aig $(B)/sweep formal/guard/propose.py $(wildcard formal/gates/*.py)
 	cp $(B)/sweep $(TG)/
@@ -1304,7 +1310,7 @@ $(TG)/guard/GuardData.v: $(TG)/guard/yosys.aag $(TG)/guard.aig $(B)/sweep formal
 $(V)/TreeGuardData.v: $(TG)/guard/GuardData.v formal/guard/tree.aag
 	cmp formal/guard/tree.aag $(TG)/guard/guard.aag
 	cp $< $@
-$(V)/TreeGuardData.vo: $(PLUG)/sable_data.cmxs
+$(V)/TreeGuardData.vo: $(PLUG)/wafer_data.cmxs
 $(V)/TreeGuardMode.vo: $(V)/TreeGuardLogic.vo $(V)/Handoff.vo
 $(V)/TreeGuardWords.vo: $(V)/TreeGuardMode.vo
 $(V)/TreeGuardNext.vo: $(V)/TreeGuardWords.vo
@@ -1331,7 +1337,7 @@ tree-report: $(V)/TreeDelivery.vo $(V)/TreeAudit.v
 	coqc $(FLAGS) $(LOAD) $(V)/TreeAudit.v >$(B)/tree-assumptions.log
 	python3 formal/scripts/assumptions.py formal/corpus/assumptions.txt $(B)/tree-assumptions.log 39
 tree-audit: tree-report
-	coqchk -bytecode-compiler yes $(LOAD) Sable.TreeDelivery >$(B)/tree-replay.log 2>&1 || { tail -20 $(B)/tree-replay.log; exit 1; }
+	coqchk -bytecode-compiler yes $(LOAD) WAFER.TreeDelivery >$(B)/tree-replay.log 2>&1 || { tail -20 $(B)/tree-replay.log; exit 1; }
 	tail -1 $(B)/tree-replay.log
 
 TREE_SESSION := GuardSystem GuardEnd GuardSession Bench BenchCalls RamLink EchoPort EchoSchedule EchoWire
@@ -1385,7 +1391,7 @@ tree-system-report: $(V)/EndToEnd.vo $(V)/TreeSystemAudit.v
 	coqc $(FLAGS) $(LOAD) $(V)/TreeSystemAudit.v >$(B)/tree-system-assumptions.log
 	python3 formal/scripts/assumptions.py formal/corpus/assumptions.txt $(B)/tree-system-assumptions.log 92
 tree-system-audit: tree-report tree-system-report
-	coqchk -bytecode-compiler yes $(LOAD) Sable.EndToEnd >$(B)/tree-system-replay.log 2>&1 || { tail -20 $(B)/tree-system-replay.log; exit 1; }
+	coqchk -bytecode-compiler yes $(LOAD) WAFER.EndToEnd >$(B)/tree-system-replay.log 2>&1 || { tail -20 $(B)/tree-system-replay.log; exit 1; }
 	tail -1 $(B)/tree-system-replay.log
 $(V)/TreeCache.vo: $(V)/TreeHeap.vo $(V)/IndexRam.vo
 $(V)/TreeFast.vo: $(V)/TreeCache.vo $(V)/TreeBudget.vo
@@ -1399,21 +1405,21 @@ $(TR)/runtime.ml: formal/compiler/ExportRunner.v $(V)/TreeRunner.vo
 	mkdir -p $(TR)
 	cp $< $(TR)/
 	ulimit -s 262144 && cd $(TR) && coqc $(FLAGS) -R ../../deps/koika/coq Koika \
-	  -R ../../deps/wasm/theories Wasm -Q ../../Sable Sable ExportRunner.v
+	  -R ../../deps/wasm/theories Wasm -Q ../../WAFER WAFER ExportRunner.v
 $(TR)/frozen.ml: formal/compiler/freeze.py boot/prepare.rom
 	mkdir -p $(TR)
 	python3 $^ >$@
 $(TR)/runtime.cmx: $(TR)/runtime.ml $(TR)/frozen.ml
 	! grep -n 'AXIOM TO BE REALIZED' $< $(TR)/runtime.mli
 	ulimit -s 262144 && cd $(TR) && $(GEOOPT) -c frozen.ml runtime.mli runtime.ml
-$(B)/sable-tree: $(TR)/runtime.cmx formal/station/bridge.c formal/station/sable_run.ml formal/compiler/driver.ml build/tree-guard/guard.so
-	cp formal/station/{bridge.c,sable_run.ml} formal/compiler/driver.ml $(TR)/
+$(B)/wafer-tree: $(TR)/runtime.cmx formal/station/bridge.c formal/station/wafer_run.ml formal/compiler/driver.ml build/tree-guard/guard.so
+	cp formal/station/{bridge.c,wafer_run.ml} formal/compiler/driver.ml $(TR)/
 	cd $(TR) && ocamlopt -ccopt -Wall -ccopt -Wextra -c bridge.c
-	cd $(TR) && $(GEOOPT) -linkpkg -o ../../sable-tree frozen.cmx runtime.cmx driver.ml sable_run.ml bridge.o \
+	cd $(TR) && $(GEOOPT) -linkpkg -o ../../wafer-tree frozen.cmx runtime.cmx driver.ml wafer_run.ml bridge.o \
 	  ../../../tree-guard/guard.o ../../../tree-guard/Vguard_top__ALL.a ../../../tree-guard/verilated.o \
 	  ../../../tree-guard/verilated_threads.o -cclib -lstdc++ -cclib -latomic -cclib -lpthread
 .PHONY: tree-station
-tree-station: $(B)/sable-tree
+tree-station: $(B)/wafer-tree
 $(V)/TreeMeter.vo: $(V)/TreeControl.vo
 $(V)/TreeDuration.vo: $(V)/TreeMeter.vo $(V)/TreeProfile.vo $(V)/TreeReserve.vo
 $(V)/TreeReserve.vo: $(V)/TreeBudget.vo
@@ -1423,15 +1429,15 @@ $(V)/TreeResult.vo: $(V)/TreeRunner.vo $(V)/EndToEnd.vo
 $(V)/TreeClient.vo: $(V)/TreeResult.vo
 $(V)/TreeClientCalls.vo: $(V)/TreeBenchCalls.vo
 $(V)/TreeEnvironment.vo: $(V)/TreeClient.vo $(V)/TreeClientCalls.vo
-$(V)/SableProof.vo: $(V)/TreeEnvironment.vo
+$(V)/WAFERProof.vo: $(V)/TreeEnvironment.vo
 .PHONY: tree-runner-report tree-release-audit tree-release-replay
-tree-runner-report: $(V)/SableProof.vo $(V)/TreeExamples.vo $(V)/TreeRunnerAudit.v
+tree-runner-report: $(V)/WAFERProof.vo $(V)/TreeExamples.vo $(V)/TreeRunnerAudit.v
 	coqc $(FLAGS) $(LOAD) $(V)/TreeRunnerAudit.v >$(B)/tree-runner-assumptions.log
 	python3 formal/scripts/assumptions.py formal/corpus/assumptions.txt $(B)/tree-runner-assumptions.log 65
-tree-release-replay: $(V)/SableProof.vo $(V)/TreeExamples.vo
-	ulimit -s 262144 && coqchk -bytecode-compiler yes $(LOAD) Sable.SableProof Sable.TreeExamples >$(B)/tree-release-replay.log 2>&1 || { tail -20 $(B)/tree-release-replay.log; exit 1; }
-	for t in SableProof.sable TreeEnvironment.correct TreeExamples.addition TreeExamples.callbacks TreeRunner.sealed Routed.powered_macro; do \
-	  grep -Fx "  checking cst:Sable.$${t%.*}.$$t" $(B)/tree-release-replay.log || exit 1; done
+tree-release-replay: $(V)/WAFERProof.vo $(V)/TreeExamples.vo
+	ulimit -s 262144 && coqchk -bytecode-compiler yes $(LOAD) WAFER.WAFERProof WAFER.TreeExamples >$(B)/tree-release-replay.log 2>&1 || { tail -20 $(B)/tree-release-replay.log; exit 1; }
+	for t in WAFERProof.wafer TreeEnvironment.correct TreeExamples.addition TreeExamples.callbacks TreeRunner.sealed Routed.powered_macro; do \
+	  grep -Fx "  checking cst:WAFER.$${t%.*}.$$t" $(B)/tree-release-replay.log || exit 1; done
 	tail -1 $(B)/tree-release-replay.log
 tree-release-audit: tree-report tree-system-report tree-runner-report tree-release-replay
 $(V)/SignalOrder.vo: $(V)/Powered.vo
@@ -1464,13 +1470,13 @@ metal-report: $(V)/MetalProof.vo $(V)/MetalAudit.v
 	coqc $(FLAGS) $(LOAD) $(V)/MetalAudit.v >$(B)/metal-assumptions.log
 	python3 formal/scripts/assumptions.py formal/layout/assumptions.txt $(B)/metal-assumptions.log 55
 metal-replay: $(V)/MetalProof.vo
-	ulimit -s 262144 && coqchk -bytecode-compiler yes $(LOAD) Sable.MetalProof >$(B)/metal-replay.log 2>&1 || { tail -20 $(B)/metal-replay.log; exit 1; }
+	ulimit -s 262144 && coqchk -bytecode-compiler yes $(LOAD) WAFER.MetalProof >$(B)/metal-replay.log 2>&1 || { tail -20 $(B)/metal-replay.log; exit 1; }
 	for t in MetalProof.routed MacroRun.join RouteScene.extracted ClockPhases.sample LayoutInstance.hierarchical_lvs Routed.powered_macro; do \
-	  grep -Fx "  checking cst:Sable.$${t%.*}.$$t" $(B)/metal-replay.log || exit 1; done
+	  grep -Fx "  checking cst:WAFER.$${t%.*}.$$t" $(B)/metal-replay.log || exit 1; done
 	tail -1 $(B)/metal-replay.log
 metal-audit: metal-report metal-replay
 $(V)/Panel.vo: $(V)/MacroRun.vo $(V)/TreeBenchCalls.vo
-$(V)/PanelBoot.vo: $(V)/Panel.vo $(V)/SableProof.vo
+$(V)/PanelBoot.vo: $(V)/Panel.vo $(V)/WAFERProof.vo
 $(V)/PanelTurn.vo: $(V)/PanelBoot.vo
 $(V)/PanelSeries.vo: $(V)/PanelTurn.vo
 $(V)/PanelSchedule.vo: $(V)/PanelSeries.vo
@@ -1480,7 +1486,7 @@ $(V)/PanelBus.vo: $(V)/Panel.vo
 $(V)/PanelClient.vo: $(V)/PanelBus.vo $(V)/TreeClientCalls.vo
 $(V)/PanelEnvironment.vo: $(V)/PanelStartup.vo $(V)/PanelClient.vo
 $(V)/ReleaseProof.vo: $(V)/PanelEnvironment.vo $(V)/PanelSystem.vo $(V)/MetalProof.vo
-.PHONY: panel-report panel-witness sable-audit sable-replay
+.PHONY: panel-report panel-witness wafer-audit wafer-replay
 panel-report: $(V)/ReleaseProof.vo $(V)/PanelAudit.v
 	coqc $(FLAGS) $(LOAD) $(V)/PanelAudit.v >$(B)/panel-assumptions.log
 	python3 formal/scripts/assumptions.py formal/corpus/assumptions.txt $(B)/panel-assumptions.log 57
@@ -1488,29 +1494,29 @@ $(V)/PanelExamples.vo: $(V)/ReleaseProof.vo $(V)/TreeExamples.vo
 panel-witness: $(V)/PanelExamples.vo $(V)/PanelWitness.v
 	coqc $(FLAGS) $(LOAD) $(V)/PanelWitness.v >$(B)/witness-assumptions.log
 	python3 formal/scripts/assumptions.py formal/corpus/assumptions.txt $(B)/witness-assumptions.log 15
-.PHONY: sable-report
-$(V)/SableRelease.vo: $(V)/HostedRefusal.vo $(V)/PanelExamples.vo $(V)/BoardScope.vo $(V)/ArenaPanel.vo
-sable-report: $(V)/SableRelease.vo $(V)/SableReleaseAudit.v
-	coqc $(FLAGS) $(LOAD) $(V)/SableReleaseAudit.v >$(B)/sable-assumptions.log
-	python3 formal/scripts/assumptions.py formal/corpus/assumptions.txt $(B)/sable-assumptions.log 4
-sable-replay: $(V)/SableRelease.vo $(V)/Faults.vo $(V)/DeviceFaults.vo $(V)/LayoutFaults.vo
-	ulimit -s 262144 && coqchk -bytecode-compiler yes $(LOAD) Sable.SableRelease \
-	  Sable.Faults Sable.DeviceFaults Sable.LayoutFaults \
-	  >$(B)/sable-replay.log 2>&1 || { tail -20 $(B)/sable-replay.log; exit 1; }
-	for t in PanelExamples.transactions ReleaseProof.sable PanelStartup.precise PanelSystem.complete PanelSystem.partial PanelSystem.sound \
-	  SableRelease.sable SableRelease.complete SableRelease.denied \
-	  HostedDemo.callbacks HostedRefusal.trapping_start HostedSystem.sable HostedScope.any HostedProgress.extends HostedCalls.physical HostedPanel.correct HostedExecute.checked \
+.PHONY: wafer-report
+$(V)/WAFERRelease.vo: $(V)/HostedRefusal.vo $(V)/PanelExamples.vo $(V)/BoardScope.vo $(V)/ArenaPanel.vo
+wafer-report: $(V)/WAFERRelease.vo $(V)/WAFERReleaseAudit.v
+	coqc $(FLAGS) $(LOAD) $(V)/WAFERReleaseAudit.v >$(B)/wafer-assumptions.log
+	python3 formal/scripts/assumptions.py formal/corpus/assumptions.txt $(B)/wafer-assumptions.log 4
+wafer-replay: $(V)/WAFERRelease.vo $(V)/Faults.vo $(V)/DeviceFaults.vo $(V)/LayoutFaults.vo
+	ulimit -s 262144 && coqchk -bytecode-compiler yes $(LOAD) WAFER.WAFERRelease \
+	  WAFER.Faults WAFER.DeviceFaults WAFER.LayoutFaults \
+	  >$(B)/wafer-replay.log 2>&1 || { tail -20 $(B)/wafer-replay.log; exit 1; }
+	for t in PanelExamples.transactions ReleaseProof.wafer PanelStartup.precise PanelSystem.complete PanelSystem.partial PanelSystem.sound \
+	  WAFERRelease.wafer WAFERRelease.complete WAFERRelease.denied \
+	  HostedDemo.callbacks HostedRefusal.trapping_start HostedSystem.wafer HostedScope.any HostedProgress.extends HostedCalls.physical HostedPanel.correct HostedExecute.checked \
 	  BoardScope.release BoardImage.observed BoardImage.routed ArenaPanel.route ArenaProof.bounded \
 	  Faults.mapping Faults.gate_input Faults.output_enable Faults.polarity DeviceFaults.wrong_well \
 	  LayoutFaults.without_via LayoutFaults.added_bridge \
 	  PanelEnvironment.correct PanelClient.correct MetalProof.routed MacroRun.join RouteScene.extracted \
-	  ClockPhases.sample LayoutInstance.hierarchical_lvs Routed.powered_macro SableProof.sable \
+	  ClockPhases.sample LayoutInstance.hierarchical_lvs Routed.powered_macro WAFERProof.wafer \
 	  TreeEnvironment.correct TreeExamples.addition TreeExamples.callbacks TreeRunner.sealed; do \
-	  grep -Fx "  checking cst:Sable.$${t%.*}.$$t" $(B)/sable-replay.log || exit 1; done
-	tail -1 $(B)/sable-replay.log
-sable-audit: rtl-check silicon-report layout-negative \
+	  grep -Fx "  checking cst:WAFER.$${t%.*}.$$t" $(B)/wafer-replay.log || exit 1; done
+	tail -1 $(B)/wafer-replay.log
+wafer-audit: rtl-check silicon-report layout-negative \
              tree-report tree-system-report tree-runner-report metal-report panel-report panel-witness \
-             hosted-report board-report sable-report sable-replay
+             hosted-report board-report wafer-report wafer-replay
 $(V)/RelaySteps.vo: $(V)/EchoHost.vo $(V)/Install.vo
 $(V)/RelayWorld.vo: $(V)/RelayFixed.vo $(V)/HostCatalog.vo $(V)/Entry.vo
 $(V)/RelayCases.vo: $(V)/RelayWorld.vo
@@ -1539,22 +1545,22 @@ relay-report: $(V)/RelayExamples.vo $(V)/RelayAudit.v
 	coqc $(FLAGS) $(LOAD) $(V)/RelayAudit.v >$(B)/relay-assumptions.log
 	python3 formal/scripts/assumptions.py formal/corpus/assumptions.txt $(B)/relay-assumptions.log 44
 relay-replay: $(V)/RelayExamples.vo
-	ulimit -s 262144 && coqchk -bytecode-compiler yes $(LOAD) Sable.RelayExamples >$(B)/relay-replay.log 2>&1 || { tail -20 $(B)/relay-replay.log; exit 1; }
+	ulimit -s 262144 && coqchk -bytecode-compiler yes $(LOAD) WAFER.RelayExamples >$(B)/relay-replay.log 2>&1 || { tail -20 $(B)/relay-replay.log; exit 1; }
 	for t in RelayExamples.routed RelayChain.all RelayClock.funded RelayRack.updated RelayLaunch.entered RelayTurn.play \
 	  RelayTest.linking RelayTest.imports RelayTest.elem RelayTest.exports RelayFunds.linking RelayFunds.imports \
-	  RelayFunds.elem RelayFunds.exports RelayScreen.checked RelaySteps.executes TreeLedger.bounded ReleaseProof.sable \
+	  RelayFunds.elem RelayFunds.exports RelayScreen.checked RelaySteps.executes TreeLedger.bounded ReleaseProof.wafer \
 	  MetalProof.routed LayoutInstance.hierarchical_lvs Routed.powered_macro; do \
-	  grep -Fx "  checking cst:Sable.$${t%.*}.$$t" $(B)/relay-replay.log || exit 1; done
+	  grep -Fx "  checking cst:WAFER.$${t%.*}.$$t" $(B)/relay-replay.log || exit 1; done
 	tail -1 $(B)/relay-replay.log
 relay-audit: relay-report relay-replay
 
 include formal/arena.mk
 include formal/hosted.mk
 
-$(B)/board.words: board/sable.bin formal/release/board.py | $(V)
+$(B)/board.words: board/wafer.bin formal/release/board.py | $(V)
 	python3 formal/release/board.py $< $@
 $(V)/BoardReplay.vo: $(V)/PulseRun.vo $(V)/MetalProof.vo $(V)/Choice.vo
-$(V)/BoardImage.vo: $(V)/BoardReplay.vo $(B)/board.words $(PLUG)/sable_data.cmxs
+$(V)/BoardImage.vo: $(V)/BoardReplay.vo $(B)/board.words $(PLUG)/wafer_data.cmxs
 $(V)/BoardScope.vo: $(V)/BoardImage.vo $(V)/ReleaseProof.vo
 
 .PHONY: board-report board-replay board-audit
@@ -1563,10 +1569,10 @@ board-report: $(V)/BoardScope.vo $(V)/BoardAudit.v
 	coqc $(FLAGS) $(LOAD) $(V)/BoardAudit.v >$(B)/board-assumptions.log
 	python3 formal/scripts/assumptions.py formal/corpus/assumptions.txt $(B)/board-assumptions.log 99
 board-replay: $(V)/BoardScope.vo
-	ulimit -s 262144 && coqchk -bytecode-compiler yes $(LOAD) Sable.BoardScope >$(B)/board-replay.log 2>&1 || { tail -20 $(B)/board-replay.log; exit 1; }
+	ulimit -s 262144 && coqchk -bytecode-compiler yes $(LOAD) WAFER.BoardScope >$(B)/board-replay.log 2>&1 || { tail -20 $(B)/board-replay.log; exit 1; }
 	for t in BoardScope.release BoardScope.arithmetic BoardScope.classified BoardScope.admitted BoardImage.routed \
 	  BoardImage.outputs BoardImage.fetched BoardImage.observed BoardImage.inverted BoardReplay.powered BoardReplay.metal \
-	  ReleaseProof.sable MetalProof.routed LayoutInstance.hierarchical_lvs Routed.powered_macro; do \
-	  grep -Fx "  checking cst:Sable.$${t%.*}.$$t" $(B)/board-replay.log || exit 1; done
+	  ReleaseProof.wafer MetalProof.routed LayoutInstance.hierarchical_lvs Routed.powered_macro; do \
+	  grep -Fx "  checking cst:WAFER.$${t%.*}.$$t" $(B)/board-replay.log || exit 1; done
 	tail -1 $(B)/board-replay.log
 board-audit: board-report board-replay

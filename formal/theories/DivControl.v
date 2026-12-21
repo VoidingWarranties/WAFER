@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* The four variants of division share the same datapath. Only div_s
    checks MIN/-1. The sign of rem_s follows the dividend. *)
-From Sable Require Export DivideClock.
+From WAFER Require Export DivideClock.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Machine NumericPath NumWords.
 Module DivControl.

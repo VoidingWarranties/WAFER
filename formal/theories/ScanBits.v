@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Relate WasmCert's MSB-first Boolean lists to the live upper or
    lower portion of the shift register. *)
-From Sable Require Export ShiftClock.
+From WAFER Require Export ShiftClock.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations WasmWord PermutationBits.
 Module ScanBits.

@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Reconcile WasmCert's conditional correction of mathematical modulo
    with truncation toward zero, and isolate the unique overflowing pair. *)
-From Sable Require Export DivPath IntegerCompare.
+From WAFER Require Export DivPath IntegerCompare.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror WasmWord.
 Module DivSpec.

@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Sparse, closed-module storage for pin-level execution. Space 1 exposes
    original byte offsets. No host callback and no uninitialized slot reads. *)
-From Sable Require Export Closed.
+From WAFER Require Export Closed.
 From Coq Require Import List NArith Lia Bool.
 Import ListNotations Peripheral.
 Module Snapshot.

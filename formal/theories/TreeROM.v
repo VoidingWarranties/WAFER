@@ -2,7 +2,7 @@
 (* The concrete little-endian ROM has one pair per 64-bit word. Each
    half is a reference to a strictly earlier entry. Entry zero is
    implicit and denotes T. The root is the last entry. *)
-From Sable Require Export TreeSearch.
+From WAFER Require Export TreeSearch.
 From Coq Require Import Uint63 ZArith Bool.
 From Coq Require PArray.
 Module TreeROM.

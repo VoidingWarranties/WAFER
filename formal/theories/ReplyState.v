@@ -1,10 +1,10 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* The transient mailbox is distinct from the frozen descriptor space.
    Recover the suspended caller after a host operation on shared objects. *)
-From Sable Require Export Callback.
+From WAFER Require Export Callback.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Machine Retire World.
-Import Sable.Display.Display.
+Import WAFER.Display.Display.
 Module ReplyState.
   Local Open Scope N_scope.
   Local Opaque step Clock.next.

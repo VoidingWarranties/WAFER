@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Import PanelExamples.
+From WAFER Require Import PanelExamples.
 Print Assumptions PanelExamples.accepted.
 Print Assumptions PanelExamples.refused_boot.
 Print Assumptions PanelExamples.addition.

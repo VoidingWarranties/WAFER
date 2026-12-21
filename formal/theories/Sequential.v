@@ -2,7 +2,7 @@
 (* Composition over clock edges. Each physical state variable may take
    either power-up value. Only the current primary inputs are constrained
    by the environment. Pin observations are pre-edge, D values are next Q. *)
-From Sable Require Export Boundary.
+From WAFER Require Export Boundary.
 From Coq Require Import List Bool Lia.
 Import ListNotations Processor Aig CellLogic Boundary.
 Module Sequential.

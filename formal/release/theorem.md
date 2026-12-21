@@ -1,13 +1,13 @@
 # From an untrusted binary to metal and back
 
-[`SableRelease.sable`](../theories/SableRelease.v) gives a floorplan
+[`WAFERRelease.wafer`](../theories/WAFERRelease.v) gives a floorplan
 read from the [release GDS](route.json). On that floor, under any
 admitted interpretation of contacts, the theorem connects two input
 streams to the observable behavior of the digital processor and its
 external controller. One stream contains the candidate Wasm binary. The
 other contains the import catalog, accompanied by its entry count.
 
-The [contract](../theories/SableRelease.v) uses one floor for the
+The [contract](../theories/WAFERRelease.v) uses one floor for the
 general results, the board pin sequence and concrete runs. It covers
 every contact relation within the verified bounds, and exhibits the
 conservative interpretation. The linked guest that succeeds with the
@@ -19,15 +19,15 @@ Use the [proof environment](../README.md) and [pinned PDK](README.md).
 From a clean checkout, run
 
 ```sh
-make rocq-sable
+make rocq-wafer
 ```
 
-The final command rechecks `Sable.SableRelease`, three fault suites
+The final command rechecks `WAFER.WAFERRelease`, three fault suites
 and their transitive dependencies
 with `coqchk -bytecode-compiler yes`. Check the end of
-`build/rocq/sable-replay.log` for success. The build also searches for
+`build/rocq/wafer-replay.log` for success. The build also searches for
 individual declarations in that log and checks the assumption reports
-under `build/rocq`. [SableReleaseAudit](../theories/SableReleaseAudit.v),
+under `build/rocq`. [WAFERReleaseAudit](../theories/WAFERReleaseAudit.v),
 [PanelAudit](../theories/PanelAudit.v) and
 [PanelWitness](../theories/PanelWitness.v) list the declarations checked
 at the top. The union of each of these sets uses the
@@ -95,7 +95,7 @@ fair service. A trapping start hides the exports. Commit precedes
 start, so permitted changes to shared objects can survive that trap.
 
 **Starts and exports that name imports.** The service above enters
-locally defined functions. [`HostedSystem.sable`](../theories/HostedSystem.v)
+locally defined functions. [`HostedSystem.wafer`](../theories/HostedSystem.v)
 also covers an entry that directly names a host function. The same
 module can mix local entries and imports. [`HostedEntry`](../theories/HostedEntry.v)
 resolves the name in the original module, checks its signature using

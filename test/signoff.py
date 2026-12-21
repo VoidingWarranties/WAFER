@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Check the Sable macro's final LibreLane reports, locally or from an archive."""
+"""Check the WAFER macro's final LibreLane reports, locally or from an archive."""
 import argparse
 from itertools import product
 import json

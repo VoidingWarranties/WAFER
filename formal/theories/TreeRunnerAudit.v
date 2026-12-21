@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Import SableProof TreeExamples.
+From WAFER Require Import WAFERProof TreeExamples.
 Print Assumptions TreeCache.loaded.
 Print Assumptions TreeCache.collection.
 Print Assumptions TreeFast.loaded.
@@ -58,10 +58,10 @@ Print Assumptions TreeClientCalls.connect.
 Print Assumptions TreeClientCalls.correct.
 Print Assumptions TreeEnvironment.observed.
 Print Assumptions TreeEnvironment.correct.
-Print Assumptions SableProof.handoff.
-Print Assumptions SableProof.same.
-Print Assumptions SableProof.sound.
-Print Assumptions SableProof.partial.
-Print Assumptions SableProof.complete.
-Print Assumptions SableProof.arbitrary.
-Print Assumptions SableProof.sable.
+Print Assumptions WAFERProof.handoff.
+Print Assumptions WAFERProof.same.
+Print Assumptions WAFERProof.sound.
+Print Assumptions WAFERProof.partial.
+Print Assumptions WAFERProof.complete.
+Print Assumptions WAFERProof.arbitrary.
+Print Assumptions WAFERProof.wafer.

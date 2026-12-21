@@ -2,7 +2,7 @@
 (* Every script starts in a fresh copy of the official spectest
    environment. Check live installation, complete native reductions,
    callbacks and every individual processor clock for the guest. *)
-From Sable Require Export RelayClock RelayCases.
+From WAFER Require Export RelayClock RelayCases.
 From Coq Require Import List NArith Bool.
 Import ListNotations.
 Module RelayTest.

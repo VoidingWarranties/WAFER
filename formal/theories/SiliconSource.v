@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Byte sources, fresh installation, native start or named invocation,
    actual powered gates and the hierarchically checked macro. *)
-From Sable Require Export SiliconExecution BootLaunch Examples.
+From WAFER Require Export SiliconExecution BootLaunch Examples.
 From Wasm Require Import datatypes operations instantiation_spec.
 From Coq Require Import List NArith.
 Import ListNotations World.

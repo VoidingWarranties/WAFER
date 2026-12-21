@@ -4,7 +4,7 @@
      (func $inc global.get $g i32.const 1 i32.add global.set $g)
      (start $inc)
      (func (export "next") (result i32) call $inc global.get $g)) *)
-From Sable Require Export BootReplay.
+From WAFER Require Export BootReplay.
 From Coq Require Import NArith List.
 Import ListNotations.
 Module BootCounter.

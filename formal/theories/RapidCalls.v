@@ -2,10 +2,10 @@
 (* A replay entry specifies external arguments, the raw return or
    trap status and the exact number of clocks. The device, the entry
    and each subsequent store come from the original bytes. *)
-From Sable Require Export RapidBoot StationWire.
+From WAFER Require Export RapidBoot StationWire.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module RapidCalls.
   Local Open Scope N_scope.
   Local Opaque Rapid.run QuickLogic.update RamGuest.device Compact.predict.

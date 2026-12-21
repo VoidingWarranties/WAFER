@@ -2,6 +2,14 @@
 
 Run `make release-evidence` with Python 3.11 or later at the repository root.
 It reads [the index](evidence.json) and [the logs](evidence.tar.xz).
+The `sable-2` logs predate the WAFER rename. The original
+[recorded inventory](https://github.com/VoidingWarranties/formal-wasm-asic/blob/a4978cd0d9221fdd20150cf92ac897c0f955b70c/formal/release/evidence.json)
+has digest `recorded_input_digest`. The current `sources` and `input_digest`
+pin the WAFER checkout separately. The archive remains byte-identical,
+including the original theorem names, SAT paths and command lines.
+The checker reports these runs as historical. Use `make rocq-wafer`
+for a fresh kernel replay of the renamed sources.
+
 The check covers three questions.
 
 * Do the files in this checkout still match the inputs under review?
@@ -38,13 +46,13 @@ The processor simulations and compiler proofs are independent checks.
 
 The [input list](evidence.json) identifies 913 files. The `sable-2` record
 contains the 13 SAT logs and the results of 13 deliberate faults.
-The four processor monitors read `src/sable.v`. The nine arithmetic
+The four processor monitors read `src/sable.v`, now `src/wafer.v`. The nine arithmetic
 monitors read `formal/rtl/numeric_test.v`. Their 229 assertions include
 the 24 instruction checks now in `test/protocol.v`. The optional
 comparison with Git history is outside the release checks.
 
-The Kôika rules, both generated modules, WasmCert patches, firmware,
-proof statements and physical inputs are unchanged from `e71be05`.
+The archived run used the Kôika rules, generated modules, WasmCert patches,
+firmware, proof statements and physical inputs from `e71be05`.
 The main proof and all three RTL suites ran on a machine with a
 four-CPU quota. A second machine with 32 vCPUs and 64 GiB of RAM ran
 the WG certificates, additional kernel replays and two of the gate
@@ -68,7 +76,7 @@ from the root. Only the last two commands need the WG test files.
 make release-evidence
 make release-signoff
 make mutations
-python3 formal/scripts/measure.py build/resources.json rocq-sable JOBS=1
+python3 formal/scripts/measure.py build/resources.json rocq-wafer JOBS=1
 wat2wasm formal/pilot/add.wat -o build/add.wasm
 make rocq-tree-attest CERT_INPUT=build/add.wasm CERT_CALLS='[["add"]]'
 make rocq-corpus rocq-profiles rocq-relay CORE="$CORE" JOBS=1
@@ -189,15 +197,15 @@ python3 formal/release/evidence.py --lock build/review/inputs.json
 
 Rebuild against the pinned toolchain, library, and WG corpus. Stage the
 following outputs under `build/review`. Keep logs as plain text. Decompress
-the gzip logs from the corpus commands. Preserve the leaf filenames in
-the current archive, or use a separate `replay/corpus-*.log` per shard
+the gzip logs from the corpus commands. Use `wafer.log` for the main replay and assumption report. Preserve the
+other filenames in the current archive, or use a separate `replay/corpus-*.log` per shard
 group. Different partitioning is allowed. The checker expects all
 shards including the imported cases.
 
 To measure the main build, use
 
 ```sh
-python3 formal/scripts/measure.py build/resources.json rocq-sable JOBS=1
+python3 formal/scripts/measure.py build/resources.json rocq-wafer JOBS=1
 ```
 
 The record includes the exit status, elapsed and CPU times, and the
@@ -214,7 +222,7 @@ overlap. The values describe this build on a shared machine.
 
 | Directory | Data to include |
 |---|---|
-| `replay` | Recursive logs from `rocq-sable`, `rocq-tree-attest` on the addition example, `rocq-profiles`, `rocq-relay` and the receipt corpus with host transcripts |
+| `replay` | Recursive logs from `rocq-wafer`, `rocq-tree-attest` on the addition example, `rocq-profiles`, `rocq-relay` and the receipt corpus with host transcripts |
 | `assumptions` | Reports for the same builds, including the board, both guest clients, and the digital switch traces |
 | `tests` | The pilot's `add.wasm`, `Candidate.v` and `candidate.json`, direct, receipt and evaluator-profile WG reports at RTL and routed gates, the extracted closed-module station report and the indexed measurements |
 | `results` | Test summaries, prechecks, mutations, tool versions and resource measurements |

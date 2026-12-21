@@ -2,10 +2,10 @@
 (* Select by name, independent of where a function is implemented.
    Session.permitted with lower bound zero checks just the scheduling
    and requested type. The actual environment supplies the signature. *)
-From Sable Require Export EchoGuest Entry.
+From WAFER Require Export EchoGuest Entry.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module EchoChoice.
   Local Open Scope N_scope.
   Import HostModule.

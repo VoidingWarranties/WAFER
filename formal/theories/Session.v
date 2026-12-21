@@ -2,10 +2,10 @@
 (* A generation is one installation, an optional start and a sequence
    of named invocations. The physical trace specifies the memory carried
    to the next call. No intermediate Wasm stores appear in that premise. *)
-From Sable Require Export Invocation Handoff.
+From WAFER Require Export Invocation Handoff.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module Session.
   Local Open Scope N_scope.
   Record request := Request {

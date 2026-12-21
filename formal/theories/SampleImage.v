@@ -4,7 +4,7 @@
 From Coq Require Import List ZArith Bool.
 From Wasm Require Import datatypes operations interpreter_func
   instantiation_spec instantiation_func interp_instantiate_sound.
-From Sable Require Import Reader BootDecode WasmPilot PilotFiles.
+From WAFER Require Import Reader BootDecode WasmPilot PilotFiles.
 Import ListNotations Reader BootDecode.
 Module SampleImage.
   Local Open Scope N_scope.

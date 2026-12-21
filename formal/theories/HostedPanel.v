@@ -2,10 +2,10 @@
 (* Schedule both local and imported starts or exports on the
    same processor. The proof keeps the actual initial controller and
    macro state, the continuous physical log, and the host observations. *)
-From Sable Require Export HostedCalls PanelClient.
+From WAFER Require Export HostedCalls PanelClient.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module HostedPanel.
   Local Open Scope N_scope.
   Import HostedEntry HostedGuard TreeBench TreeBenchCalls.

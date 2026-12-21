@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* A bit-level view of the variable shifts. Coordinates are Z to
    coincide with CompCert's testbit interface. *)
-From Sable Require Export WasmWord Stages.
+From WAFER Require Export WasmWord Stages.
 From Coq Require Import NArith ZArith Bool Lia.
 Import Mirror Words.
 Module PermutationBits.

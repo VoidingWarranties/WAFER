@@ -15,7 +15,9 @@ from formal.release import evidence as review
 class ReleaseEvidence(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.source = review.read(review.HERE / review.INDEX)["sources"]
+        index = review.read(review.HERE / review.INDEX)
+        cls.source = index["sources"]
+        cls.release = index["release"]
         cls.reports = {}
         cls.sat = {}
         with tarfile.open(review.HERE / review.ARCHIVE, "r|xz") as archive:
@@ -30,16 +32,17 @@ class ReleaseEvidence(unittest.TestCase):
     def test_wrong_sat_input(self):
         bad = self.sat.copy()
         key = "sat/protocol.log"
-        bad[key] = bad[key].replace(b"src/sable.v", b"src/other.v")
+        source = b"src/sable.v" if self.release == review.HISTORICAL else b"src/wafer.v"
+        bad[key] = bad[key].replace(source, b"src/other.v")
         with self.assertRaisesRegex(ValueError, "wrong SAT inputs for protocol"):
-            review.rtl_checks(bad)
+            review.rtl_checks(bad, self.release)
 
     def test_lost_assertion(self):
         bad = self.sat.copy()
         key = "sat/fast_numeric.log"
         bad[key] = bad[key].replace(b"Import proof for assert:", b"", 1)
         with self.assertRaisesRegex(ValueError, "missing SAT assertions for fast_numeric"):
-            review.rtl_checks(bad)
+            review.rtl_checks(bad, self.release)
 
     def test_repeated_mutation(self):
         bad = self.sat.copy()
@@ -48,20 +51,28 @@ class ReleaseEvidence(unittest.TestCase):
         rows[0] = rows[1]
         bad[key] = b"\n".join(rows)
         with self.assertRaisesRegex(ValueError, "duplicate RTL mutation"):
-            review.rtl_checks(bad)
+            review.rtl_checks(bad, self.release)
 
     def test_rtl_stamp(self):
         stale = self.source.copy()
-        stale["src/sable.v"] = "0" * 64
-        with self.assertRaisesRegex(ValueError, r"src/sable\.v"):
+        stale["src/wafer.v"] = "0" * 64
+        with self.assertRaisesRegex(ValueError, r"src/wafer\.v"):
             review.verify_inputs(stale)
+
+    def test_archive_requires_its_own_sat_paths(self):
+        if self.release != review.HISTORICAL:
+            self.skipTest("pre-rename archive only")
+        with self.assertRaisesRegex(ValueError, "wrong SAT inputs for protocol"):
+            review.rtl_checks(self.sat)
+        renamed = {k: v.replace(b"src/sable.v", b"src/wafer.v") for k, v in self.sat.items()}
+        self.assertEqual(review.rtl_checks(renamed), review.rtl_checks(self.sat, self.release))
 
     def test_omitted_board(self):
         if not Path(".git").exists():
             self.skipTest("requires a Git inventory")
         stale = self.source.copy()
-        del stale["board/sable.bin"]
-        with self.assertRaisesRegex(ValueError, r"board/sable\.bin"):
+        del stale["board/wafer.bin"]
+        with self.assertRaisesRegex(ValueError, r"board/wafer\.bin"):
             review.verify_inputs(stale)
 
     def invalid(self, member, data, issue):
@@ -75,10 +86,10 @@ class ReleaseEvidence(unittest.TestCase):
                 review.verify_logs(path)
 
     def test_no_declarations(self):
-        self.invalid("replay/sable.log", review.SUCCESS + b"\n", "incomplete replay")
+        self.invalid("replay/wafer.log", review.SUCCESS + b"\n", "incomplete replay")
 
     def test_unfinished(self):
-        self.invalid("replay/sable.log", b"  checking cst:Sable.ReleaseProof.ReleaseProof.sable\n",
+        self.invalid("replay/wafer.log", b"  checking cst:WAFER.ReleaseProof.ReleaseProof.wafer\n",
                      "incomplete replay")
 
     def test_unexpected_path(self):

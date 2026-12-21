@@ -2,10 +2,10 @@
 (* Bridge the total reference installer to the processor's static and
    dynamic preconditions. Capacity and host representability are separate
    from WebAssembly validity and instantiation. *)
-From Sable Require Export Descriptors.
+From WAFER Require Export Descriptors.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module Deploy.
   Local Open Scope N_scope.
   Module C:=Catalog.

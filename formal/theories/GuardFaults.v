@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Bad terminal maps, malformed logic and an empty proof all fail
    independently of the build scripts. *)
-From Sable Require Import GuardCheck GuardData.
+From WAFER Require Import GuardCheck GuardData.
 From Coq Require Import List Uint63.
 Import ListNotations.
 Module GuardFaults.

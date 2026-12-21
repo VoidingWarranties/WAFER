@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Bind the reviewed inputs to logs from a particular Sable release.
+"""Bind the reviewed inputs to logs from a particular WAFER release.
 
 This checks provenance and internal consistency. The kernel replay in a
 fresh checkout is the check of the theorems. Never execute archived data.
@@ -14,15 +14,23 @@ import sys
 import tarfile
 import tempfile
 
+if __package__:
+    from .bundle import verify_design
+else:
+    from bundle import verify_design
+
 HERE = Path("formal/release")
 CORPUS = Path("formal/corpus")
 INDEX = "evidence.json"
 ARCHIVE = "evidence.tar.xz"
-VERSION = "sable-2"
+VERSION = "wafer-1"
+# Preserve provenance for logs recorded before the WAFER rename.
+HISTORICAL = "sable-2"
+RECORDED_INPUT = "a527ee06cb0be4cad739fcbcfc5bb19151b573800eb837ca21bcca9844f9f0b1"
 ROOTS = ("Makefile", "info.yaml", "src", "boot", "board", "fpga", "examples", "formal",
          "test", "tools", "docs/opcodes.md")
 ASSUMPTIONS = {
-    "sable": 4, "candidate": 6,
+    "wafer": 4, "candidate": 6,
     "tree": 39, "tree-system": 92, "tree-runner": 65, "metal": 55, "panel": 57,
     "witness": 15, "board": 99, "hosted": 67, "relay": 44, "profiles": 86, "corpus": 48,
 }
@@ -37,13 +45,13 @@ SAT = CORE_SAT | NUMERIC_SAT
 REQUIRED = ("precheck", "physical", "functional", "regression", "fpga", "gate-spec",
             "tree-pins", "tree-sessions", "mutations", "tools", "resources")
 SUCCESS = b"Modules were successfully checked"
-SABLE = """SableRelease.sable SableRelease.complete SableRelease.denied
-HostedSystem.sable HostedRefusal.trapping_start HostedDemo.callbacks HostedPanel.correct HostedScope.any
+WAFER = """WAFERRelease.wafer WAFERRelease.complete WAFERRelease.denied
+HostedSystem.wafer HostedRefusal.trapping_start HostedDemo.callbacks HostedPanel.correct HostedScope.any
 HostedProgress.extends HostedExecute.checked HostedGuard.discipline HostedCalls.physical
-ReleaseProof.sable PanelExamples.transactions PanelStartup.precise PanelSystem.complete
+ReleaseProof.wafer PanelExamples.transactions PanelStartup.precise PanelSystem.complete
 PanelSystem.partial PanelSystem.sound PanelEnvironment.correct PanelClient.correct
 MetalProof.routed MacroRun.join RouteScene.extracted ClockPhases.sample
-LayoutInstance.hierarchical_lvs Routed.powered_macro SableProof.sable
+LayoutInstance.hierarchical_lvs Routed.powered_macro WAFERProof.wafer
 TreeEnvironment.correct TreeExamples.addition TreeExamples.callbacks TreeRunner.sealed
 BoardScope.release BoardImage.routed BoardImage.observed BoardScope.classified
 Faults.mapping Faults.gate_input Faults.output_enable Faults.polarity DeviceFaults.wrong_well
@@ -99,20 +107,19 @@ def verify_inputs(expected):
     demand(not changed, f"review and rebuild after changes to {changed}")
     route = read(HERE / "route.json")
     demand(actual[str(HERE / "route.zip")] == route["archive"], "route archive mismatch")
-    for k, v in route["inputs"].items():
-        demand(actual[k] == v, f"route input mismatch {k}")
+    verify_design(route)
     return digest(encode(actual))
 
 
 def name_of(t):
-    return "Sable." + t.split(".")[0] + "." + t
+    return "WAFER." + t.split(".")[0] + "." + t
 
 
 def targets():
     groups = set(read(CORPUS / "manifest.json")["shards"])
     hosted = set(read(CORPUS / "hosted-manifest.json")["shards"])
     demand(groups == set(read(CORPUS / "arena.json")["groups"]), "different profile partition")
-    core = {name_of(t) for t in SABLE}
+    core = {name_of(t) for t in WAFER}
     wg = {"Corpus.WG"+k+".checked" for k in groups}
     wg.update("Corpus.Calls"+k+".conversations" for k in groups)
     wg.update("Corpus.Host"+k+".hosted" for k in hosted)
@@ -120,10 +127,10 @@ def targets():
     prof.update("Profile.Visit"+k+".verified" for k in groups)
     prof.update(f"Profile.{m}.{t}" for m in ("Verdicts", "Scenario")
                 for t in ("inventory", "verified", "routed"))
-    prof.update(map(name_of, ("ReleaseProof.sable", "ArenaPanel.route", "ArenaProof.bounded")))
+    prof.update(map(name_of, ("ReleaseProof.wafer", "ArenaPanel.route", "ArenaProof.bounded")))
     example = {"Attest.Candidate."+t for t in
                ("budget", "decision", "turns", "profile", "session", "routed")}
-    return {"sable": core, "candidate": example, "corpus": wg, "profiles": prof,
+    return {"wafer": core, "candidate": example, "corpus": wg, "profiles": prof,
             "relay": {name_of("RelayExamples.routed")}}
 
 
@@ -196,11 +203,12 @@ def reports(blobs):
             "tree_service": reports["tree"]["boot_store"]}
 
 
-def rtl_checks(blobs):
+def rtl_checks(blobs, release=VERSION):
     """Check the two generated frontend inputs and every SAT time step."""
     for name, count in SAT.items():
         log = blobs[f"sat/{name}.log"]
-        source = b"src/sable.v" if name in CORE_SAT else b"formal/rtl/numeric_test.v"
+        core = b"src/sable.v" if release == HISTORICAL else b"src/wafer.v"
+        source = core if name in CORE_SAT else b"formal/rtl/numeric_test.v"
         marker = b"Executing Verilog-2005 frontend: "
         inputs = [line.split(marker)[1] for line in log.splitlines() if marker in line]
         demand(inputs == [source, f"test/{name}.v".encode()], f"wrong SAT inputs for {name}")
@@ -219,7 +227,7 @@ def rtl_checks(blobs):
     return {"monitors": len(SAT), "assertions": sum(SAT.values()), "mutations": len(detected)}
 
 
-def summaries(blobs):
+def summaries(blobs, release):
     markers = {
         "precheck": [b"Precheck passed"],
         "physical": [b"111521 reference ANDs", b"25258 implementation ANDs", SUCCESS],
@@ -240,15 +248,24 @@ def summaries(blobs):
         for phrase in phrases:
             demand(phrase in blobs[f"results/{k}.txt"], f"missing {phrase!r} in {k} log")
     run = json.loads(blobs["results/resources.txt"])
-    demand(run["status"] == 0 and "rocq-sable" in run["command"] and
+    command = "rocq-sable" if release == HISTORICAL else "rocq-wafer"
+    demand(run["status"] == 0 and command in run["command"] and
            min(run["peak_child_bytes"], run["elapsed_seconds"], run["user_seconds"]) > 0,
            "incomplete build measurements")
 
 
-def verify_logs(path):
+def verify_logs(path, release=VERSION):
     remaining = targets()
+    assumptions = ASSUMPTIONS.copy()
+    if release == HISTORICAL:
+        # Match the literal declarations and paths in the unmodified archive.
+        assumptions["sable"] = assumptions.pop("wafer")
+        remaining["sable"] = remaining.pop("wafer")
+        for group, names in remaining.items():
+            remaining[group] = {n.replace("WAFER", "Sable").replace(".wafer", ".sable")
+                                for n in names}
     originals = {k: len(v) for k, v in remaining.items()}
-    fixed = {f"assumptions/{k}.log" for k in ASSUMPTIONS}
+    fixed = {f"assumptions/{k}.log" for k in assumptions}
     fixed.update(f"tests/{k}.json" for k in REPORTS)
     fixed.update(("tests/indexed.jsonl", "tests/add.wasm", "tests/Candidate.v", "tests/candidate.json"))
     fixed.update(f"results/{k}.txt" for k in REQUIRED)
@@ -286,15 +303,15 @@ def verify_logs(path):
         demand(not missing, f"{kind} missing {sorted(missing)}")
     demand(not (fixed - blobs.keys()), f"missing reports {sorted(fixed - blobs.keys())}")
     with tempfile.TemporaryDirectory() as tmp:
-        for k, count in ASSUMPTIONS.items():
+        for k, count in assumptions.items():
             file = Path(tmp) / "audit.log"
             file.write_bytes(blobs[f"assumptions/{k}.log"])
             inventory = Path("formal/layout" if k == "metal" else "formal/corpus") / "assumptions.txt"
             subprocess.run([sys.executable, "formal/scripts/assumptions.py", str(inventory),
                             str(file), str(count)], check=True, stdout=subprocess.DEVNULL)
-    summaries(blobs)
-    return {"logs": seen, "required_declarations": originals, "assumption_reports": ASSUMPTIONS,
-            "archive": checksum(path), "regressions": reports(blobs), "rtl": rtl_checks(blobs)}
+    summaries(blobs, release)
+    return {"logs": seen, "required_declarations": originals, "assumption_reports": assumptions,
+            "archive": checksum(path), "regressions": reports(blobs), "rtl": rtl_checks(blobs, release)}
 
 
 def pack(folder, output):
@@ -318,13 +335,17 @@ def pack(folder, output):
 
 def check(output):
     pinned = read(output / INDEX)
-    demand(pinned["release"] == VERSION, "unknown version")
+    release = pinned["release"]
+    demand(release in (HISTORICAL, VERSION), "unknown version")
     stamp = verify_inputs(pinned["sources"])
     demand(checksum(output / ARCHIVE) == pinned["archive"], "damaged evidence archive")
-    expected = {"release": VERSION, "sources": pinned["sources"], "input_digest": stamp,
-                **verify_logs(output / ARCHIVE)}
+    expected = {"release": release, "sources": pinned["sources"], "input_digest": stamp,
+                **verify_logs(output / ARCHIVE, release)}
+    if release == HISTORICAL:
+        expected["recorded_input_digest"] = RECORDED_INPUT
+        print(f"{release} logs are historical. They predate the WAFER rename.")
     demand(expected == pinned, "evidence index disagrees with the logs")
-    print(f"{VERSION} input SHA-256 {stamp}")
+    print(f"WAFER source SHA-256 {stamp}")
     print(len(pinned["sources"]), "inputs,", len(pinned["logs"]), "logs,",
           sum(ASSUMPTIONS.values()), "assumption reports")
     print("Required declarations", pinned["required_declarations"])

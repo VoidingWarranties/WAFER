@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Export LongDivision Stages IntegerAdd.
+From WAFER Require Export LongDivision Stages IntegerAdd.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Machine NumericPath NumWords.
 Module DivideClock.

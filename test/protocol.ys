@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
-read_verilog src/sable.v
-hierarchy -check -top tt_um_wasm1_sable
+read_verilog src/wafer.v
+hierarchy -check -top tt_um_wasm1_wafer
 proc
-expose tt_um_wasm1_sable/w:state tt_um_wasm1_sable/w:resume tt_um_wasm1_sable/w:op tt_um_wasm1_sable/w:aux tt_um_wasm1_sable/w:data tt_um_wasm1_sable/w:y tt_um_wasm1_sable/w:pages tt_um_wasm1_sable/w:max_pages tt_um_wasm1_sable/w:sp tt_um_wasm1_sable/w:num_done tt_um_wasm1_sable/w:trap_code tt_um_wasm1_sable/w:header tt_um_wasm1_sable/w:address
+expose tt_um_wasm1_wafer/w:state tt_um_wasm1_wafer/w:resume tt_um_wasm1_wafer/w:op tt_um_wasm1_wafer/w:aux tt_um_wasm1_wafer/w:data tt_um_wasm1_wafer/w:y tt_um_wasm1_wafer/w:pages tt_um_wasm1_wafer/w:max_pages tt_um_wasm1_wafer/w:sp tt_um_wasm1_wafer/w:num_done tt_um_wasm1_wafer/w:trap_code tt_um_wasm1_wafer/w:header tt_um_wasm1_wafer/w:address
 read_verilog -formal test/protocol.v
 prep -flatten -top protocol
 chformal -lower

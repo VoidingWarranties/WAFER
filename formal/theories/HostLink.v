@@ -1,10 +1,10 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Reconstruct concrete addresses without expanding a possibly
    oversized memory. On a checked grant no resolution can fail. *)
-From Sable Require Export HostCatalog Receipt.
+From WAFER Require Export HostCatalog Receipt.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module HostLink.
   Local Open Scope N_scope.
   Local Notation s:=HostCatalog.store.

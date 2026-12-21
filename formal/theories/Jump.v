@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Restoring operands and PCs for arbitrary branch depths. Dropped
    labels leave unreachable records above CP. No reads depend on them. *)
-From Sable Require Export Within.
+From WAFER Require Export Within.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Machine Retire World.
 Import Display.

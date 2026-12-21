@@ -22,10 +22,10 @@ hosted-report: $(V)/HostedRefusal.vo $(V)/HostedAudit.v
 	coqc $(FLAGS) $(LOAD) $(V)/HostedAudit.v >$(B)/hosted-assumptions.log
 	python3 formal/scripts/assumptions.py formal/corpus/assumptions.txt $(B)/hosted-assumptions.log 67
 hosted-replay: $(V)/HostedRefusal.vo
-	ulimit -s 262144 && coqchk -bytecode-compiler yes $(LOAD) Sable.HostedRefusal >$(B)/hosted-replay.log 2>&1 || { tail -20 $(B)/hosted-replay.log; exit 1; }
-	for t in HostedDemo.callbacks HostedRefusal.trapping_start HostedScope.any HostedProgress.extends HostedSystem.sable HostedSystem.correct HostedPanel.correct HostedCalls.physical \
+	ulimit -s 262144 && coqchk -bytecode-compiler yes $(LOAD) WAFER.HostedRefusal >$(B)/hosted-replay.log 2>&1 || { tail -20 $(B)/hosted-replay.log; exit 1; }
+	for t in HostedDemo.callbacks HostedRefusal.trapping_start HostedScope.any HostedProgress.extends HostedSystem.wafer HostedSystem.correct HostedPanel.correct HostedCalls.physical \
 	  HostedTrace.finish HostedExecute.checked HostedReturn.success HostedReturn.refusal HostedClock.success \
-	  HostedGuard.discipline HostedState.dispatch HostedEntry.installed ReleaseProof.sable; do \
-	  grep -Fx "  checking cst:Sable.$${t%.*}.$$t" $(B)/hosted-replay.log || exit 1; done
+	  HostedGuard.discipline HostedState.dispatch HostedEntry.installed ReleaseProof.wafer; do \
+	  grep -Fx "  checking cst:WAFER.$${t%.*}.$$t" $(B)/hosted-replay.log || exit 1; done
 	tail -1 $(B)/hosted-replay.log
 hosted-audit: hosted-report hosted-replay

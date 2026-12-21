@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Match the three bit tests and the opcode-specific suffix against
    the actual dispatch table. A null intermediate pair is rejected. *)
-From Sable Require Export ArenaLink.
+From WAFER Require Export ArenaLink.
 From Coq Require Import List NArith ZArith PeanoNat Bool Lia Uint63.
 From Coq Require PArray.
 Import ListNotations.

@@ -1,6 +1,6 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* All fourteen load forms, including signed packed loads into i32. *)
-From Sable Require Export Payload.
+From WAFER Require Export Payload.
 From Coq Require Import Bool NArith List Lia.
 Import ListNotations Words Mirror Payload.
 Module LoadWord.

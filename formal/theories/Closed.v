@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* A finite execution certificate is an actual pin-level interaction.
    A nonempty reply includes a final sampling edge for HALT. *)
-From Sable Require Export Peripheral.
+From WAFER Require Export Peripheral.
 From Coq Require Import List Bool NArith Lia.
 Import ListNotations Processor Mirror PhysicalState Peripheral.
 Module Closed.

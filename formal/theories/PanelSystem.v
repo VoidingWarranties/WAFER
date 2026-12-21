@@ -1,10 +1,10 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* One run starting before cold reset. Observations and the exact
    metal trajectory share a single choice of intervals. *)
-From Sable Require Export PanelSchedule.
+From WAFER Require Export PanelSchedule.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display TreeBench.
+Import ListNotations World WAFER.Display.Display TreeBench.
 Module PanelSystem.
   Local Open Scope N_scope.
   Local Opaque TreeGuardRun.latch TreeGuardRun.output TreeGuardLink.connected
@@ -63,7 +63,7 @@ Module PanelSystem.
           (PanelSeries.contiguous _ _ B H _ _ _ _ _ _ _ _ P)).
       - pose proof (proj1 (PanelBoot.exposed _ _ _ _ _ B H I _ _ _ _ L) (ex_intro _ h G)) as Y.
         pose proof (PanelSeries.finished _ _ B H _ _ _ _ _ _ _ P) as Z.
-        exact (SableProof.sound _ _ _ I _ _ _ _ _ (conj L (ex_intro _ v (conj Y Z)))).
+        exact (WAFERProof.sound _ _ _ I _ _ _ _ _ (conj L (ex_intro _ v (conj Y Z)))).
     Qed.
     Theorem partial:open_calls.
     Proof.
@@ -72,7 +72,7 @@ Module PanelSystem.
         (PanelSeries.contiguous _ _ B H _ _ _ _ _ _ _ _ P)) as Z.
       pose proof (proj1 (PanelBoot.exposed _ _ _ _ _ B H I _ _ _ _ L) (ex_intro _ h G)) as Y.
       pose proof (PanelSeries.pending _ _ B H _ _ _ _ _ _ _ P) as W.
-      destruct (SableProof.partial _ _ _ I _ _ _ _ _ _ _ _ _ _ L Y W A D)
+      destruct (WAFERProof.partial _ _ _ I _ _ _ _ _ _ _ _ _ _ L Y W A D)
         as [J [[ps [u [m [c E]]]] F]].
       split;[exact Z|]. split;[exact J|]. split.
       - pose proof (proj2 (PanelBoot.accepted _ _ _ _ _ B H I _ _ _ _ _ L G)) as Q.
@@ -92,7 +92,7 @@ Module PanelSystem.
     Qed.
     Theorem complete:acceptance.
     Proof.
-      destruct (SableProof.complete _ _ _ I) as [k K]. exists k.
+      destruct (WAFERProof.complete _ _ _ I) as [k K]. exists k.
       intros s es L D d F g rs.
       destruct (proj2 (K s es L) D) as [_ [_ Y]].
       assert (T:target g rs -> exists last log,scheduled s es d g rs last log).

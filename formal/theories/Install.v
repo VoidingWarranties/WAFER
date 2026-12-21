@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Executable specification. Rejection carries no store, so it
    cannot expose any staged allocation or segment copy. *)
-From Sable Require Export Instantiate.
+From WAFER Require Export Instantiate.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations.

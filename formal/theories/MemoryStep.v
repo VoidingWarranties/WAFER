@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Local instruction refinements. These use WasmCert's actual reduction
    relation with arbitrary host state, store, current frame and alignment. *)
-From Sable Require Export MemoryPort.
+From WAFER Require Export MemoryPort.
 From Wasm Require Export opsem.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Payload MemoryPort.

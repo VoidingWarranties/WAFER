@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Exact erasure of the accelerated update. Only inputs and the
    35 retained fields contribute to the state of the next clock. *)
-From Sable Require Export QuickLogic Burst.
+From WAFER Require Export QuickLogic Burst.
 From Coq Require Import NArith Bool List Lia.
 From Coq Require PArray.
 Import ListNotations Processor Mirror PhysicalState.

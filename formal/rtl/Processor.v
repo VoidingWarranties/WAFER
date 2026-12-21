@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Export Control.
+From WAFER Require Export Control.
 Require Import Koika.CompilerCorrectness.Correctness.
 Import ListNotations.
 Local Open Scope hw_scope.

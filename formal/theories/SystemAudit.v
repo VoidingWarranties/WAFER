@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Import System.
+From WAFER Require Import System.
 Print Assumptions Rearm.again.
 Print Assumptions Rearm.changed.
 Print Assumptions BoundedPort.accepts.

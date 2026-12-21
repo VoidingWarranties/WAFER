@@ -2,7 +2,7 @@
 (* Port-independent call and return at the physical boundary. There is
    no premise about a successful transfer, a completed start, or the
    value of any of the guard's status bits. *)
-From Sable Require Export Panel.
+From WAFER Require Export Panel.
 From Coq Require Import List NArith Bool.
 Import ListNotations TreeBench TreeBenchCalls.
 Module PanelBus.

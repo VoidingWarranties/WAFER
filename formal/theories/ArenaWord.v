@@ -2,7 +2,7 @@
 (* Arithmetic for executable checks of large indexed heaps. The
    abstract memory uses natural numbers. Every array index and charge
    is interpreted without modular wraparound. *)
-From Sable Require Export TreeHeap.
+From WAFER Require Export TreeHeap.
 From Coq Require Import List NArith ZArith PeanoNat Bool Lia Uint63.
 From Coq Require PArray.
 Import ListNotations.

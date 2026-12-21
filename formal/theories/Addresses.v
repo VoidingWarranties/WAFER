@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Compare the unbounded end address with the actual dual carry test.
    The second addition can wrap at 2^33. The first carry remains live. *)
-From Sable Require Export Cycle.
+From WAFER Require Export Cycle.
 From Coq Require Import List NArith Bool Lia.
 Import ListNotations Mirror Words.
 Module Addresses.

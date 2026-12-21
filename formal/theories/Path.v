@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Non-vacuous finite segments. Every nonempty edge includes an
    acknowledgement or internal clock, and the concrete core tick. *)
-From Sable Require Export BusStep.
+From WAFER Require Export BusStep.
 From Coq Require Import List NArith Lia Bool.
 Import ListNotations Processor Mirror PhysicalState Peripheral.
 Module Path.

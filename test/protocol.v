@@ -11,7 +11,7 @@ module protocol(input wire clk, reset_n, input wire [7:0] rx, ctl);
     wire [16:0] pages, max_pages;
     wire [15:0] sp;
     wire complete;
-    tt_um_wasm1_sable dut(.clk(clk), .rst_n(reset_n), .ena(1'b1),
+    tt_um_wasm1_wafer dut(.clk(clk), .rst_n(reset_n), .ena(1'b1),
         .ui_in(rx), .uo_out(tx), .uio_in(ctl), .uio_out(flags), .uio_oe(oe),
         .state(state), .resume(resume), .op(op), .aux(index), .data(data), .y(y),
         .pages(pages), .max_pages(max_pages), .sp(sp), .num_done(complete),

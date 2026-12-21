@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Reduction in an arbitrary WasmCert label context. Branching to a
    loop reopens that loop in the semantics while hardware keeps its slot. *)
-From Sable Require Export Display.
+From WAFER Require Export Display.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Machine Retire World.
 Import Display.

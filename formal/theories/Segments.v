@@ -1,10 +1,10 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Bulk initialization respects all prechecked lengths even if
    multiple active segments overlap or write imported storage. *)
-From Sable Require Export PatchList.
+From WAFER Require Export PatchList.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module Segments.
   Module D:=Declarations.
   Module P:=PatchList.

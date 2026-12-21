@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Cross-check the independent pilot and boot decoders. Exercise the
    malformed/invalid boundary without using WABT or a host parser. *)
-From Sable Require Export Binary FullAdd BootImage BootFiles BootDecode WasmPilot.
+From WAFER Require Export Binary FullAdd BootImage BootFiles BootDecode WasmPilot.
 From Wasm Require Import instantiation_spec.
 From Coq Require Import List NArith Bool.
 Import ListNotations.

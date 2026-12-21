@@ -7,14 +7,14 @@ timing margins and electrical checks.
 
 The [proof build](../formal/README.md) describes the dependency pins,
 WasmCert corrections and assumptions. With the proof tools installed,
-`make rocq-sable` checks the [release theorem](../formal/release/theorem.md)
+`make rocq-wafer` checks the [release theorem](../formal/release/theorem.md)
 for arbitrary bounded inputs on the archived macro. Use
 `make release-signoff` for its independent geometry and signoff checks.
 Both use the verified files under `build/rocq/release`. The flow targets
 that read `runs/wokwi` or `tt_submission` inspect a local hardening run,
 which can be from a different revision.
 
-The four processor monitors check [the generated core](../src/sable.v).
+The four processor monitors check [the generated core](../src/wafer.v).
 The nine arithmetic monitors check [the numeric test module](../formal/rtl/numeric_test.v)
 generated from the same Kôika rules. Together they contain 229 assertions.
 Yosys exposes selected registers as outputs only in the proof harnesses.
@@ -294,7 +294,7 @@ and exception flags from Berkeley TestFloat 3 into the Verilated numeric
 unit. It checks arithmetic, square roots, the four integral rounding modes,
 ordered comparisons, precision changes and integer conversions. Floating
 results are compared bit for bit, including signed zero. The checker maps
-NaNs to Sable's canonical arithmetic NaN and the invalid flag on truncating
+NaNs to WAFER's canonical arithmetic NaN and the invalid flag on truncating
 conversions to a Wasm trap. Wasm has no other observable IEEE flags.
 
 On x86-64 Linux with GCC, use these pinned sources in a clean build tree.
@@ -421,7 +421,7 @@ For gate tests, return to the test virtual environment, set `PDK_ROOT`
 to the directory containing sky130A and run the following from the project root.
 
 ```sh
-cp runs/wokwi/final/pnl/tt_um_wasm1_sable.pnl.v test/gate_level_netlist.v
+cp runs/wokwi/final/pnl/tt_um_wasm1_wafer.pnl.v test/gate_level_netlist.v
 make equiv
 make -C test GATES=yes
 make gates
@@ -429,7 +429,7 @@ make companion-gates
 ```
 
 To use a packaged power-pin netlist in place of the default, pass
-`NETLIST=tt_submission/tt_um_wasm1_sable.v` to `make gates`. This replay
+`NETLIST=tt_submission/tt_um_wasm1_wafer.v` to `make gates`. This replay
 checks all 31,233 clocks including idle outputs, reset, stalls and the
 ending trap. The simulation uses functional Sky130 models. Extracted
 timing is checked separately by static timing analysis.
@@ -498,7 +498,7 @@ network before it cuts any flip-flops for ABC. This Yosys process
 reads the signal netlist and nominal Liberty functions, with empty
 models for unconnected fill and tap cells. The comparison requires a
 unique named match for every register, then ABC checks every pair.
-Verilator compiles the network as `Vsable_cells` and the generated
+Verilator compiles the network as `Vwafer_cells` and the generated
 RTL separately. The [driver](../test/pins.cpp) gives both models
 the same inputs. The gate outputs drive each transaction, including
 calls to imported functions. A mismatch in `uo_out`, `uio_out` or
@@ -629,7 +629,7 @@ installation, and the Python modules installed, run the following.
 
 ```sh
 export PDK=sky130A
-gds="$PWD/tt_submission/tt_um_wasm1_sable.gds"
+gds="$PWD/tt_submission/tt_um_wasm1_wafer.gds"
 (cd tt/precheck && python3 precheck.py --gds "$gds" --tech sky130A)
 make layout-check
 ```

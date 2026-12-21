@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Export Trajectory.
+From WAFER Require Export Trajectory.
 From Coq Require Import List Bool Lia PeanoNat Compare_dec.
 Import ListNotations Switch.
 Module Settled.

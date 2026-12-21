@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Import GuardLogic.
+From WAFER Require Import GuardLogic.
 From Coq Require Import List.
 From Coq.extraction Require Import ExtrOcamlZBigInt.
 Definition graph {T} (a:Blast.Algebra T) (v:nat->T):=

@@ -1,10 +1,10 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* All bounded input blobs. No assertion that either input decodes,
    that the loader terminates, or that its answer is correct. *)
-From Sable Require Export BootMemory.
+From WAFER Require Export BootMemory.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module BootLaunch.
   Module M:=BootMemory.
   Module B0:=BootSource.

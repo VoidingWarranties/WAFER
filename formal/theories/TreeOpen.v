@@ -1,10 +1,10 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Open guest traces. Keep both the unfinished serializer transaction
    and the precise point reached in the sparse memory. *)
-From Sable Require Export GuestProgress TreeEchoWire.
+From WAFER Require Export GuestProgress TreeEchoWire.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module TreeOpen.
   Local Open Scope N_scope.
   Local Opaque TreeGuardRun.restore TreeGuardRun.latch TreeGuardRun.output

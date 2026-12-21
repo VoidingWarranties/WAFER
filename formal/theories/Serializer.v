@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* One guard clock either waits for the backend or realizes exactly
    the protocol transducer. Denied operations need no backend access. *)
-From Sable Require Export PacketState.
+From WAFER Require Export PacketState.
 From Coq Require Import List NArith Bool Lia.
 Import ListNotations Words Peripheral PhysicalState Transactions GuardPort PacketState.
 Module Serializer.

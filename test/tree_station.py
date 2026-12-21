@@ -7,12 +7,12 @@ import tempfile
 import unittest
 
 from integration import assemble
-from sable import Function, Global, I32
+from wafer import Function, Global, I32
 from station import simulate
 from station_host import catalog, history
 from treeboot import profile
 
-PROGRAM = "build/rocq/sable-tree"
+PROGRAM = "build/rocq/wafer-tree"
 HEADER = b"\0asm\1\0\0\0"
 ADD = Path("formal/pilot/add.wat").read_text()
 ALIAS = """(module

@@ -2,7 +2,7 @@
 (* Interpretation of a structural powered macro. Port IDs 0 and 1 are
    ground and power. Clock 2 is structural and never a data source.
    D inputs and all three output buses are sampled before a rising edge. *)
-From Sable Require Export CellLogic.
+From WAFER Require Export CellLogic.
 From Coq Require Import List Bool.
 Import ListNotations Aig Blast CellLogic.
 Module Powered.

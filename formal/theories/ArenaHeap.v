@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Dense array representation. The invariant covers all representable
    indices, including the zero slot and out-of-bounds default reads. *)
-From Sable Require Export ArenaWord.
+From WAFER Require Export ArenaWord.
 From Coq Require Import List NArith ZArith PeanoNat Bool Lia Uint63.
 From Coq Require PArray.
 Import ListNotations.

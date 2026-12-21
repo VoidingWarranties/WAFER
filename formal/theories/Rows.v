@@ -1,10 +1,10 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Canonical serialization into the processor's numbered regions.
    Omit zero bytes in linear memory. A subsequent grow sees zeros. *)
-From Sable Require Export TypeKeys.
+From WAFER Require Export TypeKeys.
 From Wasm Require Import datatypes operations.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module Rows.
   Local Open Scope N_scope.
   Import Snapshot.

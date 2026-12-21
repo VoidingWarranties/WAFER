@@ -2,7 +2,7 @@
 (* Lift the finite checks to a physical path for an arbitrary execution.
    Once per loop the trial port consumes the one reply being tested.
    The port extension discharges that trial with the actual tree step. *)
-From Sable Require Export TreeCut.
+From WAFER Require Export TreeCut.
 From Coq Require Import List NArith Bool Lia.
 Import ListNotations Processor Mirror Words PhysicalState Peripheral.
 Module TreePath.

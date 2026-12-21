@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Limit and sign restore. The signed minimum, unlike its positive
    counterpart, is allowed. An unsigned zero can carry either sign. *)
-From Sable Require Export IntRange.
+From WAFER Require Export IntRange.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Machine NumericPath NumWords FloatIssue NumericInstruction.
 Module IntLimit.

@@ -1,11 +1,11 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Release statement. Both clients start from the same two byte streams,
    the same initialized indexed storage and the same circuit wires. *)
-From Sable Require Export TreeEnvironment.
+From WAFER Require Export TreeEnvironment.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
-Module SableProof.
+Import ListNotations World WAFER.Display.Display.
+Module WAFERProof.
   Import HostModule TreeBench.
   Local Open Scope N_scope.
   Local Opaque TreeGuardRun.latch TreeGuardRun.output TreeDock.wire
@@ -115,7 +115,7 @@ Module SableProof.
     Theorem arbitrary:clients.
     Proof. intros hf h x s d e C K. exact (TreeEnvironment.correct h x s d e xs n ys I C K). Qed.
   End Input.
-  Theorem sable:TreeGuardEnd.physical /\ EndToEnd.firmware /\
+  Theorem wafer:TreeGuardEnd.physical /\ EndToEnd.firmware /\
     forall xs n ys,TreeProfile.input xs n ys ->
       EndToEnd.loader xs n ys /\ finished xs n ys /\ prefixes xs n ys /\
       executions xs n ys /\ clients xs n ys.
@@ -125,4 +125,4 @@ Module SableProof.
       (conj (sound _ _ _ I) (conj (partial _ _ _ I)
         (conj (complete _ _ _ I) (arbitrary _ _ _ I))))).
   Qed.
-End SableProof.
+End WAFERProof.

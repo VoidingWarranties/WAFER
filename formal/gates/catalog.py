@@ -56,7 +56,7 @@ def generate(liberty):
     cells = json.loads(CATALOG.read_text())
     insist(cells == json.loads(json.dumps(inventory(liberty, cells))), "stale cell catalog")
     print("""(* Generated from formal/gates/sky130.json by catalog.py. *)
-From Sable Require Export Format.
+From WAFER Require Export Format.
 From Coq Require Import List String.
 Import ListNotations Format CellLogic.
 Local Open Scope string_scope.

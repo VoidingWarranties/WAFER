@@ -2,7 +2,7 @@
 (* Constructive non-vacuity. Every charge assignment has a trajectory,
    even when a rail is shorted. The safety proofs exclude contention at
    the specified samples. *)
-From Sable Require Export Switch.
+From WAFER Require Export Switch.
 From Coq Require Import List Bool Lia PeanoNat Compare_dec.
 Import ListNotations Switch.
 

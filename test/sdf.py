@@ -8,7 +8,7 @@ import os
 import re
 import subprocess
 
-TOP = "tt_um_wasm1_sable"
+TOP = os.environ.get("ROUTE_TOP", "tt_um_wasm1_wafer")
 VIEWS = Path(os.environ.get("VIEWS", "runs/wokwi/final"))
 LIB = Path(os.environ["PDK_ROOT"]) / "sky130A/libs.ref/sky130_fd_sc_hd/verilog"
 OUT = Path("build/delays")
@@ -125,6 +125,8 @@ def distribute_delays(wires, arcs, registers):
 def generate_netlist(wires, arcs):
     """Put one delayed wire at each SDF receiver and pass cell arc parameters."""
     text = (VIEWS / "nl" / (TOP + ".nl.v")).read_text()
+    # Only the module declaration needs the replay bench's current name.
+    text = text.replace(f"module {TOP} (", "module tt_um_wasm1_wafer (", 1)
     cell = re.compile(r"^ (sky130_fd_sc_hd__\w+) (\w+) \((.*?)\);", re.M | re.S)
     pin = re.compile(r"\.(\w+)\(([^)]*)\)")
     alias = re.compile(r"^ assign (\S+) = (\S+);", re.M)

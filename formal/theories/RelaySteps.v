@@ -2,7 +2,7 @@
 (* Use WasmCert's proof-carrying interpreter to check a finite native
    call in its actual shared store. Each successful step is one
    reduction, including calls into a different allocation. *)
-From Sable Require Export EchoHost Install.
+From WAFER Require Export EchoHost Install.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func contexts interpreter_ctx.
 From Coq Require Import List NArith ZArith Bool Lia Relations.Relation_Operators.
 Import ListNotations.

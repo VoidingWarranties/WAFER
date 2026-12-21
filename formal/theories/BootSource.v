@@ -1,10 +1,10 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Structural facts about the actual validator ROM used by the
    arbitrary-input theorem. No reduction of 8 MiB arrays here. *)
-From Sable Require Export ClosedSource BootInstance.
+From WAFER Require Export ClosedSource BootInstance.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module BootSource.
   Module C:=ClosedSource.
   Module E:=C.E.

@@ -2,7 +2,7 @@
 (* Read the exact catalog supplied to the boot ROM. Each nine-word
    header is followed (after all headers) by its strings and, for
    functions, its parameter bytes. Reject noncanonical offsets. *)
-From Sable Require Export Journal.
+From WAFER Require Export Journal.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations.

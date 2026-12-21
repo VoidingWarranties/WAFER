@@ -2,7 +2,7 @@
 (* A tail-recursive accelerator for the exact evaluator profile.
    It evaluates one mailbox command per iteration. A successful
    result includes the exact number of operations and their verdict. *)
-From Sable Require Export TreeFinish TreeQuota.
+From WAFER Require Export TreeFinish TreeQuota.
 From Coq Require Import List NArith PeanoNat Bool Lia.
 Import ListNotations.
 Module TreeCompute.

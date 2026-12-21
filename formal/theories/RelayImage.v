@@ -4,7 +4,7 @@
    function allocated by another module after this guest was loaded.
    Map every additional store address to a service descriptor. Only
    table metadata can select an index beyond the declared functions. *)
-From Sable Require Export RelayWorld.
+From WAFER Require Export RelayWorld.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations.

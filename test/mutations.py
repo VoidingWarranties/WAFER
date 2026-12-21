@@ -64,7 +64,7 @@ def mutate(text, register, condition, faulty):
 def main():
     Path("build").mkdir(exist_ok=True)
     for name, register, condition, faulty, reason in CASES:
-        source = Path("formal/rtl/numeric_test.v" if register.startswith("num_") else "src/sable.v")
+        source = Path("formal/rtl/numeric_test.v" if register.startswith("num_") else "src/wafer.v")
         with TemporaryDirectory(dir="build") as directory:
             tmp = Path(directory)
             (tmp / source.parent).mkdir(parents=True)

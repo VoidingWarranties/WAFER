@@ -1,10 +1,10 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Distinguish semantic rejection, allocation limits, circuit stops
    and monitor disagreement without observing internal boot state. *)
-From Sable Require Export TagBoot.
+From WAFER Require Export TagBoot.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Import Bench.
 Module TagReject.
   Local Open Scope N_scope.

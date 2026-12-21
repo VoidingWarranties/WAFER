@@ -2,7 +2,7 @@
 (* Small complete input images for the exact boot program. These
    candidates are bytes. No guest image or precomputed answer is
    supplied to the processor. *)
-From Sable Require Export BootReplay.
+From WAFER Require Export BootReplay.
 From Coq Require Import NArith List.
 Import ListNotations.
 Module BootCases.

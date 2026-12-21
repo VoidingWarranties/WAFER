@@ -1,10 +1,10 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Recover active cycles, transactions and the value observed on a raw
    completion directly from the store/gate interaction. *)
-From Sable Require Export Station BenchMeaning Window.
+From WAFER Require Export Station BenchMeaning Window.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Import Bench.
 Module RamTurns.
   Local Open Scope N_scope.

@@ -2,10 +2,10 @@
 (* A single trace property covers every completed invocation and every
    finite prefix. Termination is not a premise. The continuation at a
    byte boundary tolerates any new choice of finite service delays. *)
-From Sable Require Export Driver Fragments GateDialogue.
+From WAFER Require Export Driver Fragments GateDialogue.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Machine Retire World.
-Import Sable.Display.Display.
+Import WAFER.Display.Display.
 Module Behavior.
   Local Open Scope N_scope.
   Local Opaque step Clock.next.

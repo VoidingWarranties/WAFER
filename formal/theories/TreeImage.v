@@ -1,14 +1,14 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* The proof checks the frozen ROM directly. OCaml extraction and
    hash-consing are convenient ways to find an image, never hypotheses. *)
-From Sable Require Export TreeROM TreeBoot TreeControl.
+From WAFER Require Export TreeROM TreeBoot TreeControl.
 From Coq Require Import Uint63 List NArith.
 Import ListNotations.
-Declare ML Module "sable_data.words".
+Declare ML Module "wafer_data.words".
 Module TreeImage.
   Import Sapling TreeStore TreeControl.
   Local Open Scope N_scope.
-  SableWords firmware "boot/prepare.rom".
+  WAFERWords firmware "boot/prepare.rom".
   Theorem packed:TreeROM.decode firmware=Some TreeBoot.program.
   Proof. apply TreeROM.exact. vm_compute. reflexivity. Qed.
   Definition seed rom xs n ys :=

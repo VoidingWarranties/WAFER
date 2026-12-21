@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Export Settled Format.
+From WAFER Require Export Settled Format.
 From Coq Require Import List PeanoNat Bool Lia.
 Import ListNotations Switch Settled.
 Module StaticCell.

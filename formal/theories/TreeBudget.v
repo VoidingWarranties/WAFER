@@ -2,7 +2,7 @@
 (* Cost certificate for the finite memory profile. Each storage
    operation is guarded. A successful count ends at the first halt.
    These are storage instructions, not bytecode or bus cycles. *)
-From Sable Require Export TreeInit TreeDelivery.
+From WAFER Require Export TreeInit TreeDelivery.
 From Coq Require Import List PeanoNat NArith Bool Lia.
 Import ListNotations.
 Module TreeBudget.

@@ -8,7 +8,7 @@ from boot import (BootTimeout, Capacity, Invalid, Malformed, SegmentBounds,
 from guard import Rack
 from integration import assemble
 from run import Simulator
-from sable import Function, I32, Memory, Module
+from wafer import Function, I32, Memory, Module
 from treeboot import BUDGET, Port, Store, evaluator, journal, profile
 
 HEADER = b"\0asm\1\0\0\0"
@@ -59,7 +59,7 @@ class TreeProfile(unittest.TestCase):
     def test_fixed_descriptors(self):
         with Store(b"", 0, b"") as device:
             actual = evaluator(device)
-            expected = Module(actual.code, {"sable": {"store": actual.functions[0]}})
+            expected = Module(actual.code, {"wafer": {"store": actual.functions[0]}})
             self.assertEqual(expected.types, actual.types)
             self.assertEqual(expected.memory, actual.memory)
             self.assertEqual(expected.blocks, actual.blocks)

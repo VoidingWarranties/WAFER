@@ -2,7 +2,7 @@
 (* The accepted SPICE language is deliberately specific to the HD deck.
    Read the entire deck. Every selected subcircuit has exactly one
    definition, a canonical header and a body of supported devices. *)
-From Sable Require Export Capture BlockData Exact.
+From WAFER Require Export Capture BlockData Exact.
 From Coq Require Import List String Bool ZArith.
 Import ListNotations Format.
 Module Spice.

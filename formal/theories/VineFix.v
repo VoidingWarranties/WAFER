@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Curried recursion decreasing on a later argument. All the
    well-foundedness proofs remain in the generated Rocq terms. *)
-From Sable Require Export Vine.
+From WAFER Require Export Vine.
 Module VineFix.
   Import Sapling Vine.
   Definition more p x s:=P x (P p s).

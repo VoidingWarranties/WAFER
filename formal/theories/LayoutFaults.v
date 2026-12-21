@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* No replacement hint table can hide these opens and shorts. The
    separate physical regressions mutate the full GDS, including pins. *)
-From Sable Require Import Layout.
+From WAFER Require Import Layout.
 From Coq Require Import List Bool.
 Import ListNotations Contact Connectivity.
 Module LayoutFaults.

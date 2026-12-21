@@ -1,6 +1,6 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Numeric interpretation of the read transaction and push state. *)
-From Sable Require Export Linear Addresses.
+From WAFER Require Export Linear Addresses.
 From Coq Require Import List NArith ZArith Lia Bool.
 Import ListNotations Words Mirror.
 Module Payload.

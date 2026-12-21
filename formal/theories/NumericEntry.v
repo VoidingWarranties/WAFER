@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* The execution stream is decoded directly from its one-byte opcodes.
    The right operand arrives first. Unary instructions use it twice. *)
-From Sable Require Export NumericExit.
+From WAFER Require Export NumericExit.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Peripheral Machine Retire.
 Module NumericEntry.

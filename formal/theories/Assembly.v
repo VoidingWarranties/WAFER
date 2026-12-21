@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Export Pads.
+From WAFER Require Export Pads.
 From Coq Require Import List ZArith Bool.
 Import ListNotations GdsElement Contact.
 Module Assembly.

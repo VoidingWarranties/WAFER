@@ -2,10 +2,10 @@
 (* Join the two independent executions. A successful pin conversation
    suffices to recover the exact output, regardless of its clock budget.
    All delays are allowed in the forward direction as well. *)
-From Sable Require Export TreePath TreeLoop TreeImage SiliconExecution.
+From WAFER Require Export TreePath TreeLoop TreeImage SiliconExecution.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module TreeDelivery.
   Local Open Scope N_scope.
   Local Opaque TreeBoot.program Request.prepare TreeImage.firmware

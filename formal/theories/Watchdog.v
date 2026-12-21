@@ -1,10 +1,10 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* A supervisor can always stop. It may claim a Wasm outcome only if
    both the actual bytecode and the independent checker justify it. *)
-From Sable Require Export Window BenchCalls.
+From WAFER Require Export Window BenchCalls.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Import Bench.
 Module Watchdog.
   Local Open Scope N_scope.

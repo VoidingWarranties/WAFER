@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 From Coq Require Import List NArith ZArith Bool Lia Reals.Reals Psatz.
 From Flocq Require Import Core.Core IEEE754.Binary.
-From Sable Require Export Sticky.
+From WAFER Require Export Sticky.
 Import FloatIssue.
 (* Quantization is first proved against real-valued nearest-even. Neither
    the shift count nor the rounding decision uses a host floating point. *)

@@ -1,6 +1,6 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 From Coq Require Import List NArith ZArith Bool Lia.
-From Sable Require Export AddSpec.
+From WAFER Require Export AddSpec.
 Import ListNotations Mirror Words PhysicalState Machine NumericPath NumWords FloatIssue.
 Module AddControl.
   Module X:=FloatSpecial.

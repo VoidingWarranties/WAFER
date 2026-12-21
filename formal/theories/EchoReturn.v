@@ -1,10 +1,10 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* The directly invoked import has the same postcondition as a root
    native function. Even the host event list comes from the execution. *)
-From Sable Require Export EchoRoot.
+From WAFER Require Export EchoRoot.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module EchoReturn.
   Local Open Scope N_scope.
   Local Opaque Clock.next PowerModel.circuit Sequential.stream Sequential.tick.

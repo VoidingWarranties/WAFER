@@ -2,10 +2,10 @@
 (* From finite runs of the guest under a record service to continuous
    powered traces, retaining all reset, launch, start and reply edges
    and the physical state passed from one invocation to the next. *)
-From Sable Require Export BenchBoot.
+From WAFER Require Export BenchBoot.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Import Bench.
 Module BenchCalls.
   Local Open Scope N_scope.

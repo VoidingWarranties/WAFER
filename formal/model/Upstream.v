@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Import ModelExamples.
+From WAFER Require Import ModelExamples.
 Import ListNotations ModelExamples.
 Open Scope Z_scope.
 

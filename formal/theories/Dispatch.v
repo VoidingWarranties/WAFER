@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Reflect the priority order of signal switches. The lookup uses the
    literal widths in the Kôika source, including narrow matching keys. *)
-From Sable Require Export Prefix.
+From WAFER Require Export Prefix.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Peripheral Machine.
 Module Dispatch.

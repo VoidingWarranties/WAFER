@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* The idle, preparation and reset interlocks do not depend on any
    signal returned by the core, even immediately after power-up. *)
-From Sable Require Export GuardBus.
+From WAFER Require Export GuardBus.
 From Coq Require Import List NArith Bool Lia.
 Import ListNotations Words BitNet.
 Module GuardPhase.

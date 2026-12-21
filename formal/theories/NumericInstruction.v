@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Uniform lifting rule for arithmetic. The premises concern the two
    raw operands, the decoded byte, and a genuine WasmCert reduction. *)
-From Sable Require Export NumericEntry.
+From WAFER Require Export NumericEntry.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Peripheral Machine NumericPath Retire.
 Module NumericInstruction.

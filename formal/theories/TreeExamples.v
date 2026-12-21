@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Independent, executable examples of the universally proved path.
    Every proof starts from the candidate and catalog bytes. *)
-From Sable Require Export TreePilot TagCases SampleImage.
+From WAFER Require Export TreePilot TagCases SampleImage.
 From Coq Require Import List NArith PeanoNat Bool Lia.
 Import ListNotations.
 Module TreeExamples.

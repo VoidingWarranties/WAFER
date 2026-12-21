@@ -1,6 +1,6 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 From Coq Require Import List Bool NArith ZArith.
-From Sable Require Import Miter Slice Gates Ripple Wire PilotFiles WasmPilot.
+From WAFER Require Import Miter Slice Gates Ripple Wire PilotFiles WasmPilot.
 Import ListNotations.
 
 Module Pilot.

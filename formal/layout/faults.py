@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 """Retry forest construction on fresh mutations of the real GDS stream."""
+import os
 from pathlib import Path
 from struct import pack, unpack_from
 from subprocess import PIPE, Popen, run
@@ -49,7 +50,7 @@ def change(src, start, target):
 def main(geo, pdk, spice, equiv):
     root = Path(geo)
     src = (root / "chip.gds").read_bytes()
-    name = b"tt_um_wasm1_sable\0"
+    name = os.environ.get("ROUTE_TOP", "tt_um_wasm1_wafer").encode() + b"\0"
     start = src.index(b"\x00\x16\x06\x06" + name) + 4 + len(name)
     with TemporaryDirectory(dir=root) as tmp:
         dest = Path(tmp) / "test.gds"

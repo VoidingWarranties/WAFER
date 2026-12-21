@@ -2,10 +2,10 @@
 (* Controller state and physical storage survive from one turn
    to the next. Every completed turn includes all prior effects
    and an actual Wasm reduction prefix, including at a resource stop. *)
-From Sable Require Export HostedExecute TreeBenchCalls.
+From WAFER Require Export HostedExecute TreeBenchCalls.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module HostedTrace.
   Local Open Scope N_scope.
   Import HostedEntry HostedState HostedGuard.

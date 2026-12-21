@@ -3,7 +3,7 @@
 ;; Inputs are immutable trees. The controller reads the resulting tree
 ;; only after a normal halt. See TreeControl.v for the program table.
 (module
-  (import "sable" "store" (func $store (param i32) (result i32)))
+  (import "wafer" "store" (func $store (param i32) (result i32)))
   (memory 1 1)
   (func (export "prepare") (result i32)
     (local $pc i32)

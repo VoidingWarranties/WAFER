@@ -2,7 +2,7 @@
 (* Small certificates of the exact running time on concrete inputs.
    The binary recursion keeps VM stack usage logarithmic. A certificate
    must stop at its last operation, with no intermediate halt. *)
-From Sable Require Export TreeControl.
+From WAFER Require Export TreeControl.
 From Coq Require Import List NArith PeanoNat Bool Lia.
 Import ListNotations.
 Module TreeMeter.

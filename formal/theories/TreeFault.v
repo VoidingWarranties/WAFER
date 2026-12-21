@@ -2,7 +2,7 @@
 (* A finite store may turn a successful write into an allocation
    fault. There is no change to completed reads or earlier writes.
    A fault terminates the core on the very next sampled status. *)
-From Sable Require Export Protection.
+From WAFER Require Export Protection.
 From Coq Require Import List NArith Bool Lia.
 Import ListNotations Processor Mirror PhysicalState Peripheral.
 Module TreeFault.

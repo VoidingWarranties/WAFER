@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Import ReleaseProof.
+From WAFER Require Import ReleaseProof.
 Print Assumptions Panel.input.
 Print Assumptions Panel.strobe.
 Print Assumptions Panel.pair.
@@ -56,4 +56,4 @@ Print Assumptions PanelEnvironment.admit.
 Print Assumptions PanelEnvironment.delivery.
 Print Assumptions PanelEnvironment.correct.
 Print Assumptions ReleaseProof.system.
-Print Assumptions ReleaseProof.sable.
+Print Assumptions ReleaseProof.wafer.

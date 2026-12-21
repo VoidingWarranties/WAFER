@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Import BootLaunch Examples.
+From WAFER Require Import BootLaunch Examples.
 Print Assumptions TypeKeys.agree.
 Print Assumptions TypeKeys.stable.
 Print Assumptions TypeKeys.next.

@@ -2,7 +2,7 @@
 (* A wiring harness over GDS macro intervals. Every service cycle
    includes the external guard and the actual store interface. At a
    boundary the guard must hold reset and suppress store requests. *)
-From Sable Require Export MacroRun TreeBenchCalls.
+From WAFER Require Export MacroRun TreeBenchCalls.
 From Coq Require Import List NArith Bool.
 Import ListNotations TreeBench.
 Module Panel.

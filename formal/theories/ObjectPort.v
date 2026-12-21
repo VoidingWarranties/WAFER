@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Non-code objects, addressed in slots. Values and control records
    are 64 bits. Only signature IDs have a 32-bit payload. *)
-From Sable Require Export StackPut.
+From WAFER Require Export StackPut.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Peripheral Machine Retire.
 Module ObjectPort.

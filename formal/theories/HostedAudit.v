@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Import HostedRefusal.
+From WAFER Require Import HostedRefusal.
 Print Assumptions HostedCalls.exports_only.
 Print Assumptions HostedCalls.publication.
 Print Assumptions HostedCalls.policy.
@@ -61,7 +61,7 @@ Print Assumptions HostedState.addressed.
 Print Assumptions HostedState.dispatch.
 Print Assumptions HostedSystem.correct.
 Print Assumptions HostedSystem.system.
-Print Assumptions HostedSystem.sable.
+Print Assumptions HostedSystem.wafer.
 Print Assumptions HostedTrace.codes.
 Print Assumptions HostedTrace.start.
 Print Assumptions HostedTrace.pending.

@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Frame conditions for all non-control instructions. A page change
    updates the live register as well as the external page count. *)
-From Sable Require Export World.
+From WAFER Require Export World.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror PhysicalState Machine Retire World.
 Module Effects.

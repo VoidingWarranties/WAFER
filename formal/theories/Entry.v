@@ -1,10 +1,10 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Resolve the actual caller's name bytes and raw scalar arguments.
    Float and integer arguments travel as unmodified bit patterns. *)
-From Sable Require Export RamGuest RamRead.
+From WAFER Require Export RamGuest RamRead.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module Entry.
   Local Open Scope N_scope.
   Fixpoint arguments ts xs:option (list value):=

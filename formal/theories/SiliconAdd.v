@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* The theorem on the exact routed instance and the concrete Wasm module
    share the same circuit object, its pin projection and initial conditions. *)
-From Sable Require Export Silicon MacroAdd.
+From WAFER Require Export Silicon MacroAdd.
 From Coq Require Import List NArith.
 Module SiliconAdd.
   Import PowerModel FullAdd.

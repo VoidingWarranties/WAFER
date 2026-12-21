@@ -8,7 +8,7 @@ import unittest
 
 
 def simulate(code, *calls, seed=0, limit=100_000_000, rc=0, catalog=None, events=None, trace=False,
-             executable="build/rocq/sable-run", timeout=60):
+             executable="build/rocq/wafer-run", timeout=60):
     with tempfile.TemporaryDirectory() as folder:
         src = Path(folder) / "program.wasm"
         if isinstance(code, str):

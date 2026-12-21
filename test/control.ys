@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
-read_verilog src/sable.v
-hierarchy -check -top tt_um_wasm1_sable
+read_verilog src/wafer.v
+hierarchy -check -top tt_um_wasm1_wafer
 proc
-expose tt_um_wasm1_sable/w:state tt_um_wasm1_sable/w:resume tt_um_wasm1_sable/w:address tt_um_wasm1_sable/w:header tt_um_wasm1_sable/w:data tt_um_wasm1_sable/w:op tt_um_wasm1_sable/w:pc tt_um_wasm1_sable/w:aux tt_um_wasm1_sable/w:y tt_um_wasm1_sable/w:condition tt_um_wasm1_sable/w:arity tt_um_wasm1_sable/w:sp tt_um_wasm1_sable/w:fp tt_um_wasm1_sable/w:bp tt_um_wasm1_sable/w:cp
+expose tt_um_wasm1_wafer/w:state tt_um_wasm1_wafer/w:resume tt_um_wasm1_wafer/w:address tt_um_wasm1_wafer/w:header tt_um_wasm1_wafer/w:data tt_um_wasm1_wafer/w:op tt_um_wasm1_wafer/w:pc tt_um_wasm1_wafer/w:aux tt_um_wasm1_wafer/w:y tt_um_wasm1_wafer/w:condition tt_um_wasm1_wafer/w:arity tt_um_wasm1_wafer/w:sp tt_um_wasm1_wafer/w:fp tt_um_wasm1_wafer/w:bp tt_um_wasm1_wafer/w:cp
 read_verilog -formal test/control.v
 prep -flatten -top control
 chformal -lower

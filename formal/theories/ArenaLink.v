@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Relate a fast boundary to both stacks, the heap and the remaining
    control state. Each stretch has a strictly positive exact duration. *)
-From Sable Require Export ArenaFlow.
+From WAFER Require Export ArenaFlow.
 From Coq Require Import List NArith ZArith PeanoNat Bool Lia Uint63.
 From Coq Require PArray.
 Import ListNotations.

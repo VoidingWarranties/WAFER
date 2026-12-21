@@ -2,10 +2,10 @@
 (* A fair schedule is chosen before constructing any of the device
    intervals. Keep the pulse train, measured clocks and resulting RAM
    of each turn in the very same path that supplies the observations. *)
-From Sable Require Export PanelSeries.
+From WAFER Require Export PanelSeries.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display TreeBench.
+Import ListNotations World WAFER.Display.Display TreeBench.
 Module PanelSchedule.
   Local Open Scope N_scope.
   Local Opaque TreeGuardRun.latch TreeGuardRun.output TreeGuardLink.connected

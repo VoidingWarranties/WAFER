@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Import BootCases.
+From WAFER Require Import BootCases.
 From Coq Require Import NArith List.
 Import ListNotations BootCases BootReplay.
 Module BootAddition.

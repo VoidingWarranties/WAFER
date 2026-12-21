@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Recover the routed clock tree from the accepted powered cells, without
    using a list of internal clock wire names from the backend. *)
-From Sable Require Export RouteSeal.
+From WAFER Require Export RouteSeal.
 From Coq Require Import List Bool Lia ZArith Uint63.
 Import ListNotations CellLogic.
 Module ClockIndex.

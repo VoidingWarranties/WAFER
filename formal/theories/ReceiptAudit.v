@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Import CaptureLog.
+From WAFER Require Import CaptureLog.
 Print Assumptions Claims.linking.
 Print Assumptions Claims.projections.
 Print Assumptions Compact.values.

@@ -4,7 +4,7 @@
 module S = Driver.Loader
 type service = int -> int -> int -> int64 -> int * int64
 external drive : service -> int -> int -> int * (int * int * int * int * int * int)
-  = "sable_drive"
+  = "wafer_drive"
 
 let z = Z.of_int
 let bytes s =
@@ -55,7 +55,7 @@ let parse () =
     | "--seed"::n::tail -> select_pins (); options (int_of_string n) limit catalog tail
     | "--limit"::n::tail -> select_pins (); options seed (int_of_string n) catalog tail
     | "--measure"::n::tail ->
-      if Stdlib.Option.is_none Driver.measure then failwith "--measure requires sable-tree";
+      if Stdlib.Option.is_none Driver.measure then failwith "--measure requires wafer-tree";
       if !pin_options || Stdlib.Option.is_some !measure then failwith "conflicting --measure";
       let fuel = Z.of_string n in
       if n="" || Z.sign fuel<0 || Z.numbits fuel>64 then failwith "invalid operation budget";

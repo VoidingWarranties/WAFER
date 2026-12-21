@@ -2,7 +2,7 @@
 (* Normalized, positive-power SKY130 HD contracts. Each product contains
    (argument index, inversion) pairs. An empty product is high and an
    empty sum is low. Sequential cells are cut at the rising clock edge. *)
-From Sable Require Export Cut.
+From WAFER Require Export Cut.
 From Coq Require Import List Bool.
 Import ListNotations Blast.
 

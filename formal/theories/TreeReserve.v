@@ -2,7 +2,7 @@
 (* A sequence of n commands needs at most 3*n/7 + 1 new slots from
    the boot entry. This bound is independent of the collector, heap
    sharing, input structure and returns from the interpreter. *)
-From Sable Require Export TreeBudget.
+From WAFER Require Export TreeBudget.
 From Coq Require Import List NArith PeanoNat Bool Lia.
 Import ListNotations.
 Module TreeReserve.

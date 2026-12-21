@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Export EchoRam HostService StackTypes.
+From WAFER Require Export EchoRam HostService StackTypes.
 From Wasm Require Import datatypes operations typing opsem.
 From Coq Require Import List NArith Bool Lia.
 Import ListNotations.

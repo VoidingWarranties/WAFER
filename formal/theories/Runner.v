@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Extraction interface. Without a catalog use the original closed
    service. With a catalog preserve typed host state for the whole run. *)
-From Sable Require Export EchoStation.
+From WAFER Require Export EchoStation.
 From Wasm Require Import datatypes operations.
 From Coq Require Import List Bool NArith.
 Import ListNotations.

@@ -1,6 +1,6 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Local and global operations, including tee, in a typed expression. *)
-From Sable Require Export Progress.
+From WAFER Require Export Progress.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror PhysicalState Machine Retire World.
 Module Access.

@@ -2,7 +2,7 @@
 (* Accelerated replay, checked against the real path relation.
    A complete packet may be reduced in one computation step. All
    clock counts include header, address, payload and padding cycles. *)
-From Sable Require Export Machine BatchClock RamPort Protection.
+From WAFER Require Export Machine BatchClock RamPort Protection.
 From Coq Require Import List NArith Bool Lia.
 Import ListNotations Processor Words Mirror PhysicalState Peripheral.
 Module Burst.

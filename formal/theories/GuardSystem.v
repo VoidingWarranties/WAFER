@@ -1,10 +1,10 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* The running guards here operate on serialized bytes. The store is
    invoked only for whole requests at the public backend interface. *)
-From Sable Require Export GuardTrace System.
+From WAFER Require Export GuardTrace System.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module GuardSystem.
   Local Open Scope N_scope.
   Local Opaque BootSource.rom BootLaunch.machine BootLaunch.loaded BootSource.store

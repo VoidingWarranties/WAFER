@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Extraction is for the runtime monitor. The release proof checks the
    Gallina function, independently of this OCaml build. *)
-From Sable Require Import CaptureLog.
+From WAFER Require Import CaptureLog.
 From Coq Require Import NArith ZArith.
 From Coq.extraction Require Import ExtrOcamlBasic ExtrOcamlNatBigInt ExtrOcamlZBigInt.
 Extraction Language OCaml.

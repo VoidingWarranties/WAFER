@@ -2,7 +2,7 @@
 (* Couple the serializer and the running processor through their pins.
    The sink supplies an arbitrary list of service opportunities with
    unconstrained values on unsampled wires. A trace may end in any beat. *)
-From Sable Require Export Serializer FailStop.
+From WAFER Require Export Serializer FailStop.
 From Coq Require Import List NArith Bool Lia.
 Import ListNotations Processor Mirror PhysicalState Peripheral GuardPort PacketState Serializer.
 Module GuardTrace.

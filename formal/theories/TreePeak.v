@@ -2,7 +2,7 @@
 (* The peak-space test is both necessary and sufficient. A denied
    allocation aborts immediately. Any successful bounded conversation
    contains every row of the unbounded computation, in order. *)
-From Sable Require Export TreeTerminal.
+From WAFER Require Export TreeTerminal.
 From Coq Require Import List PeanoNat NArith Bool Lia.
 Import ListNotations Peripheral.
 Module TreePeak.

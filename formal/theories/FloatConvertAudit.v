@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Import FromInteger Resize.
+From WAFER Require Import FromInteger Resize.
 Print Assumptions FloatReal.relation.
 Print Assumptions FloatReal.original.
 Print Assumptions FloatReal.initial.

@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Coherence of the page registers, live activation and object space.
    Static regions are shared by all activations of one instance. *)
-From Sable Require Export PageInstruction Variables StackTypes.
+From WAFER Require Export PageInstruction Variables StackTypes.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror PhysicalState Machine Retire.
 Module World.

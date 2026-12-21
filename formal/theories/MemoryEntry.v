@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Decode two LEB fields, pop all operands, and establish the precondition
    of the actual bounds checker. This includes nonminimal encodings. *)
-From Sable Require Export MemoryOperands Retire MemoryRun.
+From WAFER Require Export MemoryOperands Retire MemoryRun.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror PhysicalState Peripheral Machine Retire.
 Module MemoryEntry.

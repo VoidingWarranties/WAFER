@@ -1,6 +1,6 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 From Coq Require Import List NArith ZArith Bool Lia.
-From Sable Require Export Residual UnpackPair.
+From WAFER Require Export Residual UnpackPair.
 Import ListNotations Mirror Words PhysicalState Machine NumericPath NumWords FloatIssue.
 (* One restoring digit, shared by quotient and square root. *)
 Module Trial.

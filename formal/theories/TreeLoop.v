@@ -1,10 +1,10 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* A table row in the actual WasmCert reduction relation, with the
    native frame, function block and loop label all in place. *)
-From Sable Require Export TreeSteps.
+From WAFER Require Export TreeSteps.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 From Coq Require Import Relations.Relation_Operators.
 Module TreeLoop.
   Import TreeHost TreeControl TreeSteps.

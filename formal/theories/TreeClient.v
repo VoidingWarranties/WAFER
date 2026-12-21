@@ -2,10 +2,10 @@
 (* A client need not recreate the catalog with empty memories. Recover
    the addresses of the supplied objects and commit segment updates to
    the original WasmCert store. The caller supplies its actual aliases. *)
-From Sable Require Export TreeResult.
+From WAFER Require Export TreeResult.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module TreeClient.
   Local Open Scope N_scope.
   Local Opaque Request.prepare Binary.decode Catalog.link Claims.link

@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* All 123 numeric opcodes in binary order. Each table row must be
    discharged by the instruction theorem for that exact byte. *)
-From Sable Require Export ArithmeticRow Multiply.
+From WAFER Require Export ArithmeticRow Multiply.
 From Coq Require Import List Bool NArith Lia.
 Import ListNotations ArithmeticRow NumericInstruction.
 Module ArithmeticTable.

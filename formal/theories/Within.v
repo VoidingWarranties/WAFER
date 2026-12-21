@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Refinement inside one activation. Non-local control transfers carry
    typed arguments or return values to the call-stack proof. *)
-From Sable Require Export Focus.
+From WAFER Require Export Focus.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror Words PhysicalState Machine Retire World.
 Import Display.

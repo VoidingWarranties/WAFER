@@ -2,7 +2,7 @@
 (* The stack store uses one address per reference, including shared
    subtrees. The heap is newest first, with implicit address zero.
    Allocation strictly increases the index. No pointer arithmetic wraps. *)
-From Sable Require Export TreeStore.
+From WAFER Require Export TreeStore.
 From Coq Require Import List PeanoNat NArith Bool Lia.
 Import ListNotations.
 Module TreeHeap.

@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-(* Sable's bit-vector library. All signals are intrinsically typed Kôika
+(* WAFER's bit-vector library. All signals are intrinsically typed Kôika
    actions. There is no combinational foreign function other than a pin
    read. The three observation fields are cut at their D inputs to expose
    combinational pins. No functional expression reads an observation. *)

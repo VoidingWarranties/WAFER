@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Each little-endian cut word has a fixed rail assignment. Arithmetic
    in the firewall is 33 bits so 2^32 is an admissible exclusive end. *)
-From Sable Require Export GuardMode.
+From WAFER Require Export GuardMode.
 From Coq Require Import List NArith Bool Lia.
 Import ListNotations Words BitNet.
 Module GuardWords.

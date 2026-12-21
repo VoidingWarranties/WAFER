@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Import TreeDelivery.
+From WAFER Require Import TreeDelivery.
 Print Assumptions TreeBoot.runs_all.
 Print Assumptions TreeBoot.deterministic.
 Print Assumptions TreeBoot.exact.

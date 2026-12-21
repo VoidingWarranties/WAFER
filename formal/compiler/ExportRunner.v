@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* Indexed, finite store for the tree firmware. The PArray primitive
    is needed for the encoded ROM. Runtime allocations use IndexRam. *)
-From Sable Require Import TreeRunner.
+From WAFER Require Import TreeRunner.
 From Coq Require Import NArith ZArith.
 From Coq.Array Require PArray.
 From Coq.extraction Require Import ExtrOcamlBasic ExtrOcamlNatBigInt ExtrOcamlZBigInt

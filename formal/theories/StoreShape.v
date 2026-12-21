@@ -1,10 +1,10 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* The module context describes actual addresses after allocation and
    every segment write. State explicitly the supported external stores. *)
-From Sable Require Export Segments.
+From WAFER Require Export Segments.
 From Wasm Require Import datatypes operations typing opsem instantiation_spec instantiation_func.
 From Coq Require Import List NArith ZArith Bool Lia.
-Import ListNotations World Sable.Display.Display.
+Import ListNotations World WAFER.Display.Display.
 Module StoreShape.
   Module A:=Allocation.
   Module C:=Catalog.

@@ -10,7 +10,8 @@ import shutil
 import tempfile
 import zipfile
 
-TOP = "tt_um_wasm1_sable"
+TOP = "tt_um_wasm1_wafer"
+ARCHIVED_TOP = "tt_um_wasm1_sable"
 HERE = Path(__file__).resolve().parent
 ARCHIVE = HERE / "route.zip"
 MANIFEST = HERE / "route.json"
@@ -20,7 +21,7 @@ LIBRARY = ["lib/sky130_fd_sc_hd__tt_025C_1v80.lib", "gds/sky130_fd_sc_hd.gds",
            "spice/sky130_fd_sc_hd.spice"]
 CIRCUIT = ["Hardware.v", "States.v", "Transfer.v", "Integer.v", "Floating.v",
            "Numeric.v", "Decoder.v", "Control.v", "Processor.v", "Extract.v", "emit.ml"]
-INPUTS = ["info.yaml", "src/sable.v", "src/config.json", "src/signoff.sdc", "src/pnr.sdc",
+INPUTS = ["info.yaml", "src/wafer.v", "src/config.json", "src/signoff.sdc", "src/pnr.sdc",
           *("formal/rtl/" + f for f in CIRCUIT)]
 GDS = f"tt_submission/{TOP}.gds"
 POWERED = f"tt_submission/{TOP}.v"
@@ -45,7 +46,7 @@ def save(project, reports, pdk):
     config = json.loads((run / "resolved.json").read_text())
     require(config["DESIGN_NAME"] == TOP and config["PDK"] == "sky130A", "wrong project")
     require(json.loads((sub / "pdk.json").read_text())["PDK_VERSION"] == HD, "PDK pin")
-    for f in ["sable.v", "config.json", "pnr.sdc", "signoff.sdc"]:
+    for f in ["wafer.v", "config.json", "pnr.sdc", "signoff.sdc"]:
         require(digest(project / "src" / f) == digest(Path("src") / f), f"stale source {f}")
     for path, rel in [(GDS, f"gds/{TOP}.gds"), (POWERED, f"pnl/{TOP}.pnl.v"),
                       (f"tt_submission/{TOP}.lef", f"lef/{TOP}.lef")]:
@@ -84,6 +85,28 @@ def save(project, reports, pdk):
     MANIFEST.write_text(json.dumps(meta, sort_keys=True, indent=2) + "\n")
 
 
+def verify_design(meta):
+    """Check original route inputs byte for byte, allowing only the project rename."""
+    require(meta["format"] == 1 and meta["top"] in (TOP, ARCHIVED_TOP), "wrong release")
+    inputs = meta["inputs"]
+    for path in INPUTS:
+        data = Path(path).read_bytes()
+        if meta["top"] == ARCHIVED_TOP:
+            # The old module name is part of the GDS and powered netlist.
+            # Reconstruct the pre-rename source, never modify either physical input.
+            require(b"Sable" not in data and ARCHIVED_TOP.encode() not in data
+                    and b"sable.v" not in data, f"stale design name in {path}")
+            data = data.replace(b"WAFER", b"Sable").replace(TOP.encode(), ARCHIVED_TOP.encode())
+            data = data.replace(b"wafer.v", b"sable.v")
+            path = path.replace("wafer.v", "sable.v")
+        require(hashlib.sha256(data).hexdigest() == inputs.get(path), f"changed design input {path}")
+    require(len(inputs) == len(INPUTS), "source inventory")
+
+
+def proof_files(meta):
+    return tuple(f"tt_submission/{meta['top']}.{suffix}" for suffix in ("gds", "v"))
+
+
 def extract(meta, full):
     require(digest(ARCHIVE) == meta["archive"], "wrong route archive")
     with zipfile.ZipFile(ARCHIVE) as z:
@@ -92,7 +115,7 @@ def extract(meta, full):
             path = OUT / name
             require(OUT.resolve() in path.resolve().parents and ".." not in Path(name).parts,
                     f"unsafe path {name}")
-            if not full and name not in (GDS, POWERED):
+            if not full and name not in proof_files(meta):
                 continue
             if path.exists():
                 require(digest(path) == expected, f"changed file {path}")
@@ -109,7 +132,7 @@ def extract(meta, full):
     if full:
         # Let the same STA scripts use the single archived copy of each SPEF.
         for corner in ["min", "nom", "max"]:
-            name = f"{TOP}.{corner}.spef"
+            name = f"{meta['top']}.{corner}.spef"
             file = OUT / "tt_submission" / name
             staged = OUT / "layout/spef" / corner / name
             staged.parent.mkdir(parents=True, exist_ok=True)
@@ -129,16 +152,13 @@ def main():
     if args.save:
         save(*args.save, pdk)
     meta = json.loads(MANIFEST.read_text())
-    require(meta["format"] == 1 and meta["top"] == TOP, "wrong release")
-    require(set(meta["inputs"]) == set(INPUTS), "source inventory")
+    verify_design(meta)
     require(set(meta["pdk"]) == {str(PDK / f) for f in LIBRARY}, "PDK inventory")
-    for name, expected in meta["inputs"].items():
-        require(digest(name) == expected, f"changed design input {name}")
     if args.pdk:
         for name, expected in meta["pdk"].items():
             require(digest(pdk / name) == expected, f"changed technology input {name}")
     extract(meta, args.full)
-    for name in [GDS, POWERED]:
+    for name in proof_files(meta):
         print(meta["files"][name], OUT / name)
 
 

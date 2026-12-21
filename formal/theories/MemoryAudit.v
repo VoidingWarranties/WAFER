@@ -1,5 +1,5 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
-From Sable Require Import MemoryStep.
+From WAFER Require Import MemoryStep.
 Print Assumptions Linear.load_ok.
 Print Assumptions Linear.load_bad.
 Print Assumptions Linear.store_ok.

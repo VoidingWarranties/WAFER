@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: Apache-2.0 *)
 (* A byte-indexed grammar. Each body's endpoint names its delimiter,
    while a structured instruction resumes immediately after the end. *)
-From Sable Require Export Primitive OpenLabel BranchTable.
+From WAFER Require Export Primitive OpenLabel BranchTable.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Mirror PhysicalState Machine Retire World.
 Module Zones.

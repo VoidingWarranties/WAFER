@@ -2,7 +2,7 @@
 (* Read a structured list, stopping just before end or else. A caller
    decides which delimiter is legal here. No depth cutoff independent
    of the size of the input is needed. *)
-From Sable Require Export Blocks.
+From WAFER Require Export Blocks.
 From Coq Require Import List NArith ZArith Bool Lia.
 Import ListNotations Reader.
 Import World Reader Consumption.
