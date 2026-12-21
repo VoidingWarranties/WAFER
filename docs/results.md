@@ -3,8 +3,11 @@
 Sable executes all 172 WebAssembly Core 1.0 instructions on a Kôika
 processor. The release uses the [3 × 4 SKY130 project macro](implementation.md).
 The [candidate package](../formal/release/route.zip) contains the exact GDS,
-powered netlist, pin abstract and signoff data. It has not been submitted
-to a shuttle or tested on silicon.
+powered netlist, pin abstract and signoff data. The SKY130 template
+supports this outline. [Shuttle space](implementation.md#template-and-shuttle-space)
+remains unconfirmed. There has been no submission or silicon test.
+The [integration guide](guide.pdf) summarizes the pin protocol, the two
+loader paths, timing and verification in six pages.
 
 ![Metal routing of the checked Sable macro](wiring.png)
 
@@ -32,8 +35,14 @@ For example, the 39-byte [addition module](../formal/pilot/add.wat)
 computes `40 + 2`. Its proved boot cost is 1,429,500,402 active clocks
 and the call takes 286. At 10 MHz that is about 143 seconds of boot
 and 28.6 µs of execution before external delays. The [faster loader](../boot)
-takes 470,822 clocks for the same preparation. It has per-run certificates.
-Use the evaluator for the universal program proof.
+takes 470,822 active clocks for the same preparation. It has per-run
+certificates. Use the evaluator for the universal program proof.
+
+The [pin simulator](../test/pins.cpp) counts two reset edges and stops
+when it observes HALT. The proof counts a final sample and excludes reset.
+With no stalls, the simulator therefore reports one extra clock per
+invocation. For example, it counts 470,823 clocks for the C loader and
+287 for the call, or 471,110 clocks together.
 
 ## How the milestones fit together
 
@@ -46,7 +55,13 @@ Use the evaluator for the universal program proof.
 | E · Integration | [Indexed storage and handoff](../formal/theories/SableProof.v), [guard circuit](../formal/guard/README.md), [linked clients](../formal/theories/HostedSystem.v) | Closed modules, an executable typed host, and existing stores under a matching catalog and service contract. Includes imported starts and re-exports. |
 | F · Routed logic | [Checked resolution proof](../formal/gates/README.md) for the final powered netlist | 417,940 initial clauses. Reset establishes the correspondence between 619 physical flip-flops and the logical state. All finite input histories are covered after sampled reset. |
 | G · Hierarchical LVS | [Checked connectivity](../formal/layout/README.md) on the exact GDS | 50,713 placed instances from 119 masters, 1,989,487 rectangles, 38,842 components. Covers both missing and unintended connections under the contact rules. |
-| H · Cell behavior | [Extracted devices](../formal/devices/README.md) and [metal trace proof](../formal/layout/waveforms.md) | 130 master definitions including all used variants, 2,084 devices. Digital switch behavior depends on clock phases, settling and electrical assumptions. |
+| H · Cell behavior | [Extracted devices](../formal/devices/README.md) and [metal trace proof](../formal/layout/waveforms.md) | The 130 master definitions include all used variants. They contain 2,081 transistors, two resistors and one protection diode. Digital switch behavior depends on clock phases, settling and electrical assumptions. |
+
+The [layout mutation tests](../formal/layout/faults.py) edit four copies
+of the packaged stream. The assembly checker rejected a one-bit change
+to a NAND cell polygon and a swap of the `ui_in[0]` and `ui_in[1]` labels.
+The connectivity checker reported an open after one via was removed
+and a short after a metal bridge was added.
 
 ## Reading the conformance counts
 
@@ -78,6 +93,12 @@ Different experiments deliberately use different state lifetimes.
   are counted in that profile's processor simulation. Running the same
   three tests with three workers produced byte-identical reports to the
   single-worker runs, including per-script counts and opcode coverage.
+* **Routed gates.** All three configurations also passed the full suite
+  with the routed netlist driving the bus. The [pin driver](../test/pins.cpp)
+  compared all 24 output and enable bits against the RTL on each
+  rising edge. The three runs total 5,501,586,324 edges, including
+  repeated guest executions. The [219 individual script records](../formal/release/evidence.md#inspect-individual-logs)
+  reproduce the RTL reports byte for byte.
 * **Extracted controller.** The [standalone service](../formal/station/README.md)
   ran 2,365 binaries and 16,181 actions with no failures. The run took
   3,344,831,925 clocks, including 66,414,683 stalls. This test skips
@@ -90,16 +111,60 @@ Different experiments deliberately use different state lifetimes.
   They account for 16,213 invocations, seven starts, 17 host callbacks,
   and 15 stops at a stack limit. The 11,723,780,526,414 boot clocks are
   calculated from checked path lengths. Replaying that many pin clocks
-  would take about 13.57 days at 10 MHz before stalls.
+  would take about 13.57 days at 10 MHz before stalls. The extracted
+  evaluator service independently matched the C++ model on the exact
+  operation count and output words for all 2,527 inputs.
 * **Shared stores.** Four [linked scripts](../formal/corpus/shared.md)
   exercise 270 commands with a persistent store. The earlier commands
   that set up each script overlap the snapshot counts. The executions
   include a trapping start with externally visible effects.
-* **Sampled hardware.** The [board trace](opcodes.md) checks 31,233
+* **Board replay.** The [board trace](opcodes.md) checks 31,233
   post-edge observations. It exercises all 172 opcodes, writes 42 into
   value slot zero and halts successfully. After four reset edges the
   next guest traps. A separate check inverts a result bit and requires
   rejection.
+* **Numeric checks.** The arithmetic unit passed 792,612 differential
+  cases. The level 2 Berkeley TestFloat run covered 335,129,504
+  vectors across 42 floating-point instructions, including conversions.
+  See the [TestFloat setup](verification.md#berkeley-testfloat) for
+  the independent reference implementation.
+
+### Full evaluator boot at the pins
+
+Three additional [gate simulations](../formal/release/evidence.md#clocking-the-evaluator-at-the-gates)
+ran the entire Wasm evaluator loop. The netlist drove the store on
+every transaction. All 24 output and enable bits agreed with the RTL
+on all 3,410,034,808 rising edges. These counts include reset overhead.
+
+| Candidate | Storage operations | Loader clocks | Guest clocks | Observation |
+|---|---:|---:|---:|---|
+| [Addition](../formal/pilot/add.wat) | 2,030,540 | 1,429,500,403 | 287 | Returned 42 |
+| [Forbidden byte in the proof fixture](../formal/theories/BootCases.v) | 1,338,809 | 942,521,779 | 0 | Malformed, no guest fetch |
+| Type-correct with sign extension enabled | 1,474,449 | 1,038,012,339 | 0 | Malformed, no guest fetch |
+
+The last binary contains `i32.const 0 i32.extend8_s drop`. WABT
+1.0.36 accepted the bytes with its default settings. Disabling only
+sign extension made it reject opcode `0xc0`. The two Sable loaders
+both rejected the module under the 2019 grammar.
+
+## Evaluator cost
+
+Different binaries stress different parts of the private store. These
+are the three extremes in the [frozen measurements](../formal/corpus/tree.json).
+For one preparation the active clock count is 242 plus 704 times the
+number of storage operations. The times below assume 10 MHz with no stalls.
+The stack and heap columns count entries in the evaluator's own storage.
+
+| Binary | Storage operations | Collections | Peak stack | Peak heap | Active boot time |
+|---|---:|---:|---:|---:|---:|
+| `skip-stack-guard-page.0.wasm` | 4,375,744,103 | 5,613 | 37,189 | 393,216 | 85.57 h |
+| `br_table.0.wasm` | 1,673,037,276 | 4,406 | 73,997 | 786,432 | 32.72 h |
+| `names.2.wasm` | 1,395,015,788 | 19,765 | 15,105 | 131,072 | 27.28 h |
+
+The first binary needs more than 32 bits for its operation count.
+The branch-table test sets both space records. The names test triggers
+the most collections. A device that provisions enough memory for these
+cases can still spend days on a single boot.
 
 ## Design choices and limits
 
@@ -169,3 +234,30 @@ reports and invokes `coqchk` on the top-level results. It does not require
 the WG corpus. For the independent WG replays, see the
 [receipt corpus](../formal/corpus/README.md), [evaluator run certificates](../formal/corpus/arena.md)
 and [shared scripts](../formal/corpus/shared.md).
+
+### Replay costs and coverage
+
+The clean `make -s rocq-sable JOBS=1` run at `ecaa827` completed in
+10 h 44 min 37 s on a machine sharing four CPUs with other tests.
+It used 3.65 CPU hours. The largest child reached 4.10 GiB of resident
+memory. This includes rebuilding the pinned tools and replaying the
+main proof. Concurrent jobs may need substantially more memory.
+
+The independent WG builds recorded 914 timed proof commands. Together
+they used 20.34 CPU hours. This excludes imports, work outside the timed
+commands, linking and the independent kernel replay. The [archive](../formal/release/evidence.md#inspect-individual-logs)
+includes the breakdown in `results/resources.txt`.
+
+| Replay | Required declarations | Assumption reports |
+|---|---:|---:|
+| Main proof, board and clients | 44 | 493 |
+| Addition certificate | 6 | 6 |
+| WG preparation receipts, calls and host transcripts | 48 | 48 |
+| WG evaluator costs and sessions | 49 | 86 |
+| Shared scripts | 1 | 44 |
+
+The [index](../formal/release/evidence.json) binds 917 inputs. It
+requires 148 declaration checks across the five replays and 677
+assumption reports. Three declarations occur in both the main proof
+and the evaluator replay, giving 145 distinct required names.
+The kernel also checks their dependencies.

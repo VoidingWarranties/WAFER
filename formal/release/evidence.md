@@ -23,6 +23,10 @@ and replay in a fresh checkout to establish the theorems. A modified
 index can describe an entirely different set of results. After a change,
 the previous record is historical evidence only.
 
+Commit IDs in archived commands, paths and reports follow the rewritten
+Git history. The archive and input digests reflect those updates. The
+measurements and theorem results come from the original runs.
+
 ## Reproducing the checks
 
 The clean proof build uses the [pinned sources](../README.md) and the
@@ -47,6 +51,10 @@ the following revisions in `results/tools.txt`.
   The assumption inventory and proof terms are unchanged. All three
   revisions have identical simulator code, WG inputs, physical artifacts,
   processor, boot program and external services.
+* The full evaluator gate replays used `b1cc6e0` and `a4cf594`. These
+  revisions add only documentation to `ecaa827`. Each run identifies
+  the gate simulator, private store, receipt checker, RTL and both
+  firmware files by digest in `results/tree-pins.txt`.
 
 After setting `PDK_ROOT` and `CORE` as described in the
 [verification guide](../../docs/verification.md), run these commands
@@ -83,6 +91,39 @@ the guest at the pins. The receipt profile clocks the faster loader and
 guest at the pins. The [results](../../docs/results.md) explain the
 different boot costs and the frozen-catalog measurements.
 
+### Clocking the evaluator at the gates
+
+To run the evaluator through every pin clock, use a small binary.
+With the toolchain above, this example needs no WG inputs. It checks
+the receipt as well as comparing all 24 output and enable bits of the
+RTL against the routed gate simulation.
+
+```sh
+make release-files sim tree-store boot-checker
+netlist=build/rocq/release/layout/nl/tt_um_wasm1_sable.nl.v
+make gate-sim UNPOWERED="$netlist"
+wat2wasm formal/pilot/add.wat -o build/add.wasm
+python3 tools/run.py --tree-boot --checked-boot --gates build/add.wasm add
+```
+
+Expect 42, 1,429,500,690 clocks in all and 1,429,500,403 loader
+clocks. The [pin driver](../../test/pins.cpp) adds one clock per
+invocation relative to the active counts in `tests/candidate.json`.
+Allow several hours on a workstation. Use the storage-only test
+`python3 tools/treeboot.py build/add.wasm` to check the operation
+count quickly.
+
+For the two rejection cases, `results/tree-pins.txt` contains the
+Python commands and the exact module bytes. One case matches
+[`BootCases.extension`](../theories/BootCases.v). The other has a
+well-typed operand and result stack when sign-extension instructions
+are enabled. Both contain opcode `0xc0`, outside the 2019 binary
+grammar. The tests require the malformed verdict and zero guest
+fetches. They cover both the faster loader and the evaluator. WABT
+1.0.36 accepted the second binary with its default features. Running
+`wasm-validate --disable-sign-extension` on the same bytes reported
+the unexpected opcode.
+
 ## Inspect individual logs
 
 ```sh
@@ -91,6 +132,7 @@ tar -xOJf formal/release/evidence.tar.xz results/resources.txt
 tar -xOJf formal/release/evidence.tar.xz tests/Candidate.v
 tar -xOJf formal/release/evidence.tar.xz tests/candidate.json
 tar -xOJf formal/release/evidence.tar.xz tests/tree-gates.json
+tar -xOJf formal/release/evidence.tar.xz results/tree-pins.txt
 tar -xOJf formal/release/evidence.tar.xz replay/sable.log | tail
 ```
 
@@ -98,6 +140,32 @@ The replay files span several large dependencies. A log contains the
 names checked by `coqchk`. It does not embed the compiled proof objects.
 The [build instructions](../README.md) describe reconstruction from source,
 including solver proposals and locally generated proof objects.
+
+For this build the gate runs saved one checkpoint per script. The
+observer in `results/tools.txt` copied each successful measurement before
+returning it to the parallel runner. The runner executed every script
+and merged its results in the original file order. Before archiving,
+we compared all 219 checkpoints against the WG source digests, checked
+that the guest clocks, opcodes and outcomes agreed across the three
+modes for each script, and recombined them to reproduce the three RTL
+reports byte for byte. To inspect the observations and process CPU times,
+extract the JSON lines from the end of the gate log.
+
+```sh
+tar -xOJf formal/release/evidence.tar.xz results/gate-spec.txt | sed -n 's/^script //p'
+```
+
+`make release-evidence` checks the log digests and the complete reports.
+The per-script checkpoints are additional records for review.
+
+The extracted evaluator service used six disjoint batches. The
+records in `results/tree-sessions.txt` give both the individual runs
+and the combined check. Two batches retain the completed scripts from
+interrupted longer sweeps. The [combiner](../corpus/tree_profile.py)
+reconstructs the file list and import catalogs, rejects duplicate or
+missing measurements and compares all rows to the frozen profile.
+The other profile, pin and publication tests in `results/tree-pins.txt`
+use the final collection threshold of 65,536 slots.
 
 For the addition example, compare `tests/add.wasm` with the bytes in
 `tests/Candidate.v`. The file `tests/candidate.json` records the binary
