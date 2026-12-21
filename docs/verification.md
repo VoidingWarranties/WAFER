@@ -1,8 +1,7 @@
 # Verification and layout
 
 See [physical implementation](implementation.md) for the Kôika layout,
-timing margins and electrical checks. [The original measurements](reference-implementation.md)
-describe the hand-written core.
+timing margins and electrical checks.
 
 ## Proof and simulation
 
@@ -15,18 +14,33 @@ Both use the verified files under `build/rocq/release`. The flow targets
 that read `runs/wokwi` or `tt_submission` inspect a local hardening run,
 which can be from a different revision.
 
-The simulation and synthesis targets use [the generated RTL](../src/sable.v).
-The Yosys SAT harnesses and 13 mutation tests below preserve their
-original hand-written reference. `make compare-rtl` compares all 623
-state inputs and 24 output bits at the cycle boundary and tests a
-deliberately changed pairing. The separate [SMTCoq proof](../formal/theories/Routed.v)
-connects Kôika's circuit to the powered implementation after reset.
+The four processor monitors check [the generated core](../src/sable.v).
+The nine arithmetic monitors check [the numeric test module](../formal/rtl/numeric_test.v)
+generated from the same Kôika rules. Together they contain 229 assertions.
+Yosys exposes selected registers as outputs only in the proof harnesses.
+The ASIC pinout stays unchanged. `make rocq-rtl` regenerates both modules
+and compares them byte for byte with the checked-in files. The separate
+[SMTCoq proof](../formal/theories/Routed.v) connects Kôika's circuit to
+the powered implementation after reset.
 
 The [instruction and error index](opcodes.md) maps each of the 172
 recognized bytes and each of the 11 halt statuses to proof statements.
 `make rocq-board` checks the [board samples](../board/README.md) against
 the digital macro, including output enables, both wait states in the
 final write of 42, four reset clocks and a deliberate trap.
+
+### Historical comparison
+
+`make compare-rtl` reads the four original Verilog files from Git commit
+`5651a31679f816ec8b1ce410a7d3b9c7f44621e3` into a temporary directory.
+It leaves the worktree and branch in place. In a shallow clone, fetch the
+commit first with `git fetch origin 5651a31679f816ec8b1ce410a7d3b9c7f44621e3`.
+The command compares all 623 next-state bits and 24 output and enable bits
+at the cycle boundary. Swapping two next-state bits must yield a counterexample.
+
+This diagnostic assumes matching registers and cycle schedules. A change
+to either may require a new comparison. CI, the SAT tests and the release
+proof work without this commit.
 
 ## Reproducing the tests
 
@@ -59,7 +73,7 @@ in a virtual environment.
 | `make encoding` | Opcode space, block type, reserved bytes, float immediate sizes and LEB assembly |
 | `make control` | Labels, branches, frame construction, local initialization and result unwinding |
 | `make formal` | All numeric and controller checks plus Yosys SAT for pins, reset, stalls, faults, memory accesses and growth, table checks and numeric operand stability |
-| `make mutations` | Negative controls. All 13 proofs must each find an error in a temporary copy of the RTL |
+| `make mutations` | Run `make formal`, then require each of the 13 monitors to detect its injected fault |
 | `make signoff` | Check routing, antenna, connectivity, Magic DRC, LVS, final constraints and all nine timing reports |
 | `make layout-check` | Compare the delivery GDS, OASIS and LEF from the Tiny Tapeout package |
 | `make stream-check` | Compare the independent Magic and KLayout GDS exports with one another and the LEF pin shapes |
@@ -124,13 +138,13 @@ transitions. They do not prove the entire instruction set or termination.
   Records read back from the store are assumed to follow the
   [protocol](bus.md).
 
-For a separate check on the proof harnesses, run `make mutations` after
-`make formal`. [The negative controls](../test/mutations.py) change
-exactly one expression in a temporary copy for each monitor.
-For example, they force a binary64 midpoint to round upward and change
-a square root trial from 4q + 1 to 4q + 3. The test requires the SAT
-solver to return a counterexample. A syntax error or tool failure fails
-the test. It leaves the synthesis sources unchanged.
+Run `make mutations` to check the proof harnesses. After the clean proofs
+pass, [the negative controls](../test/mutations.py) override one register
+update in a temporary copy of the corresponding generated module. For
+example, one allows a four-byte load at 65,534 in a one-page memory.
+Another changes the low bits of a square root remainder. Each run must
+produce a SAT counterexample. An ambiguous register name, syntax error
+or tool failure fails the test. The synthesis inputs remain unchanged.
 
 ### Numeric completion bound
 
@@ -475,15 +489,16 @@ make gate-spec CORE=build/wg/test/core
 cmp build/spec-report.json build/gate-spec-report.json
 ```
 
-With a verification archive, pass
-`UNPOWERED=/path/to/verification/layout/nl/tt_um_wasm1_sable.nl.v`
+For the pinned route, run `make release-files` and pass
+`UNPOWERED=build/rocq/release/layout/nl/tt_um_wasm1_sable.nl.v`
 to `make gate-spec`. Allow several hours on a single CPU.
 
 The [equivalence tool](../test/equiv.py) saves the functional
 network before it cuts any flip-flops for ABC. This Yosys process
 reads the signal netlist and nominal Liberty functions, with empty
-models for unconnected fill and tap cells. It does not read the RTL.
-Verilator compiles the network as `Vsable_cells` and the original
+models for unconnected fill and tap cells. The comparison requires a
+unique named match for every register, then ABC checks every pair.
+Verilator compiles the network as `Vsable_cells` and the generated
 RTL separately. The [driver](../test/pins.cpp) gives both models
 the same inputs. The gate outputs drive each transaction, including
 calls to imported functions. A mismatch in `uo_out`, `uio_out` or
@@ -592,7 +607,8 @@ does not repair a hold violation.
 It compares a generic synthesis of the same RTL with the final unpowered
 netlist. Override `UNPOWERED` to check another stage's `.nl.v`. Both sides
 must retain the same state encoding. The script checks that all flops use
-the project clock and pairs them by signal name and inferred ROM bit order.
+the project clock and pairs them by signal name. The pinned release has
+619 uniquely matched register bits.
 Every register output becomes a common arbitrary input. ABC compares all
 24 output bits and every next-state bit, including synchronous reset logic.
 It must prove the proposed correspondence. A missing cell model, unmatched

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-read_verilog src/integer.v src/float.v src/numeric.v src/project.v
+read_verilog src/sable.v
 hierarchy -check -top tt_um_wasm1_sable
 proc
 expose tt_um_wasm1_sable/w:state tt_um_wasm1_sable/w:resume tt_um_wasm1_sable/w:address tt_um_wasm1_sable/w:header tt_um_wasm1_sable/w:data tt_um_wasm1_sable/w:op tt_um_wasm1_sable/w:pc tt_um_wasm1_sable/w:aux tt_um_wasm1_sable/w:y tt_um_wasm1_sable/w:condition tt_um_wasm1_sable/w:arity tt_um_wasm1_sable/w:sp tt_um_wasm1_sable/w:fp tt_um_wasm1_sable/w:bp tt_um_wasm1_sable/w:cp
@@ -8,4 +8,5 @@ prep -flatten -top control
 chformal -lower
 memory_map
 opt_clean
+check -assert
 sat -seq 2 -prove-asserts -verify -show state,prev,op,word,data,pc,next_pc,address,header,resume,cp,bp,sp,fp,records,boundary,values,base,index,aux,tx,flags

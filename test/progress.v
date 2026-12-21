@@ -9,10 +9,9 @@ module progress(input wire clk, reset, start, input wire [7:0] op,
     wire [63:0] a, b;
     wire [6:0] count;
     wire signed [12:0] ea;
-    wire [3:0] fncode;
     wasm_numeric dut(.clk(clk),.reset(reset),.start(start),.op(op),.x(x),.y(y),
-                     .done(done),.state(state),.a(a),.b(b),.count(count),
-                     .ea(ea),.fncode(fncode));
+                     .done(done),.num_state(state),.num_a(a),.num_b(b),.num_count(count),
+                     .num_ea(ea));
 
     localparam IDLE=0, UNPACK=1, ORDER=2, ALIGN=3, ADD=4, PRODUCT=5,
         QUOTIENT=6, ROOT=7, NORMAL=8, DENORM=9, ROUND=10, PACK=11,
@@ -32,7 +31,17 @@ module progress(input wire clk, reset, start, input wire [7:0] op,
     wire [8:0] ma = {3'b0,top_bit(a)}, mb = {3'b0,top_bit(b)};
     wire [8:0] steps = {2'b0,count};
     wire [8:0] left_a = 9'd62 - ma, left_b = 9'd62 - mb;
-    wire sqrt_op = fncode == 6;
+    // The SAT step starts in an arbitrary state. Decode the complete
+    // low-nibble selector even for opcodes that never reach UNPACK
+    // from reset. Avoid depending on the emitter's temporary wire IDs.
+    wire compare = op <= 8'h66;
+    wire to_int = (op >= 8'ha8 && op <= 8'hab) || (op >= 8'hae && op <= 8'hb1);
+    wire resize = op == 8'hb6 || op == 8'hbb;
+    wire src64 = compare ? op >= 8'h61 :
+                 to_int ? (op == 8'haa || op == 8'hab || op >= 8'hb0) :
+                 resize ? op == 8'hb6 : op >= 8'h99;
+    wire [7:0] base = compare ? (src64 ? 8'h61 : 8'h5b) : (src64 ? 8'h99 : 8'h8b);
+    wire sqrt_op = (op[3:0] - base[3:0]) == 4'd6;
     reg [8:0] rank;
     reg legal;
     always @* begin

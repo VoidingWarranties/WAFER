@@ -38,6 +38,9 @@ jobs:
         uses: TinyTapeout/tt-gds-action/gl_test@ttsky27a
 
   viewer:
+    # Builds and hardware checks run on every branch. Only the default
+    # branch should replace the repository's published layout.
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     needs: gds
     runs-on: ubuntu-26.04
     permissions:

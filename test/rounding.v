@@ -12,7 +12,7 @@ module rounding(input wire clk, reset, start);
     wire sign,done;
     wire [1:0] fault;
     wasm_numeric dut(.clk(clk),.reset(reset),.start(start),.op(op),.x(x),.y(y),
-                     .state(state),.a(a),.ea(ea),.sign(sign),
+                     .num_state(state),.num_a(a),.num_ea(ea),.num_sign(sign),
                      .result(result),.done(done),.fault(fault));
 
     localparam IDLE=0, NORMAL=8, DENORM=9, ROUND=10, PACK=11, FINISH=15;

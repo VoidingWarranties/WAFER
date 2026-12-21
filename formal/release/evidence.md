@@ -6,6 +6,8 @@ The check covers three questions.
 
 * Do the files in this checkout still match the inputs under review?
 * Do the archived reports agree on test counts, coverage and outcomes?
+  Did each SAT monitor read the expected generated RTL, check every
+  assertion at each step and detect its injected fault?
 * Do the replay logs contain the required declarations and finish with success?
   Do the printed assumptions agree with the reviewed inventories?
 
@@ -17,8 +19,8 @@ inputs. The WG [manifest](../corpus/manifest.json) identifies the upstream
 scripts and binary preparation records. The proof checker and supporting
 scripts are themselves included in the input inventory.
 
-The logs record one build. Verification of these records does not run
-Rocq or authenticate the producer of the index. Use a trusted revision
+The logs record the runs identified below. Verification of these records
+does not run Rocq or authenticate the producer of the index. Use a trusted revision
 and replay in a fresh checkout to establish the theorems. A modified
 index can describe an entirely different set of results. After a change,
 the previous record is historical evidence only.
@@ -34,27 +36,29 @@ The clean proof build uses the [pinned sources](../README.md) and the
 from source in a fresh checkout with no compiled proof objects.
 The processor simulations and compiler proofs are independent checks.
 
-The [input list](evidence.json) identifies 917 files. The archive records
-the following revisions in `results/tools.txt`.
+The [input list](evidence.json) identifies 913 files. The `sable-2` record
+contains the 13 SAT logs and the results of 13 deliberate faults.
+The four processor monitors read `src/sable.v`. The nine arithmetic
+monitors read `formal/rtl/numeric_test.v`. Their 229 assertions include
+the 24 instruction checks now in `test/protocol.v`. The optional
+comparison with Git history is outside the release checks.
 
-* The parallel RTL runs used the WG runner at `1352ead`. The simulator
-  binary for the routed gates also matched a separate build from the
-  package byte for byte.
-* Six inputs changed between `1352ead` and `1b477c1`. These affect the
-  proof of the collector threshold, the single-candidate proof generator
-  and the archive checks.
-* The clean proof build uses `ecaa827`. Its only change from `1b477c1` is the
-  [receipt corpus reporter](../corpus/prove.py), which runs separately
-  from `rocq-sable`. It imports `RapidCalls` before printing assumptions
-  so that Coq qualifies names as it does in the other audits. The
-  archive includes the diff, the 48 commands and their new reports.
-  The assumption inventory and proof terms are unchanged. All three
-  revisions have identical simulator code, WG inputs, physical artifacts,
-  processor, boot program and external services.
-* The full evaluator gate replays used `b1cc6e0` and `a4cf594`. These
-  revisions add only documentation to `ecaa827`. Each run identifies
-  the gate simulator, private store, receipt checker, RTL and both
-  firmware files by digest in `results/tree-pins.txt`.
+The Kôika rules, both generated modules, WasmCert patches, firmware,
+proof statements and physical inputs are unchanged from `e71be05`.
+The main proof and all three RTL suites ran on a machine with a
+four-CPU quota. A second machine with 32 vCPUs and 64 GiB of RAM ran
+the WG certificates, additional kernel replays and two of the gate
+suites. Both machines used the same freshly compiled libraries.
+We checked file digests on transfer, including the powered netlist
+and GDS extracted from the packaged route. The local inventory also
+checks the archive containing those two files.
+
+The simulator, private store, receipt checker, RTL and firmware digests
+appear in `results/tree-pins.txt`. See `results/tools.txt` for the
+toolchain, division of work and provenance of the historical checkpoints.
+The wall time of the main proof excludes the independent tests and
+replays. The [cost breakdown](../../docs/results.md#replay-costs-and-coverage)
+reports separate CPU measurements for the WG proof commands.
 
 After setting `PDK_ROOT` and `CORE` as described in the
 [verification guide](../../docs/verification.md), run these commands
@@ -63,6 +67,7 @@ from the root. Only the last two commands need the WG test files.
 ```sh
 make release-evidence
 make release-signoff
+make mutations
 python3 formal/scripts/measure.py build/resources.json rocq-sable JOBS=1
 wat2wasm formal/pilot/add.wat -o build/add.wasm
 make rocq-tree-attest CERT_INPUT=build/add.wasm CERT_CALLS='[["add"]]'
@@ -129,6 +134,8 @@ the unexpected opcode.
 ```sh
 tar -tJf formal/release/evidence.tar.xz
 tar -xOJf formal/release/evidence.tar.xz results/resources.txt
+tar -xOJf formal/release/evidence.tar.xz sat/protocol.log | tail
+tar -xOJf formal/release/evidence.tar.xz sat/mutations.log
 tar -xOJf formal/release/evidence.tar.xz tests/Candidate.v
 tar -xOJf formal/release/evidence.tar.xz tests/candidate.json
 tar -xOJf formal/release/evidence.tar.xz tests/tree-gates.json
@@ -141,15 +148,12 @@ names checked by `coqchk`. It does not embed the compiled proof objects.
 The [build instructions](../README.md) describe reconstruction from source,
 including solver proposals and locally generated proof objects.
 
-For this build the gate runs saved one checkpoint per script. The
-observer in `results/tools.txt` copied each successful measurement before
-returning it to the parallel runner. The runner executed every script
-and merged its results in the original file order. Before archiving,
-we compared all 219 checkpoints against the WG source digests, checked
-that the guest clocks, opcodes and outcomes agreed across the three
-modes for each script, and recombined them to reproduce the three RTL
-reports byte for byte. To inspect the observations and process CPU times,
-extract the JSON lines from the end of the gate log.
+The three refreshed gate reports match the corresponding RTL reports
+byte for byte. The gate log also preserves 219 per-script checkpoints
+from `e71be05` for comparison. These give individual CPU times and
+clock counts for the same WG inputs and simulator. The observer in
+`results/tools.txt` recorded them before the parallel runner merged
+the results. Extract the historical records from the end of the log.
 
 ```sh
 tar -xOJf formal/release/evidence.tar.xz results/gate-spec.txt | sed -n 's/^script //p'
@@ -158,14 +162,12 @@ tar -xOJf formal/release/evidence.tar.xz results/gate-spec.txt | sed -n 's/^scri
 `make release-evidence` checks the log digests and the complete reports.
 The per-script checkpoints are additional records for review.
 
-The extracted evaluator service used six disjoint batches. The
-records in `results/tree-sessions.txt` give both the individual runs
-and the combined check. Two batches retain the completed scripts from
-interrupted longer sweeps. The [combiner](../corpus/tree_profile.py)
-reconstructs the file list and import catalogs, rejects duplicate or
-missing measurements and compares all rows to the frozen profile.
-The other profile, pin and publication tests in `results/tree-pins.txt`
-use the final collection threshold of 65,536 slots.
+The [extracted evaluator sweep](../corpus/tree_profile.py) reconstructs
+the file list and import catalogs. It checks the indexed service against
+the frozen profile for all 2,527 binaries. See `results/tree-sessions.txt`
+for the sweep and session tests, and `tests/indexed.jsonl` for the rows.
+The profile, pin and publication tests in `results/tree-pins.txt` use
+the final collection threshold of 65,536 slots.
 
 For the addition example, compare `tests/add.wasm` with the bytes in
 `tests/Candidate.v`. The file `tests/candidate.json` records the binary
@@ -216,6 +218,23 @@ overlap. The values describe this build on a shared machine.
 | `assumptions` | Reports for the same builds, including the board, both guest clients, and the digital switch traces |
 | `tests` | The pilot's `add.wasm`, `Candidate.v` and `candidate.json`, direct, receipt and evaluator-profile WG reports at RTL and routed gates, the extracted closed-module station report and the indexed measurements |
 | `results` | Test summaries, prechecks, mutations, tool versions and resource measurements |
+| `sat` | Log for each generated-RTL monitor plus the complete mutation results |
+
+To collect the Yosys logs after `make mutations`, use the monitor names
+from the evidence checker. The Makefile uses hyphens in targets and
+reserves the log name `formal` for the protocol monitor.
+
+```sh
+mkdir -p build/review/sat
+python3 - <<'PY'
+from pathlib import Path
+from shutil import copyfile
+from formal.release.evidence import SAT
+for name in [*SAT, "mutations"]:
+    target = "formal" if name == "protocol" else name.replace("_", "-")
+    copyfile(Path("build") / (target + ".log"), Path("build/review/sat") / (name + ".log"))
+PY
+```
 
 Keep the JSON file from the timing command as `results/resources.txt`.
 Use the [extracted controller sweep](../corpus/arena.md#splitting-the-extracted-service-test)

@@ -62,22 +62,13 @@ def match(reference, mapped):
     result = {}
     for gate_q, (_, aliases) in mapped.items():
         candidates = {names[n] for n in aliases if n in names}
-        if candidates:
-            require(len(candidates) == 1, f"ambiguous register {aliases}")
-            q = candidates.pop()
-            require(q not in result, f"duplicate match {aliases}")
-            result[q] = gate_q
-
-    # Yosys infers a small registered decode ROM without public RTL names.
-    # Its bit order is preserved in the synthesized instance numbering.
-    left = sorted((min(reference[q][1]), q) for q in set(reference) - set(result))
-    right = sorted((min(s for s in mapped[q][1] if s.endswith(".Q")), q)
-                   for q in set(mapped) - set(result.values()))
-    require(len(left) == len(right) and all("proc_rom" in name for name, q in left),
-            "unmatched state elements or different encoding")
-    print(f"Matched {len(result)} named and {len(left)} ROM state bits")
-    for (_, q), (_, gate_q) in zip(left, right):
+        require(candidates, f"unmatched register {aliases}")
+        require(len(candidates) == 1, f"ambiguous register {aliases}")
+        q = candidates.pop()
+        require(q not in result, f"duplicate match {aliases}")
         result[q] = gate_q
+    require(result.keys() == reference.keys(), "incomplete register mapping")
+    print(f"Matched {len(result)} named state bits")
     return result
 
 

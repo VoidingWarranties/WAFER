@@ -1,11 +1,12 @@
 # SPDX-License-Identifier: Apache-2.0
-read_verilog src/integer.v src/float.v src/numeric.v
+read_verilog formal/rtl/numeric_test.v
 hierarchy -check -top wasm_numeric
 proc
-expose wasm_numeric/w:state wasm_numeric/w:a wasm_numeric/w:b wasm_numeric/w:ea wasm_numeric/w:eb wasm_numeric/w:sign wasm_numeric/w:subtract wasm_numeric/w:sticky
+expose wasm_numeric/w:num_state wasm_numeric/w:num_a wasm_numeric/w:num_b wasm_numeric/w:num_ea wasm_numeric/w:num_eb wasm_numeric/w:num_sign wasm_numeric/w:num_subtract wasm_numeric/w:num_sticky
 read_verilog -formal test/fp_setup.v
 prep -flatten -top fp_setup
 chformal -lower
 memory_map
 opt_clean
+check -assert
 sat -seq 2 -prove-asserts -verify -show op,state,prev,x,y,a,b,ea,eb,sign,result,fault,done,next,answer

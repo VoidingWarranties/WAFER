@@ -11,7 +11,7 @@ module bitops(input wire clk, reset, start, input wire [63:0] x,y);
     wire [1:0] fault;
     wire done;
     wasm_numeric dut(.clk(clk),.reset(reset),.start(start),.op(op),.x(x),.y(y),
-                     .state(state),.a(a),.count(count),.hits(hits),
+                     .num_state(state),.num_a(a),.num_count(count),.num_hits(hits),
                      .result(result),.done(done),.fault(fault));
 
     localparam IDLE=0, FINISH=15, COUNT=17, SHIFT=18;

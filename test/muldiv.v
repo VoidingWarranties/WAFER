@@ -11,7 +11,7 @@ module muldiv(input wire clk, reset, start);
     wire [1:0] fault;
     wire done,sign;
     wasm_numeric dut(.clk(clk),.reset(reset),.start(start),.op(op),.x(x),.y(y),
-                     .state(state),.a(a),.b(b),.c(c),.count(count),.sign(sign),
+                     .num_state(state),.num_a(a),.num_b(b),.num_c(c),.num_count(count),.num_sign(sign),
                      .result(result),.done(done),.fault(fault));
 
     localparam IDLE=0, PRODUCT=5, FINISH=15, NEG_A=19, NEG_B=20,

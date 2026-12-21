@@ -18,7 +18,7 @@ HERE = Path("formal/release")
 CORPUS = Path("formal/corpus")
 INDEX = "evidence.json"
 ARCHIVE = "evidence.tar.xz"
-VERSION = "sable-1"
+VERSION = "sable-2"
 ROOTS = ("Makefile", "info.yaml", "src", "boot", "board", "fpga", "examples", "formal",
          "test", "tools", "docs/opcodes.md")
 ASSUMPTIONS = {
@@ -28,6 +28,12 @@ ASSUMPTIONS = {
 }
 REPORTS = ("direct", "direct-gates", "receipt", "receipt-gates", "tree", "tree-gates",
            "station")
+# Assertions per sample in each generated-RTL monitor. Keep these independent
+# of the scripts so accidentally dropping an assertion invalidates the record.
+CORE_SAT = {"protocol": 34, "transfer": 21, "encoding": 20, "control": 46}
+NUMERIC_SAT = {"progress": 6, "fast_numeric": 5, "bitops": 9, "muldiv": 27,
+               "trunc": 13, "fp_setup": 9, "integral": 3, "fp_steps": 32, "rounding": 4}
+SAT = CORE_SAT | NUMERIC_SAT
 REQUIRED = ("precheck", "physical", "functional", "regression", "fpga", "gate-spec",
             "tree-pins", "tree-sessions", "mutations", "tools", "resources")
 SUCCESS = b"Modules were successfully checked"
@@ -190,6 +196,29 @@ def reports(blobs):
             "tree_service": reports["tree"]["boot_store"]}
 
 
+def rtl_checks(blobs):
+    """Check the two generated frontend inputs and every SAT time step."""
+    for name, count in SAT.items():
+        log = blobs[f"sat/{name}.log"]
+        source = b"src/sable.v" if name in CORE_SAT else b"formal/rtl/numeric_test.v"
+        marker = b"Executing Verilog-2005 frontend: "
+        inputs = [line.split(marker)[1] for line in log.splitlines() if marker in line]
+        demand(inputs == [source, f"test/{name}.v".encode()], f"wrong SAT inputs for {name}")
+        steps = log.split(b"Setting up time step ")[1:]
+        depth = 5 if name == "fast_numeric" else 2
+        demand(len(steps) == depth and all(
+            step.startswith(f"{i}:".encode()) and step.count(b"Import proof for assert:") == count
+            for i, step in enumerate(steps, 1)), f"missing SAT assertions for {name}")
+        demand(b"SAT proof finished - no model found: SUCCESS!" in steps[-1]
+               and b"End of script." in steps[-1], f"incomplete SAT proof for {name}")
+    rows = blobs["sat/mutations.log"].splitlines()
+    detected = [r.split()[1].decode() for r in rows
+                if r.startswith(b"PASS ") and b" detected " in r]
+    demand(len(rows) == len(SAT) and sorted(detected) == sorted(SAT),
+           "missing or duplicate RTL mutation")
+    return {"monitors": len(SAT), "assertions": sum(SAT.values()), "mutations": len(detected)}
+
+
 def summaries(blobs):
     markers = {
         "precheck": [b"Precheck passed"],
@@ -223,6 +252,7 @@ def verify_logs(path):
     fixed.update(f"tests/{k}.json" for k in REPORTS)
     fixed.update(("tests/indexed.jsonl", "tests/add.wasm", "tests/Candidate.v", "tests/candidate.json"))
     fixed.update(f"results/{k}.txt" for k in REQUIRED)
+    fixed.update(f"sat/{k}.log" for k in (*SAT, "mutations"))
     seen, blobs = {}, {}
     with tarfile.open(path, "r|xz") as contents:
         for item in contents:
@@ -264,7 +294,7 @@ def verify_logs(path):
                             str(file), str(count)], check=True, stdout=subprocess.DEVNULL)
     summaries(blobs)
     return {"logs": seen, "required_declarations": originals, "assumption_reports": ASSUMPTIONS,
-            "archive": checksum(path), "regressions": reports(blobs)}
+            "archive": checksum(path), "regressions": reports(blobs), "rtl": rtl_checks(blobs)}
 
 
 def pack(folder, output):
@@ -298,6 +328,7 @@ def check(output):
     print(len(pinned["sources"]), "inputs,", len(pinned["logs"]), "logs,",
           sum(ASSUMPTIONS.values()), "assumption reports")
     print("Required declarations", pinned["required_declarations"])
+    print("Generated RTL", pinned["rtl"])
     print("Matched all three WG RTL and gate reports")
 
 

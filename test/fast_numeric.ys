@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
-read_verilog -formal src/integer.v src/float.v src/numeric.v test/fast_numeric.v
+read_verilog -formal formal/rtl/numeric_test.v test/fast_numeric.v
 prep -flatten -top fast_numeric
 chformal -lower
 memory_map
 opt_clean
+check -assert
 sat -seq 5 -prove-asserts -verify -show phase,checked,op,x,y,reference,result,fault,done

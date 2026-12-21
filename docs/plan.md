@@ -4,7 +4,7 @@
 
 **Goal.** Build a Tiny Tapeout processor whose behavior can be checked in Rocq, from an untrusted WebAssembly binary through execution on the exact SKY130 layout submitted for the project.
 
-Start from the working Sable core (`tt_um_wasm1_sable`). Keep its byte bus, single clock and external storage. Put the validator and loader in a fixed WebAssembly boot program that runs on the same processor as the guest. Keep the current Verilog design available for comparison throughout the rewrite.
+Start from the working Sable core (`tt_um_wasm1_sable`). Keep its byte bus, single clock and external storage. Put the validator and loader in a fixed WebAssembly boot program that runs on the same processor as the guest. Use Git history for [comparisons with the original Verilog](verification.md#historical-comparison).
 
 ### Architecture decisions
 
@@ -81,7 +81,7 @@ WasmCert v1.0 declares Coq 8.16–8.17. Kôika documents 8.18. Current SMTCoq ta
 
 ## 04. The processor in Kôika
 
-**B · Processor.** Make typed Kôika rules the source of truth. Generate Verilog for synthesis. Keep the hand-written Verilog-2005 implementation as a reference. A separate SystemVerilog or VerilRocq rewrite would duplicate the implementation work.
+**B · Processor.** Make typed Kôika rules the source of truth. Generate Verilog for synthesis. Use the pre-rewrite Verilog in Git history for optional cycle comparisons. Run the SAT monitors and fault tests directly on the generated RTL.
 
 ### Retain the physical interface
 
@@ -300,14 +300,14 @@ Retain the existing Yosys SAT checks for decode, transfers, control, arithmetic 
 
 ### Project evidence
 
-Paths below are relative to the Sable checkout. The reference source revision is `b776644`. The saved layout was hardened at `eaa9956` using LibreLane 3.0.17 and open_pdks `8afc8346`. Re-pin all artifacts for the new design.
+Paths below are relative to the Sable checkout. The pre-rewrite source and measurements are available at `5651a31`. The [release manifest](../formal/release/route.json) pins the Kôika design, layout, tools and PDK.
 
 | Question | Primary source |
 |---|---|
-| What runs on the chip? | `docs/architecture.md`, `src/project.v`, `src/numeric.v`, `src/integer.v`, `src/float.v` |
+| What runs on the chip? | `docs/architecture.md`, `formal/rtl/Processor.v`, `src/sable.v` |
 | What does the environment provide? | `docs/bus.md`, `tools/sable.py`, `fpga/README.md`, `fpga/sable_store.v` |
 | Which checks already exist? | `docs/verification.md`, `docs/implementation.md`, `test/`, `Makefile` |
-| How was this layout checked? | `tt_submission/resolved.json`, `runs/wokwi/54-odb-cellfrequencytables/cell.rpt`, saved Magic extraction and Netgen LVS logs in steps 65 and 67 |
+| How was this layout checked? | [Packaged route and signoff](../formal/release/README.md), [independent Magic and Netgen check](../formal/physical/README.md), [proof and test logs](../formal/release/evidence.md) |
 
 ### Specifications and proof tools
 

@@ -17,12 +17,38 @@ class ReleaseEvidence(unittest.TestCase):
     def setUpClass(cls):
         cls.source = review.read(review.HERE / review.INDEX)["sources"]
         cls.reports = {}
+        cls.sat = {}
         with tarfile.open(review.HERE / review.ARCHIVE, "r|xz") as archive:
             for item in archive:
                 if item.isfile() and item.size <= 8*1024**2 and item.name.startswith("tests/"):
                     cls.reports[item.name] = archive.extractfile(item).read()
                 if item.name == "assumptions/candidate.log":
                     cls.candidate_audit = archive.extractfile(item).read()
+                if item.name.startswith("sat/"):
+                    cls.sat[item.name] = archive.extractfile(item).read()
+
+    def test_wrong_sat_input(self):
+        bad = self.sat.copy()
+        key = "sat/protocol.log"
+        bad[key] = bad[key].replace(b"src/sable.v", b"src/other.v")
+        with self.assertRaisesRegex(ValueError, "wrong SAT inputs for protocol"):
+            review.rtl_checks(bad)
+
+    def test_lost_assertion(self):
+        bad = self.sat.copy()
+        key = "sat/fast_numeric.log"
+        bad[key] = bad[key].replace(b"Import proof for assert:", b"", 1)
+        with self.assertRaisesRegex(ValueError, "missing SAT assertions for fast_numeric"):
+            review.rtl_checks(bad)
+
+    def test_repeated_mutation(self):
+        bad = self.sat.copy()
+        key = "sat/mutations.log"
+        rows = bad[key].splitlines()
+        rows[0] = rows[1]
+        bad[key] = b"\n".join(rows)
+        with self.assertRaisesRegex(ValueError, "duplicate RTL mutation"):
+            review.rtl_checks(bad)
 
     def test_rtl_stamp(self):
         stale = self.source.copy()

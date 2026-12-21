@@ -12,7 +12,7 @@ module integral(input wire clk, reset, start);
     wire sign,done;
     wire [1:0] fault;
     wasm_numeric dut(.clk(clk),.reset(reset),.start(start),.op(op),.x(x),.y(y),
-                     .state(state),.a(a),.ea(ea),.sign(sign),
+                     .num_state(state),.num_a(a),.num_ea(ea),.num_sign(sign),
                      .done(done),.fault(fault));
 
     localparam NORMAL=8, INTEGRAL=12;

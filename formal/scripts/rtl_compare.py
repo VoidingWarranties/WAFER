@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Cycle-exact diagnostic between the two RTLs, before FSM recoding.
+"""Optional cycle-exact diagnostic against the pre-Kôika Git snapshot.
 
 Compare all pins and all D inputs for arbitrary matching register states,
 including illegal states. Replace every X in inferred task muxes with its
@@ -11,10 +11,11 @@ import json
 from pathlib import Path
 import shutil
 import subprocess
+from tempfile import TemporaryDirectory
 
 TOP = "tt_um_wasm1_sable"
 ROOT = Path("build/rocq")
-REFERENCE = ["src/integer.v", "src/float.v", "src/numeric.v", "src/project.v"]
+REFERENCE = "5651a31679f816ec8b1ce410a7d3b9c7f44621e3"
 OUT = ROOT / "cec"
 
 
@@ -32,6 +33,23 @@ def read(label, sources):
     yosys(label, f"read_verilog {' '.join(sources)}; hierarchy -check -top {TOP}; "
                  f"proc -norom; flatten; opt_clean; check -assert; write_json {path}")
     return json.loads(path.read_text())["modules"][TOP]
+
+
+def historical_core():
+    """Materialize only the four reference blobs, without checking out a branch."""
+    with TemporaryDirectory(dir=OUT) as directory:
+        files = []
+        for name in ("integer.v", "float.v", "numeric.v", "project.v"):
+            blob = f"{REFERENCE}:src/{name}"
+            result = subprocess.run(["git", "cat-file", "blob", blob], stdout=subprocess.PIPE)
+            if result.returncode:
+                raise SystemExit(f"Missing historical source {blob}. Run this optional check "
+                                 f"in a full clone or run 'git fetch origin {REFERENCE}'.")
+            path = Path(directory) / name
+            path.write_bytes(result.stdout)
+            files.append(str(path))
+        print(f"Comparing with Git revision {REFERENCE}", flush=True)
+        return read("old", files)
 
 
 def cut(module):
@@ -114,7 +132,7 @@ def main():
     abc = shutil.which("yosys-abc") or shutil.which("berkeley-abc")
     require(abc, "missing ABC")
     OUT.mkdir(parents=True, exist_ok=True)
-    gold = read("old", REFERENCE)
+    gold = historical_core()
     impl = read("new", [args.candidate])
     align(gold, impl)
     n = expose(gold)

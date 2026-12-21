@@ -23,7 +23,8 @@ python3 formal/release/plot.py
 ```
 
 The renderer checks the input digest and writes `build/wiring.png`.
-For the older floorplan, see the [reference build](reference-implementation.md).
+The [original floorplan and measurements](https://github.com/VoidingWarranties/formal-wasm-asic/blob/5651a31679f816ec8b1ce410a7d3b9c7f44621e3/docs/implementation.md)
+are available in Git history for comparison.
 
 ### Template and shuttle space
 

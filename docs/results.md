@@ -49,7 +49,7 @@ invocation. For example, it counts 470,823 clocks for the C loader and
 | [Plan](plan.md) | Implementation and evidence | Scope |
 |---|---|---|
 | A · Toolchain | [Addition pilot](../formal/README.md#replaying-the-pilot), stalled transfers, mapped logic and a flipped output | Coq 8.18.0, WasmCert v1.0, Kôika, SMTCoq and pinned dependencies |
-| B · Processor | [Hardware and schedule](../formal/rtl/Processor.v), [synthesis input](../src/sable.v), [reference comparison](../formal/scripts/rtl_compare.py) | 623 logical state bits and 24 output and enable bits. The reference RTL and SAT harnesses remain available. |
+| B · Processor | [Hardware and schedule](../formal/rtl/Processor.v), [synthesis input](../src/sable.v), [SAT checks](verification.md#proof-and-simulation) | 623 logical state bits and 24 output and enable bits. The 13 monitors check generated RTL directly. |
 | C · Execution | [Opcode and fault map](opcodes.md), [instruction progress](../formal/theories/Execution.v), [observable prefixes](../formal/theories/Behavior.v) | Original instructions and immediate bytes, numeric results, traps and external effects. Exhaustion and service failures have separate outcomes. |
 | D · Boot | [Compiler and firmware proof](../formal/compiler/README.md), [binary decoding](../formal/theories/Binary.v), [module validation](../formal/theories/Mvp.v), [installation](../formal/theories/Install.v) | The 308-byte [Wasm evaluator](../boot/eval.wasm) and [22,178-pair program](../boot/prepare.rom) implement the decision procedure. A private service supplies the tree and stack operations. |
 | E · Integration | [Indexed storage and handoff](../formal/theories/SableProof.v), [guard circuit](../formal/guard/README.md), [linked clients](../formal/theories/HostedSystem.v) | Closed modules, an executable typed host, and existing stores under a matching catalog and service contract. Includes imported starts and re-exports. |
@@ -90,15 +90,16 @@ Different experiments deliberately use different state lifetimes.
   3,277,935,135 processor clocks running the C loader. The evaluator
   profile accelerates preparation by simulating the storage operations.
   Its live catalogs require 33,717,776,885 operations. Only guest clocks
-  are counted in that profile's processor simulation. Running the same
-  three tests with three workers produced byte-identical reports to the
-  single-worker runs, including per-script counts and opcode coverage.
+  are counted in that profile's processor simulation. The refreshed
+  reports match the previous single-worker and three-worker results
+  byte for byte, including per-script counts and opcode coverage.
 * **Routed gates.** All three configurations also passed the full suite
   with the routed netlist driving the bus. The [pin driver](../test/pins.cpp)
   compared all 24 output and enable bits against the RTL on each
   rising edge. The three runs total 5,501,586,324 edges, including
-  repeated guest executions. The [219 individual script records](../formal/release/evidence.md#inspect-individual-logs)
-  reproduce the RTL reports byte for byte.
+  repeated guest executions. Each full report matches the corresponding
+  RTL report byte for byte. The [219 earlier per-script measurements](../formal/release/evidence.md#inspect-individual-logs)
+  also recombine to produce the same results.
 * **Extracted controller.** The [standalone service](../formal/station/README.md)
   ran 2,365 binaries and 16,181 actions with no failures. The run took
   3,344,831,925 clocks, including 66,414,683 stalls. This test skips
@@ -237,14 +238,15 @@ and [shared scripts](../formal/corpus/shared.md).
 
 ### Replay costs and coverage
 
-The clean `make -s rocq-sable JOBS=1` run at `ecaa827` completed in
-10 h 44 min 37 s on a machine sharing four CPUs with other tests.
-It used 3.65 CPU hours. The largest child reached 4.10 GiB of resident
+The clean `make -s rocq-sable JOBS=2` run for `sable-2` completed in
+3 h 24 min 24 s while sharing a four-CPU quota with other tests.
+It used 1.94 CPU hours. The largest child reached 5.27 GiB of resident
 memory. This includes rebuilding the pinned tools and replaying the
-main proof. Concurrent jobs may need substantially more memory.
+main proof. Concurrent jobs can need substantially more memory.
 
-The independent WG builds recorded 914 timed proof commands. Together
-they used 20.34 CPU hours. This excludes imports, work outside the timed
+The independent WG builds ran on a second machine with 32 vCPUs and
+64 GiB of RAM. Their 914 timed proof commands used 14.96 CPU hours
+across overlapping jobs. This excludes imports, work outside the timed
 commands, linking and the independent kernel replay. The [archive](../formal/release/evidence.md#inspect-individual-logs)
 includes the breakdown in `results/resources.txt`.
 
@@ -256,7 +258,7 @@ includes the breakdown in `results/resources.txt`.
 | WG evaluator costs and sessions | 49 | 86 |
 | Shared scripts | 1 | 44 |
 
-The [index](../formal/release/evidence.json) binds 917 inputs. It
+The [index](../formal/release/evidence.json) binds 913 inputs. It
 requires 148 declaration checks across the five replays and 677
 assumption reports. Three declarations occur in both the main proof
 and the evaluator replay, giving 145 distinct required names.

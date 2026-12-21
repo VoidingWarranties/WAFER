@@ -10,7 +10,8 @@ The [schedule](../formal/rtl/Processor.v) samples the pins before a
 simultaneous update of the bus, instruction and arithmetic state. The
 53 instruction phases and 24 arithmetic states share one clock. The
 Tiny Tapeout flow reads [the generated Verilog](../src/sable.v).
-The earlier Verilog source remains a comparison target for `make compare-rtl`.
+The arithmetic tests use [a standalone numeric module](../formal/rtl/numeric_test.v)
+generated from the same Kôika rules. Only the full processor enters synthesis.
 
 ```text
      external store / host                     Tiny Tapeout macro

@@ -114,8 +114,7 @@ $(RUN)/rtl/libsable.so: $(B)/sable.v test/pins.cpp
 	verilator -cc --exe --build -j $(JOBS) -CFLAGS "-fPIC" -LDFLAGS "-shared" \
 	  --Mdir $(RUN)/rtl --top-module $(TOP) $< $(abspath test/pins.cpp) -o libsable.so
 
-# Use the same pin driver in an isolated build tree. Do not replace the
-# reference libraries, generated test modules, or the saved WG report.
+# Test regenerated RTL without replacing the checked-in build's reports.
 $(B)/tools/run.py: tools/run.py
 	mkdir -p $(B)/tools
 	cp $< $@

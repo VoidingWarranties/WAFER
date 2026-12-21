@@ -11,8 +11,8 @@ module fp_setup(input wire clk, reset, start);
     wire sign,subtract,sticky,done;
     wire [1:0] fault;
     wasm_numeric dut(.clk(clk),.reset(reset),.start(start),.op(op),.x(x),.y(y),
-                     .state(state),.a(a),.b(b),.ea(ea),.eb(eb),.sign(sign),
-                     .subtract(subtract),.sticky(sticky),
+                     .num_state(state),.num_a(a),.num_b(b),.num_ea(ea),.num_eb(eb),.num_sign(sign),
+                     .num_subtract(subtract),.num_sticky(sticky),
                      .result(result),.done(done),.fault(fault));
 
     localparam IDLE=0, UNPACK=1, ORDER=2, NORMAL=8,

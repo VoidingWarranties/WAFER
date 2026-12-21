@@ -1,7 +1,12 @@
 # SPDX-License-Identifier: Apache-2.0
-read_verilog -formal -DSABLE_FORMAL src/integer.v src/float.v src/numeric.v src/project.v test/protocol.v
+read_verilog src/sable.v
+hierarchy -check -top tt_um_wasm1_sable
+proc
+expose tt_um_wasm1_sable/w:state tt_um_wasm1_sable/w:resume tt_um_wasm1_sable/w:op tt_um_wasm1_sable/w:aux tt_um_wasm1_sable/w:data tt_um_wasm1_sable/w:y tt_um_wasm1_sable/w:pages tt_um_wasm1_sable/w:max_pages tt_um_wasm1_sable/w:sp tt_um_wasm1_sable/w:num_done tt_um_wasm1_sable/w:trap_code tt_um_wasm1_sable/w:header tt_um_wasm1_sable/w:address
+read_verilog -formal test/protocol.v
 prep -flatten -top protocol
 chformal -lower
 memory_map
 opt_clean
+check -assert
 sat -seq 2 -prove-asserts -verify

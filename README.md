@@ -93,12 +93,17 @@ For the evaluator use `--tree-boot` after `make sim tree-store`.
 These simulations use Python backing stores. The [standalone services](formal/station/README.md)
 use controllers extracted from Rocq and the external Verilog firewall.
 
-## Reference results
+## Verification results
 
-The original hand-written Verilog remains available for comparisons.
-The [reference figures](docs/sable-figures.pdf) and [interactive placement
-explorer](docs/sable-explorer.svg) show that earlier revision. Download
-the explorer and open it in a browser to highlight individual units.
+Kôika is the only processor source. `make formal` runs 13 Yosys SAT
+checks with 229 assertions against the generated processor and its
+numeric test module. `make mutations` runs those checks first, then
+requires a counterexample for one injected fault per monitor. These
+checks work in a shallow checkout or a source archive.
+
+For the original state encoding and schedule, [an optional Git
+comparison](docs/verification.md#historical-comparison) checks the
+generated RTL against the processor at `5651a31`.
 
 The RTL and loader passed all **19,270 commands** in the 73 WG 1.0 core
 tests. Repeating the suite with the routed gate logic produced identical
@@ -243,14 +248,17 @@ the core. The implementation has these finite resource limits.
 | [formal/theories](formal/theories) | Rocq proofs from binary decoding through execution and physical implementation |
 | [formal/compiler](formal/compiler) | Verified evaluator, image generation and indexed storage |
 | [formal/corpus](formal/corpus) | Reproducible inputs and concrete execution certificates |
-| [src/project.v](src/project.v), [numeric.v](src/numeric.v), [integer.v](src/integer.v), [float.v](src/float.v) | Hand-written reference RTL for equivalence and SAT harnesses |
+| [formal/rtl/numeric_test.v](formal/rtl/numeric_test.v) | Generated numeric module for SAT checks, differential tests and TestFloat |
+| [test](test/) | Processor and numeric monitors, mutation tests, simulation and signoff checks |
 | [tools/sable.py](tools/sable.py) | Module loader, linker and reference backing store |
 | [fpga/sable_store.v](fpga/sable_store.v) | Optional external hardware backing store |
 | [info.yaml](info.yaml) and [src/config.json](src/config.json) | Pinout, source manifest, die size selection and physical constraints |
 
 The repository follows the Apache-2.0 Tiny Tapeout Sky130 Verilog
 template. It includes RTL, GDS, precheck, gate-level and datasheet workflows,
-plus a separate core test workflow. Before submission, set the author
+plus a separate core test workflow. Each branch builds the layout and
+runs the hardware checks. Only the default branch deploys the layout
+viewer to GitHub Pages. Before submission, set the author
 and optional Discord handle in `info.yaml`, confirm the project name is
 available, and check the target shuttle's current template and tile budget.
 Run the workflows on the exact revision to be submitted. This project

@@ -97,14 +97,14 @@ $(NUMERIC_PROOFS) $(CONTROL_PROOFS):
 	yosys -ql build/$@.log test/$(subst -,_,$@).ys
 	grep SUCCESS build/$@.log
 
-mutations:
+# A failing monitor is only a useful control after the clean RTL passed.
+mutations: formal
 	mkdir -p build
 	python3 test/mutations.py > build/mutations.log 2>&1 || { cat build/mutations.log; exit 1; }
 	cat build/mutations.log
 
-# The legacy internal-signal harnesses run on the retained reference.
-# Compare every D input and pin against the generated implementation.
-formal: $(NUMERIC_PROOFS) $(CONTROL_PROOFS) compare-rtl
+# Check the generated core and its numeric view without requiring Git history.
+formal: $(NUMERIC_PROOFS) $(CONTROL_PROOFS)
 	mkdir -p build
 	yosys -ql build/formal.log test/protocol.ys
 	grep SUCCESS build/formal.log
@@ -201,6 +201,7 @@ rocq-pilot:
 rocq-audit:
 	$(MAKE) -f formal/Makefile audit
 
+# Optional diagnostic for the original, cycle-compatible architecture.
 .PHONY: compare-rtl rocq-rtl rocq-update
 compare-rtl:
 	python3 formal/scripts/rtl_compare.py --candidate src/sable.v

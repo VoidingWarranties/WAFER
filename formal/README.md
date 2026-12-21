@@ -1,8 +1,8 @@
 # Sable proof build
 
 The [implementation plan](../docs/plan.md) defines the target and its
-acceptance criteria. Development outputs live under `build/rocq`. The
-hand-written reference files remain available alongside generated RTL.
+acceptance criteria. Development outputs live under `build/rocq`.
+The [Kôika source](rtl/) generates both RTL modules.
 
 ## Which theorem to replay
 
@@ -170,17 +170,19 @@ The following targets keep generated files and reports under
 `TESTFLOAT_GEN` to the Berkeley generator.
 
 ```sh
-make -f formal/Makefile rtl-equiv
 make -f formal/Makefile numeric testfloat integration differential limits spec
 ```
 
-The RTL comparison cuts both designs at all 623 state bits before
+`make formal` and `make mutations` check the two generated files directly.
+For an optional [historical comparison](../docs/verification.md#historical-comparison),
+use `make compare-rtl` on the checked-in processor or
+`make -f formal/Makefile rtl-equiv` on a freshly emitted processor.
+The comparison cuts both designs at all 623 state bits before
 recoding. It checks a bijection, a common rising edge, all 24 pins and
 all D inputs for arbitrary states and inputs using Yosys and ABC.
 Each X introduced by the reference task multiplexers gets an independent
 input. Swapping two D outputs must fail. This is an additional diagnostic
-outside the Coq kernel. The original internal SAT harnesses continue to
-run on the hand-written sources through `make formal`.
+outside the Coq kernel.
 
 The first generated build passed 792,612 numeric comparisons, 1,316,640
 Berkeley TestFloat inputs, nine integration tests, 100 stateful exports,
