@@ -98,8 +98,7 @@ Different experiments deliberately use different state lifetimes.
   compared all 24 output and enable bits against the RTL on each
   rising edge. The three runs total 5,501,586,324 edges, including
   repeated guest executions. Each full report matches the corresponding
-  RTL report byte for byte. The [219 earlier per-script measurements](../formal/release/evidence.md#inspect-individual-logs)
-  also recombine to produce the same results.
+  RTL report byte for byte.
 * **Extracted controller.** The [standalone service](../formal/station/README.md)
   ran 2,365 binaries and 16,181 actions with no failures. The run took
   3,344,831,925 clocks, including 66,414,683 stalls. This test skips
@@ -238,17 +237,17 @@ and [shared scripts](../formal/corpus/shared.md).
 
 ### Replay costs and coverage
 
-The archived `sable-2` run of the main proof completed in
-3 h 24 min 24 s while sharing a four-CPU quota with other tests.
-It used 1.94 CPU hours. The largest child reached 5.27 GiB of resident
-memory. This includes rebuilding the pinned tools and replaying the
-main proof. Concurrent jobs can need substantially more memory.
+The archived `wafer-1` run of the main proof completed in
+20 min 43 s with parallel jobs on a shared machine with 32 vCPUs and
+64 GiB of RAM. It used 1.42 CPU hours. The largest child reached
+5.66 GiB of resident memory. This includes rebuilding the pinned tools
+and replaying the main proof. Concurrent jobs can need substantially
+more memory.
 
-The independent WG builds ran on a second machine with 32 vCPUs and
-64 GiB of RAM. Their 914 timed proof commands used 14.96 CPU hours
-across overlapping jobs. This excludes imports, work outside the timed
-commands, linking and the independent kernel replay. The [archive](../formal/release/evidence.md#inspect-individual-logs)
-includes the breakdown in `results/resources.txt`.
+The WG builds ran on the same machine. The [archive](../formal/release/evidence.md#inspect-individual-logs)
+includes the CPU times of their proof commands in `results/resources.txt`.
+These times exclude imports, work outside the timed commands, linking
+and the independent kernel replay.
 
 | Replay | Required declarations | Assumption reports |
 |---|---:|---:|

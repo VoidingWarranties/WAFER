@@ -2,13 +2,9 @@
 
 Run `make release-evidence` with Python 3.11 or later at the repository root.
 It reads [the index](evidence.json) and [the logs](evidence.tar.xz).
-The `sable-2` logs predate the WAFER rename. The original
-[recorded inventory](https://github.com/VoidingWarranties/WAFER/blob/a4978cd0d9221fdd20150cf92ac897c0f955b70c/formal/release/evidence.json)
-has digest `recorded_input_digest`. The current `sources` and `input_digest`
-pin the WAFER checkout separately. The archive remains byte-identical,
-including the original theorem names, SAT paths and command lines.
-The checker reports these runs as historical. Use `make rocq-wafer`
-for a fresh kernel replay of the renamed sources.
+The `wafer-1` record covers the renamed sources and the
+`tt_um_wasm1_wafer` layout. Use `make rocq-wafer` for a fresh kernel
+replay.
 
 The check covers three questions.
 
@@ -33,10 +29,6 @@ and replay in a fresh checkout to establish the theorems. A modified
 index can describe an entirely different set of results. After a change,
 the previous record is historical evidence only.
 
-Commit IDs in archived commands, paths and reports follow the rewritten
-Git history. The archive and input digests reflect those updates. The
-measurements and theorem results come from the original runs.
-
 ## Reproducing the checks
 
 The clean proof build uses the [pinned sources](../README.md) and the
@@ -44,29 +36,24 @@ The clean proof build uses the [pinned sources](../README.md) and the
 from source in a fresh checkout with no compiled proof objects.
 The processor simulations and compiler proofs are independent checks.
 
-The [input list](evidence.json) identifies 913 files. The `sable-2` record
+The [input list](evidence.json) identifies 913 files. The `wafer-1` record
 contains the 13 SAT logs and the results of 13 deliberate faults.
-The four processor monitors read `src/sable.v`, now `src/wafer.v`. The nine arithmetic
+The four processor monitors read `src/wafer.v`. The nine arithmetic
 monitors read `formal/rtl/numeric_test.v`. Their 229 assertions include
 the 24 instruction checks now in `test/protocol.v`. The optional
 comparison with Git history is outside the release checks.
 
-The archived run used the Kôika rules, generated modules, WasmCert patches,
-firmware, proof statements and physical inputs from `e71be05`.
-The main proof and all three RTL suites ran on a machine with a
-four-CPU quota. A second machine with 32 vCPUs and 64 GiB of RAM ran
-the WG certificates, additional kernel replays and two of the gate
-suites. Both machines used the same freshly compiled libraries.
-We checked file digests on transfer, including the powered netlist
-and GDS extracted from the packaged route. The local inventory also
-checks the archive containing those two files.
+One machine with 32 vCPUs and 64 GiB of RAM ran all the checks. The
+layout, the SAT proofs, the simulations and the RTL suites used `68e930d`.
+The proof builds and replays used a fresh clone of `a1eadf9`, which adds
+only the packaged route and documentation. The gate suites read the
+unpowered netlist from the same layout run. Its digest is in the route
+[manifest](route.json).
 
 The simulator, private store, receipt checker, RTL and firmware digests
 appear in `results/tree-pins.txt`. See `results/tools.txt` for the
-toolchain, division of work and provenance of the historical checkpoints.
-The wall time of the main proof excludes the independent tests and
-replays. The [cost breakdown](../../docs/results.md#replay-costs-and-coverage)
-reports separate CPU measurements for the WG proof commands.
+toolchain and the directory of each run. The [cost breakdown](../../docs/results.md#replay-costs-and-coverage)
+gives the time of the proof builds.
 
 After setting `PDK_ROOT` and `CORE` as described in the
 [verification guide](../../docs/verification.md), run these commands
@@ -148,7 +135,7 @@ tar -xOJf formal/release/evidence.tar.xz tests/Candidate.v
 tar -xOJf formal/release/evidence.tar.xz tests/candidate.json
 tar -xOJf formal/release/evidence.tar.xz tests/tree-gates.json
 tar -xOJf formal/release/evidence.tar.xz results/tree-pins.txt
-tar -xOJf formal/release/evidence.tar.xz replay/sable.log | tail
+tar -xOJf formal/release/evidence.tar.xz replay/wafer.log | tail
 ```
 
 The replay files span several large dependencies. A log contains the
@@ -156,19 +143,9 @@ names checked by `coqchk`. It does not embed the compiled proof objects.
 The [build instructions](../README.md) describe reconstruction from source,
 including solver proposals and locally generated proof objects.
 
-The three refreshed gate reports match the corresponding RTL reports
-byte for byte. The gate log also preserves 219 per-script checkpoints
-from `e71be05` for comparison. These give individual CPU times and
-clock counts for the same WG inputs and simulator. The observer in
-`results/tools.txt` recorded them before the parallel runner merged
-the results. Extract the historical records from the end of the log.
-
-```sh
-tar -xOJf formal/release/evidence.tar.xz results/gate-spec.txt | sed -n 's/^script //p'
-```
+The three gate reports match the corresponding RTL reports byte for byte.
 
 `make release-evidence` checks the log digests and the complete reports.
-The per-script checkpoints are additional records for review.
 
 The [extracted evaluator sweep](../corpus/tree_profile.py) reconstructs
 the file list and import catalogs. It checks the indexed service against
