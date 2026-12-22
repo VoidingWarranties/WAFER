@@ -44,8 +44,8 @@ proof work without this commit.
 
 ## Reproducing the tests
 
-The local test toolchain used Linux x86-64, Python 3.12, cocotb 2.1.0,
-Icarus 12 and Tiny Tapeout's Icarus 13 build, Verilator 5.032, Yosys 0.52,
+The local test toolchain used Linux x86-64, Python 3.13, cocotb 2.1.0,
+Icarus 12, Verilator 5.032, Yosys 0.52,
 GCC with C++20 and WABT 1.0.36. Install the simulator tools on PATH. For
 the Python testbench use `python3 -m pip install -r test/requirements.txt`
 in a virtual environment.
@@ -490,7 +490,7 @@ cmp build/spec-report.json build/gate-spec-report.json
 ```
 
 For the pinned route, run `make release-files` and pass
-`UNPOWERED=build/rocq/release/layout/nl/tt_um_wasm1_sable.nl.v`
+`UNPOWERED=build/rocq/release/layout/nl/tt_um_wasm1_wafer.nl.v`
 to `make gate-spec`. Allow several hours on a single CPU.
 
 The [equivalence tool](../test/equiv.py) saves the functional

@@ -30,10 +30,6 @@ Its compiled circuit and powered gate netlist agree for every post-reset
 pin trace. The [proof build](formal/README.md) follows the
 [implementation and verification plan](docs/plan.md) ([plan PDF](docs/plan.pdf)).
 
-The [release record](formal/release/evidence.md) predates the WAFER rename.
-The archived layout and logs retain their original identifiers. New builds
-use `tt_um_wasm1_wafer` and the `WAFER` Rocq namespace.
-
 ## Verification and boot
 
 [`WAFERRelease.wafer`](formal/theories/WAFERRelease.v) links the
