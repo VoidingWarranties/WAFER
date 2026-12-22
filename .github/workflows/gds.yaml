@@ -30,6 +30,27 @@ jobs:
       - name: Run Tiny Tapeout Precheck
         uses: TinyTapeout/tt-gds-action/precheck@c3bc88b5690120c76e1dbd802544452cd36fa40c # ttsky27a
 
+  compare:
+    # The proof covers the packaged GDS, not the one from this workflow.
+    needs: gds
+    runs-on: ubuntu-26.04
+    steps:
+      - name: checkout repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Download GDS
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: tt_submission
+          path: build/submission
+
+      - name: Compare with the packaged route
+        run: |
+          make release-files
+          python3 .github/compare_gds.py build/submission/tt_submission build/rocq/release/tt_submission
+
   gl_test:
     needs: gds
     runs-on: ubuntu-26.04
