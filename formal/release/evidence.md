@@ -51,6 +51,9 @@ route and documentation differ from `68e930d`. The gate suites read the
 unpowered netlist from the same layout run. Its digest is in the route
 [manifest](route.json).
 
+The station logs name `tt_um_wasm1_sable`, because their make targets
+unpack the route package of `68e930d`. These tests do not use the layout.
+
 The simulator, private store, receipt checker, RTL and firmware digests
 appear in `results/tree-pins.txt`. See `results/tools.txt` for the
 toolchain and the directory of each run. The [cost breakdown](../../docs/results.md#replay-costs-and-coverage)

@@ -56,11 +56,11 @@ make timed VIEWS="$R/layout"
 make io-timing VIEWS="$R/layout"
 ```
 
-The reports directory contains abbreviated STA inputs, measured margins,
+The reports directory contains measured margins,
 the delayed simulation results, the separate Tiny Tapeout precheck, and
 the independent [Magic/Netgen comparison](../physical/README.md). Local
-paths in the files under `reports` are normalized. The STA logs under
-`layout` keep the paths of the build machine. The GDS, netlists,
+paths in the files under `reports` are normalized. The abbreviated
+STA logs under `layout` keep the paths of the build machine. The GDS, netlists,
 SDF, SPEF, LEF, configuration and constraints are unmodified. Use the
 [original signoff scripts](../../docs/verification.md) to rerun these
 checks. The release target never edits a flow run or uploads the design.
