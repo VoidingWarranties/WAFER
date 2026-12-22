@@ -7,11 +7,8 @@ open_pdks tree available, use an empty output directory.
 make release-files
 export WAFER_VIEWS="$PWD/build/rocq/release/tt_submission"
 mkdir -p build/gds-lvs
-(cd build/gds-lvs && ROUTE_TOP=tt_um_wasm1_sable ../../formal/physical/extract.sh)
+(cd build/gds-lvs && ../../formal/physical/extract.sh)
 ```
-
-The archived route still uses its original top cell name. Omit
-`ROUTE_TOP` for a new WAFER route.
 
 Magic reads the GDS without importing the DEF or abstract cell views. It
 uses library SPICE for port order. Netgen compares this extraction with
@@ -23,8 +20,8 @@ SPICE, including warnings.
 ## Kôika route
 
 The [release package](../release/README.md) contains the results under
-`reports/netgen` and `reports/signoff/final-gds`. Magic 8.3.715 and
-Netgen 1.5.337 matched the candidate with 13,976 top nets and 45 top
+`reports/netgen` and `reports/signoff/final-gds`. Magic 8.3.623 and
+Netgen 1.5.316 matched the candidate with 13,976 top nets and 45 top
 pins. Netgen compared 116 named cell pairs below the top with five
 device primitives. Its seven disconnected top pins are the unused
 inputs `ena` and `uio_in[7:2]`.

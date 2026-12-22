@@ -132,7 +132,7 @@ disconnected.
 ## Build provenance
 
 The [release manifest](../formal/release/route.json) pins source
-revision `cc85494e248dc4478d75f4ec8ba86394c15b9f0b`, Tiny Tapeout tools
+revision `68e930de04c93624e316b0b3c0ccf7c4b154b8ce`, Tiny Tapeout tools
 `a329b99ef7e38e8c7953c06e2a02fb94bf67dbdd`, LibreLane 3.0.17 and open_pdks
 `8afc8346a57fe1ab7934ba5a6056ea8b43078e71`. The precheck used open_pdks
 `0536d02d875c8f67dd7cca3902ac457e62f20005`. All measurements refer to

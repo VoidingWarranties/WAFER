@@ -54,7 +54,7 @@
   footer: [
     #line()
     #v(2pt)
-    #small[`tt_um_wasm1_wafer`] #std.h(1fr) #small[SKY130A   •   Kôika layout   •   cc85494]
+    #small[`tt_um_wasm1_wafer`] #std.h(1fr) #small[SKY130A   •   Kôika layout   •   68e930d]
   ],
 )
 

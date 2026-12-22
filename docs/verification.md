@@ -490,7 +490,7 @@ cmp build/spec-report.json build/gate-spec-report.json
 ```
 
 For the pinned route, run `make release-files` and pass
-`UNPOWERED=build/rocq/release/layout/nl/tt_um_wasm1_sable.nl.v`
+`UNPOWERED=build/rocq/release/layout/nl/tt_um_wasm1_wafer.nl.v`
 to `make gate-spec`. Allow several hours on a single CPU.
 
 The [equivalence tool](../test/equiv.py) saves the functional

@@ -88,7 +88,7 @@ select the netlist extracted by `release-signoff`. Otherwise the gate
 targets use the local flow directory, which can contain a different run.
 
 ```sh
-netlist=build/rocq/release/layout/nl/tt_um_wasm1_sable.nl.v
+netlist=build/rocq/release/layout/nl/tt_um_wasm1_wafer.nl.v
 make spec boot-cert-spec tree-spec CORE="$CORE" WG_JOBS=3
 make gate-spec boot-cert-gate-spec tree-gate-spec \
     CORE="$CORE" UNPOWERED="$netlist" WG_JOBS=3
@@ -113,7 +113,7 @@ RTL against the routed gate simulation.
 
 ```sh
 make release-files sim tree-store boot-checker
-netlist=build/rocq/release/layout/nl/tt_um_wasm1_sable.nl.v
+netlist=build/rocq/release/layout/nl/tt_um_wasm1_wafer.nl.v
 make gate-sim UNPOWERED="$netlist"
 wat2wasm formal/pilot/add.wat -o build/add.wasm
 python3 tools/run.py --tree-boot --checked-boot --gates build/add.wasm add

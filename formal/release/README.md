@@ -1,21 +1,11 @@
 # Replaying the Kôika route
 
 [route.zip](route.zip) contains the physical proof inputs for the WAFER
-RTL at `cc85494e248dc4478d75f4ec8ba86394c15b9f0b`. The
+RTL at `68e930de04c93624e316b0b3c0ccf7c4b154b8ce`. The
 [manifest](route.json) records the input files, tool revisions, three
 PDK digests, archive and every member. The copy of the macro in
 `tt_submission` is a local candidate for a Tiny Tapeout run. It has
 neither been submitted nor tested in silicon.
-
-## Archived identifiers
-
-The archived top cell is `tt_um_wasm1_sable`. New synthesis uses
-`tt_um_wasm1_wafer`. The archive, route manifest and all extracted
-members retain their original names and bytes. The bundle checker
-reverses the project rename in memory and checks each design input
-against its original digest. The proof build uses the archived name
-for its exact Verilog and GDS parsers when reading the pinned netlist.
-Fresh routes use the WAFER name.
 
 ## Reproduction
 
@@ -61,9 +51,9 @@ only Python.
 ```sh
 make release-signoff
 R=build/rocq/release
-make equiv UNPOWERED="$R/layout/nl/tt_um_wasm1_sable.nl.v"
-make timed ROUTE_TOP=tt_um_wasm1_sable VIEWS="$R/layout"
-make io-timing ROUTE_TOP=tt_um_wasm1_sable VIEWS="$R/layout"
+make equiv UNPOWERED="$R/layout/nl/tt_um_wasm1_wafer.nl.v"
+make timed VIEWS="$R/layout"
+make io-timing VIEWS="$R/layout"
 ```
 
 The reports directory contains abbreviated STA inputs, measured margins,
