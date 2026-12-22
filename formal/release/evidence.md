@@ -45,8 +45,9 @@ comparison with Git history is outside the release checks.
 
 One machine with 32 vCPUs and 64 GiB of RAM ran all the checks. The
 layout, the SAT proofs, the simulations and the RTL suites used `68e930d`.
-The proof builds and replays used a fresh clone of `a1eadf9`, which adds
-only the packaged route and documentation. The gate suites read the
+The proof builds and replays used a fresh clone with the inputs that
+`input_digest` in the [index](evidence.json) identifies. Only the packaged
+route and documentation differ from `68e930d`. The gate suites read the
 unpowered netlist from the same layout run. Its digest is in the route
 [manifest](route.json).
 
