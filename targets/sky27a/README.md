@@ -21,9 +21,11 @@ python3 targets/sky27a/verify/signoff.py build/rocq/release/layout
 ls build/rocq/release/tt_submission
 ```
 
-CI checks the proof record and saved timing reports before packaging. It
-stages this target’s `info.yaml` at the root of the runner checkout. The
-[datasheet workflow](../../.github/workflows/sky27a-docs.yaml) does the same.
+The `gds` and `docs` jobs run in parallel. Each stages this target’s
+`info.yaml` at the root of its checkout. The `docs` job publishes the
+datasheet as the `PDF` artifact in the same SKY 27a run.
+
+The `gds` job checks the proof record and saved timing reports before packaging.
 The downloaded submission must carry the current commit and SKY130A process.
 The six copied files must match the release byte for byte. Tiny Tapeout
 converts GDS to OASIS again, so KLayout compares the mask geometry, outline
