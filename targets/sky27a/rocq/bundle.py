@@ -49,6 +49,34 @@ def source(name):
     return path
 
 
+def submission_files(top):
+    """Format 2 keeps the original logical file names and stores three views separately."""
+    require(top in (TOP, ARCHIVED_TOP), "wrong top")
+    return {f"tt_submission/{top}.{ext}": SKY / folder / f"{top}.{ext}"
+            for folder, ext in (("gds", "gds"), ("lef", "lef"), ("gl", "v"))}
+
+
+def write_package(paths):
+    external = submission_files(TOP)
+    require(external.keys() <= paths.keys(), "incomplete submission")
+    hashes = {}
+    with tempfile.TemporaryDirectory(dir=HERE) as tmp:
+        stage = Path(tmp)
+        with zipfile.ZipFile(stage / ARCHIVE.name, "w") as z:
+            for name, item in sorted(paths.items()):
+                data = item if isinstance(item, bytes) else item.read_bytes()
+                hashes[name] = hashlib.sha256(data).hexdigest()
+                if name in external:
+                    (stage / external[name].name).write_bytes(data)
+                else:
+                    z.writestr(zipfile.ZipInfo(name), data, compress_type=zipfile.ZIP_DEFLATED,
+                               compresslevel=9)
+        for dest in (*external.values(), ARCHIVE):
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            (stage / dest.name).replace(dest)
+    return hashes
+
+
 def save(project, reports, pdk):
     run = project / "runs/wokwi"
     sub = project / "tt_submission"
@@ -79,14 +107,8 @@ def save(project, reports, pdk):
     for p in reports.rglob("*"):
         if p.is_file():
             paths["reports/" + str(p.relative_to(reports))] = p
-    hashes = {}
-    with zipfile.ZipFile(ARCHIVE, "w") as z:
-        for name, item in sorted(paths.items()):
-            data = item if isinstance(item, bytes) else item.read_bytes()
-            hashes[name] = hashlib.sha256(data).hexdigest()
-            z.writestr(zipfile.ZipInfo(name), data, compress_type=zipfile.ZIP_DEFLATED,
-                       compresslevel=9)
-    meta = dict(format=1, top=TOP, source_commit=json.loads((sub / "commit_id.json").read_text())["commit"],
+    hashes = write_package(paths)
+    meta = dict(format=2, top=TOP, source_commit=json.loads((sub / "commit_id.json").read_text())["commit"],
                 librelane_config_sha256=FLOW, open_pdks=HD, tt_support_tools=TT,
                 inputs={p: digest(source(p)) for p in INPUTS},
                 pdk={str(PDK / f): digest(pdk / PDK / f) for f in LIBRARY},
@@ -96,7 +118,7 @@ def save(project, reports, pdk):
 
 def verify_design(meta):
     """Check original route inputs byte for byte, allowing only the project rename."""
-    require(meta["format"] == 1 and meta["top"] in (TOP, ARCHIVED_TOP), "wrong release")
+    require(meta["format"] == 2 and meta["top"] in (TOP, ARCHIVED_TOP), "wrong release")
     inputs = meta["inputs"]
     for path in INPUTS:
         data = source(path).read_bytes()
@@ -116,13 +138,33 @@ def proof_files(meta):
     return tuple(f"tt_submission/{meta['top']}.{suffix}" for suffix in ("gds", "v"))
 
 
-def extract(meta, full):
+def verify_package(meta):
+    """Check the entire split package, independently of any staged build outputs."""
+    require(meta["format"] == 2, "wrong package format")
     require(digest(ARCHIVE) == meta["archive"], "wrong route archive")
+    external = submission_files(meta["top"])
+    files = meta["files"]
+    require(external.keys() <= files.keys(), "incomplete submission manifest")
+    for name, path in external.items():
+        require(path.is_file() and not path.is_symlink(), f"missing or unsafe submission {path}")
+        require(digest(path) == files[name], f"changed submission {path}")
     with zipfile.ZipFile(ARCHIVE) as z:
-        require(sorted(z.namelist()) == sorted(meta["files"]), "unexpected or duplicate member")
+        require(sorted(z.namelist()) == sorted(files.keys() - external.keys()),
+                "missing, unexpected or duplicate member")
+        for name in z.namelist():
+            with z.open(name) as src:
+                require(hashlib.file_digest(src, "sha256").hexdigest() == files[name],
+                        f"wrong content {name}")
+    return external
+
+
+def extract(meta, full):
+    external = verify_package(meta)
+    with zipfile.ZipFile(ARCHIVE) as z:
         for name, expected in meta["files"].items():
             path = OUT / name
-            require(OUT.resolve() in path.resolve().parents and ".." not in Path(name).parts,
+            require(OUT.resolve() in path.resolve().parents and ".." not in Path(name).parts
+                    and not path.is_symlink(),
                     f"unsafe path {name}")
             if not full and name not in proof_files(meta):
                 continue
@@ -130,7 +172,8 @@ def extract(meta, full):
                 require(digest(path) == expected, f"changed file {path}")
                 continue
             path.parent.mkdir(parents=True, exist_ok=True)
-            with z.open(name) as src, tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as dst:
+            stream = external[name].open("rb") if name in external else z.open(name)
+            with stream as src, tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as dst:
                 shutil.copyfileobj(src, dst)
             tmp = Path(dst.name)
             try:

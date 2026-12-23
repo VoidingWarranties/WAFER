@@ -51,9 +51,9 @@ jobs:
         with:
           pdk: sky130A
           top_module: ${{ env.TOP }}
-          gds_path: ${{ env.ROUTE }}/${{ env.TOP }}.gds
-          lef_path: ${{ env.ROUTE }}/${{ env.TOP }}.lef
-          verilog_path: ${{ env.ROUTE }}/${{ env.TOP }}.v
+          gds_path: targets/sky27a/gds/${{ env.TOP }}.gds
+          lef_path: targets/sky27a/lef/${{ env.TOP }}.lef
+          verilog_path: targets/sky27a/gl/${{ env.TOP }}.v
           tools-ref: a329b99ef7e38e8c7953c06e2a02fb94bf67dbdd
 
       - name: Stage the SKY130 constraints for a manual rebuild

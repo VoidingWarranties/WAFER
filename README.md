@@ -249,7 +249,9 @@ the core. The implementation has these finite resource limits.
 
 Both shuttles use the same RTL. The target directories hold the tile
 selection, physical constraints, layout, release evidence and verification
-scripts. Each workflow stages its own `info.yaml` in the runner checkout.
+scripts. Both targets keep their layout in `gds/`, pin abstract
+in `lef/` and gate netlist in `gl/`. Each workflow stages its own
+`info.yaml` in the runner checkout.
 
 | Target | Process | Tiles | Project inputs | Checks |
 |---|---|---|---|---|

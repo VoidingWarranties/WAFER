@@ -9,11 +9,14 @@ belong to this target.
 
 The [SKY 27a workflow](../../.github/workflows/sky27a.yaml) uses Tiny Tapeout’s
 [custom GDS action](https://github.com/TinyTapeout/tt-gds-action/tree/ttsky27a/custom_gds)
-on ordinary pushes to `main` and pull requests. The [route archive](rocq/route.zip)
-is the single source for the GDS, LEF, powered gate netlist and three SPEFs.
-The [manifest](rocq/route.json) pins their bytes and the original design inputs.
+on ordinary pushes to `main` and pull requests. It reads the [GDS](gds/tt_um_wasm1_wafer.gds),
+[LEF](lef/tt_um_wasm1_wafer.lef) and [powered gate netlist](gl/tt_um_wasm1_wafer.v)
+directly from this target. The [route archive](rocq/route.zip) holds the
+three SPEFs, OASIS, other physical views and signoff reports. The
+[manifest](rocq/route.json) pins every file and the original design inputs.
 
-Run these commands from the repository root to inspect the same files.
+Run these commands from the repository root to verify the release and
+stage the complete submission under `build/`.
 
 ```sh
 make release-evidence release-files

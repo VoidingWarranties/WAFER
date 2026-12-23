@@ -9,6 +9,7 @@ import tarfile
 import tempfile
 import unittest
 from unittest.mock import patch
+import zipfile
 
 import compare_gds
 from targets.sky27a.rocq import bundle, evidence as review
@@ -89,6 +90,49 @@ class ReleaseEvidence(unittest.TestCase):
             with patch.object(bundle, "ARCHIVE", path):
                 with self.assertRaisesRegex(ValueError, "wrong route archive"):
                     bundle.extract(review.read(bundle.MANIFEST), full=True)
+
+    def test_split_cannot_change_original_file_hashes(self):
+        if "info.yaml" not in self.source:
+            self.skipTest("pre-move inventory only")
+        expected = {str(review.MOVED.get(k, k)): v for k, v in self.source.items()}
+        route = review.read(bundle.MANIFEST)
+        for name in (*bundle.submission_files(route["top"]), "tt_submission/pdk.json"):
+            with self.subTest(name=name):
+                hashes = {**route["files"], name: "0" * 64}
+                with self.assertRaisesRegex(ValueError, "changed original route manifest"):
+                    review.split_route(expected.copy(), dict(route, files=hashes), route["archive"])
+
+    def test_split_round_trip_and_stale_views(self):
+        # Exercise the maintainer's writer on a tiny package. Never mutate the release.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            archive = root / "route.zip"
+            out = root / "build"
+            with patch.multiple(bundle, SKY=root, HERE=root, ARCHIVE=archive, OUT=out):
+                external = bundle.submission_files(bundle.TOP)
+                files = {name: name.encode() for name in external}
+                files["reports/signoff.txt"] = b"test report"
+                meta = dict(format=2, top=bundle.TOP, files=bundle.write_package(files),
+                            archive=bundle.digest(archive))
+                with zipfile.ZipFile(archive) as z:
+                    self.assertEqual(z.namelist(), ["reports/signoff.txt"])
+                bundle.extract(meta, full=False)
+                for name in bundle.proof_files(meta):
+                    self.assertEqual((out / name).read_bytes(), files[name])
+                for name, path in external.items():
+                    with self.subTest(name=name):
+                        path.write_bytes(b"changed")
+                        with self.assertRaisesRegex(ValueError, "changed submission"):
+                            bundle.extract(meta, full=False)
+                        path.unlink()
+                        with self.assertRaisesRegex(ValueError, "missing or unsafe submission"):
+                            bundle.extract(meta, full=False)
+                        path.write_bytes(files[name])
+                with zipfile.ZipFile(archive, "a") as z:
+                    z.writestr(bundle.GDS, files[bundle.GDS])
+                meta["archive"] = bundle.digest(archive)
+                with self.assertRaisesRegex(ValueError, "duplicate member"):
+                    bundle.verify_package(meta)
 
     def test_custom_submission_requires_all_views_and_exact_copies(self):
         with tempfile.TemporaryDirectory() as tmp:

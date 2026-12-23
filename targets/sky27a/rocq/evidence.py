@@ -16,7 +16,7 @@ import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 from formal.release.evidence import WAFER, name_of
-from targets.sky27a.rocq.bundle import DESIGN, SKY, verify_design
+from targets.sky27a.rocq.bundle import DESIGN, SKY, submission_files, verify_design, verify_package
 
 HERE = SKY / "rocq"
 CORPUS = Path("formal/corpus")
@@ -28,8 +28,8 @@ HISTORICAL = "sable-2"
 RECORDED_INPUT = "a527ee06cb0be4cad739fcbcfc5bb19151b573800eb837ca21bcca9844f9f0b1"
 ROOTS = ("Makefile", "src", "boot", "board", "fpga", "examples", "formal",
          "test", "tools", "docs/opcodes.md", SKY)
-# The historical input list predates targets/. Only the paths and release
-# tooling changed. Keep the evidence and all design and proof hashes intact.
+# The historical input list predates targets/ and the split route package.
+# Keep the evidence and all individual design and proof hashes intact.
 RELOCATION = HERE / "relocation.json"
 MOVED = {**{name: SKY / name for name in DESIGN},
          **{"formal/release/" + name: HERE / name for name in (
@@ -95,33 +95,48 @@ def inventory(names):
     return result
 
 
+def split_route(expected, route, archive):
+    """Bind the new storage layout to the original, byte-pinned format 1 manifest."""
+    manifest_path, zip_path = str(HERE / "route.json"), str(HERE / "route.zip")
+    # Only the format and ZIP digest may change. Check every file hash and all
+    # other metadata against the original manifest pinned in evidence.json.
+    original = dict(route, format=1, archive=expected[zip_path])
+    demand(digest(encode(original)) == expected[manifest_path], "changed original route manifest")
+    demand(route["format"] == 2 and route["archive"] == archive, "wrong split route archive")
+    expected[manifest_path] = digest(encode(route))
+    expected[zip_path] = archive
+    for name, path in submission_files(route["top"]).items():
+        demand(str(path) not in expected, f"duplicate release input {path}")
+        expected[str(path)] = route["files"][name]
+
+
 def verify_inputs(recorded):
     stamp = digest(encode(recorded))
     expected = recorded
+    route = read(HERE / "route.json")
     if "info.yaml" in recorded:
-        # Use the original hashes for every moved file except the five
-        # build/check scripts adapted to the new paths. Their current hashes
-        # and those of the new packaging tools have a separate inventory.
+        # The five adapted scripts and four new packaging files have a separate
+        # inventory. The route migration must also preserve all original views.
         expected = {str(MOVED.get(k, k)): v for k, v in recorded.items()}
         demand(len(expected) == len(recorded), "ambiguous release path")
         relocation = read(RELOCATION)
         tools = relocation["tools"]
         adapted = {"Makefile", str(HERE / "bundle.py"), str(HERE / "evidence.py"),
                    str(SKY / "verify/release_evidence.py"), str(SKY / "verify/layout.py")}
-        added = {"formal/release/evidence.py", str(HERE / "Makefile"),
+        added = {"formal/release/evidence.py", str(SKY / ".gitattributes"), str(HERE / "Makefile"),
                  str(SKY / "verify/compare_gds.py")}
         demand(tools.keys() == adapted | added and expected.keys() & tools.keys() == adapted,
                "unexpected release tool changes")
         expected.update(tools)
+        split_route(expected, route, relocation["route_archive"])
     if Path(".git").exists():
         diff = set(expected).symmetric_difference(tracked())
         demand(not diff, f"changed source inventory {sorted(diff)}")
     actual = inventory(expected)
     changed = [k for k in expected if expected[k] != actual[k]]
     demand(not changed, f"review and rebuild after changes to {changed}")
-    route = read(HERE / "route.json")
-    demand(actual[str(HERE / "route.zip")] == route["archive"], "route archive mismatch")
     verify_design(route)
+    verify_package(route)
     if "info.yaml" in recorded:
         demand(stamp == relocation["input_digest"], "wrong pre-move release inventory")
     return stamp
@@ -358,7 +373,7 @@ def check(output):
         print(f"{release} logs are historical. They predate the WAFER rename.")
     demand(expected == pinned, "evidence index disagrees with the logs")
     if "info.yaml" in pinned["sources"]:
-        print("Checked relocated SKY 27a inputs and separately pinned release tools")
+        print("Checked the split SKY 27a package against the original route manifest")
     print(f"Recorded WAFER source SHA-256 {stamp}")
     print(len(pinned["sources"]), "inputs,", len(pinned["logs"]), "logs,",
           sum(ASSUMPTIONS.values()), "assumption reports")

@@ -7,8 +7,8 @@ See [IHP 27a](../targets/ihp27a/#timing-and-routing) for the separate
 The Kôika design fits the original **3 × 4 Tiny Tapeout tiles**. The
 macro is 508.76 × 511.36 µm on SKY130A. Its area is 0.26016 mm². It
 uses a single 10 MHz clock. All 19 applicable Tiny Tapeout prechecks
-passed locally. The [archive](../targets/sky27a/rocq/route.zip) contains
-the exact candidate GDS and the powered netlist covered by the proof.
+passed locally. The proof covers the exact [candidate GDS](../targets/sky27a/gds/tt_um_wasm1_wafer.gds)
+and [powered netlist](../targets/sky27a/gl/tt_um_wasm1_wafer.v).
 
 ![Actual metal routing and vias of the Kôika processor](wiring.png)
 

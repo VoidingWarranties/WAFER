@@ -8,13 +8,21 @@ replay.
 
 The [original inventory](evidence.json) and log archive are unchanged.
 The checker maps the old project, release and test paths to this target.
-Of 913 recorded inputs, 908 retain their exact hashes, including all RTL,
-constraints, proof sources, route data and certificates. Five build and
-verification files changed for the new paths and the custom OASIS check.
-[Their current hashes](relocation.json) are checked separately along with
-the shared declaration list, target Makefile and submission comparator.
-The mapping cannot override a design or theorem hash. New records use
-the current paths directly.
+Of 913 recorded inputs, 906 retain their exact hashes, including all RTL,
+constraints, proof sources and certificates. Five build and verification
+files changed to support the new paths, packaging and OASIS checks. The
+[relocation record](relocation.json) pins them along with the shared declaration
+list, target Makefile, Git attributes and submission comparator.
+
+The two remaining changes are the format 2 [manifest](route.json) and the
+smaller [route archive](route.zip). The checker restores the original format
+number and ZIP digest in memory and checks the resulting manifest against
+the original recorded SHA-256. This preserves the complete list of 72 hashes.
+It checks the new ZIP digest, requires exactly the 69 supporting files in
+the ZIP and verifies every file, including the three standalone files in
+[`gds/`](../gds/), [`lef/`](../lef/) and [`gl/`](../gl/). It rejects a
+second copy of any of them inside the ZIP. New records use the current
+paths directly.
 
 The check covers three questions.
 

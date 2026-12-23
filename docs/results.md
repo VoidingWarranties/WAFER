@@ -2,8 +2,8 @@
 
 WAFER executes all 172 WebAssembly Core 1.0 instructions on a Kôika
 processor. The release uses the [3 × 4 SKY130 project macro](implementation.md).
-The [candidate package](../targets/sky27a/rocq/route.zip) contains the exact GDS,
-powered netlist, pin abstract and signoff data. The SKY130 template
+The [SKY 27a target](../targets/sky27a/) contains the exact GDS,
+powered netlist, pin abstract and [signoff data](../targets/sky27a/rocq/route.zip). The SKY130 template
 supports this outline. [Shuttle space](implementation.md#template-and-shuttle-space)
 remains unconfirmed. There has been no submission or silicon test.
 The [integration guide](guide.pdf) summarizes the pin protocol, the two

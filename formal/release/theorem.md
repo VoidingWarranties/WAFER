@@ -1,7 +1,7 @@
 # From an untrusted binary to metal and back
 
 [`WAFERRelease.wafer`](../theories/WAFERRelease.v) gives a floorplan
-read from the [SKY130 release GDS](../../targets/sky27a/rocq/route.json).
+read from the [SKY130 release GDS](../../targets/sky27a/gds/tt_um_wasm1_wafer.gds).
 [The IHP proof](../../targets/ihp27a/rocq/) instantiates the same contract
 on the IHP floorplan. On each floor, under any
 admitted interpretation of contacts, the theorem connects two input

@@ -1,11 +1,16 @@
 # SKY 27a end-to-end proof
 
-[route.zip](route.zip) contains the physical proof inputs for the WAFER
-RTL at `68e930de04c93624e316b0b3c0ccf7c4b154b8ce`. The
-[manifest](route.json) records the input files, tool revisions, three
-PDK digests, archive and every member. The copy of the macro in
-`tt_submission` is a local candidate for a Tiny Tapeout run. It has
-neither been submitted nor tested in silicon.
+The [GDS](../gds/tt_um_wasm1_wafer.gds) and [powered gate netlist](../gl/tt_um_wasm1_wafer.v)
+are the physical proof inputs for the WAFER RTL at
+`68e930de04c93624e316b0b3c0ccf7c4b154b8ce`. The
+[LEF](../lef/tt_um_wasm1_wafer.lef) describes the macro boundary and pins.
+The [manifest](route.json) records the original design inputs, tool revisions,
+three PDK digests, the ZIP digest and all 72 individual file hashes.
+
+In format 2 the three files above keep their logical `tt_submission/` names in
+the manifest. The other 69 files live in [route.zip](route.zip), including
+the independent KLayout export, the unpowered netlist, delays, parasitics
+and reports. The macro has yet to be submitted or tested in silicon.
 
 ## Reproduction
 
@@ -32,7 +37,7 @@ and its mutation checks, run
 make rocq-release
 ```
 
-This verifies the package, extracts the exact powered Verilog and
+This verifies the package, stages the exact powered Verilog and
 GDS into `build/rocq/release/tt_submission`, regenerates both HDL
 outputs from Kôika, and regenerates the logic, device and layout proof
 certificates. It checks the assumption inventories, runs mutation tests
