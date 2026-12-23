@@ -17,8 +17,9 @@ ports as required by the IHP wrapper. The layout includes the power pins.
 The workflow stages [info.yaml](info.yaml) at the root of the runner's
 checkout. It runs the 27a precheck, builds the datasheet and compares the
 downloaded submission to the checked-in files. It replays [the board
-trace](../../board/wafer.bin) on the downloaded gate netlist with IHP cell
-models, checking 31,233 clocks and coverage of all 172 opcodes.
+trace](../../board/wafer.bin) on the downloaded gate netlist with Tiny Tapeout’s
+Icarus Verilog 13 and IHP cell models, checking 31,233 clocks and coverage
+of all 172 opcodes.
 The preview is available in the `gds_render` artifact. The existing SKY130
 workflow controls the repository's Pages site.
 

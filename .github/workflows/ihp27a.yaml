@@ -89,8 +89,12 @@ jobs:
 
       - name: Replay all 172 opcodes on the submitted gate netlist
         run: |
-          sudo apt-get update
-          sudo apt-get install -y iverilog
+          # Use Tiny Tapeout's ttihp27a simulator. Icarus 12 gives unknown
+          # outputs on the first reset clock with these SG13CMOS5L models.
+          curl -fsSL --retry 3 https://github.com/TinyTapeout/iverilog/releases/download/v13.0/iverilog_13.0-1_amd64.deb -o build/iv13.deb
+          echo "888bca6b06289ea8b55368d43db38dc88932938319ab40d45a763ce5114e8505  build/iv13.deb" | sha256sum -c -
+          dpkg-deb -x build/iv13.deb build/iv13
+          export PATH="$PWD/build/iv13/usr/bin:$PATH"
           bash targets/ihp27a/verify/board-replay.sh "build/ihp/tt_submission/$TOP.v" build/replay
 
   docs:
