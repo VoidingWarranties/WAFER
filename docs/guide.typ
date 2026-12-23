@@ -255,7 +255,7 @@ The storage model counts 2,030,540 operations. The last command simulates every 
 #h[Layout comparison]
 The hand-written reference used 641 flip-flops. Mapped area fell from 96,349.91 to 95,128.736 µm². Routed wire length rose from 754.614 to 783.097 mm. Both macros use the same outline. Only the Kôika route is covered by the release theorem.
 #h[Before submission]
-Confirm the author in `info.yaml`, the module name, the shuttle template and a 3 × 4 slot. Run the official workflows on the intended revision. The synthesis input is `src/wafer.v`. A new layout requires new signoff and proof inputs.
+Check `targets/sky27a/info.yaml`, the module name and a 3 × 4 slot. Run the SKY 27a workflow on the intended revision. It packages the verified layout. A fresh route from `src/wafer.v` requires new signoff and proof inputs.
 #v(2pt)
 #small[The candidate has no reserved shuttle slot. No tests on fabricated silicon have taken place.]
 #pagebreak()
@@ -274,7 +274,7 @@ From reset, the proof connects a frozen candidate and import catalog to observat
   [Devices], [A switch model uses the extracted transistors, resistors and protection diode. Clock phases and settling conditions constrain the samples.],
 )
 #h[Reproduce the checks]
-Run these separately from the project root. The first needs Python 3.11 or later. The second adds KLayout. The third needs the pinned Coq 8.18 switch and SKY130 PDK described in `formal/README.md` and `formal/release/README.md`.
+Run these separately from the project root. The first needs Python 3.11 or later. The second adds KLayout. The third needs the pinned Coq 8.18 switch and SKY130 PDK described in `formal/README.md` and `targets/sky27a/rocq/README.md`.
 #cmd[`make release-evidence` #linebreak() `make release-signoff` #linebreak() `make rocq-wafer JOBS=1`]
 #small[The first command matches the recorded results and source digests. The third regenerates the certificates, checks the assumptions and replays the kernel proofs. The recorded run used 1.42 CPU hours. The largest child reached 5.66 GiB of resident memory.]
 #h[Independent tests]

@@ -3,7 +3,7 @@
 This 4×2 digital macro uses the [shared WAFER RTL](../../src/wafer.v) and
 the IHP SG13CMOS5L process. It targets 10 MHz. The [IHP end-to-end proof](rocq/)
 connects the WebAssembly contract to this target's exact gate netlist
-and routed GDS. The [SKY130 proof](../../formal/release) uses a separate
+and routed GDS. The [SKY130 proof](../sky27a/rocq/) uses a separate
 layout and release record.
 
 From the repository root, run `make -C targets/ihp27a/rocq verify` to
@@ -25,8 +25,7 @@ downloaded submission to the checked-in files. It replays [the board
 trace](../../board/wafer.bin) on the downloaded gate netlist with Tiny Tapeout’s
 Icarus Verilog 13 and IHP cell models, checking 31,233 clocks and coverage
 of all 172 opcodes.
-The preview is available in the `gds_render` artifact. The existing SKY130
-workflow controls the repository's Pages site.
+The preview is available in the `gds_render` artifact. The [SKY 27a workflow](../../.github/workflows/sky27a.yaml) controls the repository's Pages site.
 
 From the repository root, check the file identities with
 `sha256sum -c targets/ihp27a/SHA256SUMS`. If the RTL changes, rebuild and

@@ -2,7 +2,7 @@
 
 WAFER executes all 172 WebAssembly Core 1.0 instructions on a Kôika
 processor. The release uses the [3 × 4 SKY130 project macro](implementation.md).
-The [candidate package](../formal/release/route.zip) contains the exact GDS,
+The [candidate package](../targets/sky27a/rocq/route.zip) contains the exact GDS,
 powered netlist, pin abstract and signoff data. The SKY130 template
 supports this outline. [Shuttle space](implementation.md#template-and-shuttle-space)
 remains unconfirmed. There has been no submission or silicon test.
@@ -131,7 +131,7 @@ Different experiments deliberately use different state lifetimes.
 
 ### Full evaluator boot at the pins
 
-Three additional [gate simulations](../formal/release/evidence.md#clocking-the-evaluator-at-the-gates)
+Three additional [gate simulations](../targets/sky27a/rocq/evidence.md#clocking-the-evaluator-at-the-gates)
 ran the entire Wasm evaluator loop. The netlist drove the store on
 every transaction. All 24 output and enable bits agreed with the RTL
 on all 3,410,034,808 rising edges. These counts include reset overhead.
@@ -219,7 +219,7 @@ cases can still spend days on a single boot.
 ## Reproducing the evidence
 
 Use the [proof setup](../formal/README.md) and
-[locked PDK](../formal/release/README.md). From a clean checkout, run
+[locked PDK](../targets/sky27a/rocq/README.md). From a clean checkout, run
 
 ```sh
 make release-evidence
@@ -227,7 +227,7 @@ make release-signoff
 make rocq-wafer
 ```
 
-The first command checks the [recorded evidence](../formal/release/evidence.md).
+The first command checks the [recorded evidence](../targets/sky27a/rocq/evidence.md).
 The second checks conventional signoff data. The third regenerates
 certificates, compares the source artifacts, checks the assumption
 reports and invokes `coqchk` on the top-level results. It does not require
@@ -244,7 +244,7 @@ The archived `wafer-1` run of the main proof completed in
 and replaying the main proof. Concurrent jobs can need substantially
 more memory.
 
-The WG builds ran on the same machine. The [archive](../formal/release/evidence.md#inspect-individual-logs)
+The WG builds ran on the same machine. The [archive](../targets/sky27a/rocq/evidence.md#inspect-individual-logs)
 includes the CPU times of their proof commands in `results/resources.txt`.
 These times exclude imports, work outside the timed commands, linking
 and the independent kernel replay.
@@ -257,7 +257,9 @@ and the independent kernel replay.
 | WG evaluator costs and sessions | 49 | 86 |
 | Shared scripts | 1 | 44 |
 
-The [index](../formal/release/evidence.json) binds 913 inputs. It
+The [original SKY130 index](../targets/sky27a/rocq/evidence.json) binds
+913 inputs. See the [path and tooling changes](../targets/sky27a/rocq/evidence.md)
+for the current checkout. It
 requires 148 declaration checks across the five replays and 677
 assumption reports. Three declarations occur in both the main proof
 and the evaluator replay, giving 145 distinct required names.

@@ -21,7 +21,10 @@ LIBRARY = ["lib/sky130_fd_sc_hd__tt_025C_1v80.lib", "gds/sky130_fd_sc_hd.gds",
            "spice/sky130_fd_sc_hd.spice"]
 CIRCUIT = ["Hardware.v", "States.v", "Transfer.v", "Integer.v", "Floating.v",
            "Numeric.v", "Decoder.v", "Control.v", "Processor.v", "Extract.v", "emit.ml"]
-INPUTS = ["info.yaml", "src/wafer.v", "src/config.json", "src/signoff.sdc", "src/pnr.sdc",
+# The manifest uses the names in the staged Tiny Tapeout project.
+SKY = Path("targets/sky27a")
+DESIGN = ("info.yaml", "src/config.json", "src/signoff.sdc", "src/pnr.sdc")
+INPUTS = [*DESIGN, "src/wafer.v",
           *("formal/rtl/" + f for f in CIRCUIT)]
 GDS = f"tt_submission/{TOP}.gds"
 POWERED = f"tt_submission/{TOP}.v"
@@ -40,14 +43,20 @@ def require(ok, message):
         raise ValueError(message)
 
 
+def source(name):
+    path = SKY / name if name in DESIGN else Path(name)
+    require(path.is_file() and not path.is_symlink(), f"missing or unsafe source {path}")
+    return path
+
+
 def save(project, reports, pdk):
     run = project / "runs/wokwi"
     sub = project / "tt_submission"
     config = json.loads((run / "resolved.json").read_text())
     require(config["DESIGN_NAME"] == TOP and config["PDK"] == "sky130A", "wrong project")
     require(json.loads((sub / "pdk.json").read_text())["PDK_VERSION"] == HD, "PDK pin")
-    for f in ["wafer.v", "config.json", "pnr.sdc", "signoff.sdc"]:
-        require(digest(project / "src" / f) == digest(Path("src") / f), f"stale source {f}")
+    for name in (*DESIGN, "src/wafer.v"):
+        require(digest(project / name) == digest(source(name)), f"stale source {name}")
     for path, rel in [(GDS, f"gds/{TOP}.gds"), (POWERED, f"pnl/{TOP}.pnl.v"),
                       (f"tt_submission/{TOP}.lef", f"lef/{TOP}.lef")]:
         require(digest(project / path) == digest(run / "final" / rel), f"mismatch for {path}")
@@ -72,14 +81,14 @@ def save(project, reports, pdk):
             paths["reports/" + str(p.relative_to(reports))] = p
     hashes = {}
     with zipfile.ZipFile(ARCHIVE, "w") as z:
-        for name, source in sorted(paths.items()):
-            data = source if isinstance(source, bytes) else source.read_bytes()
+        for name, item in sorted(paths.items()):
+            data = item if isinstance(item, bytes) else item.read_bytes()
             hashes[name] = hashlib.sha256(data).hexdigest()
             z.writestr(zipfile.ZipInfo(name), data, compress_type=zipfile.ZIP_DEFLATED,
                        compresslevel=9)
     meta = dict(format=1, top=TOP, source_commit=json.loads((sub / "commit_id.json").read_text())["commit"],
                 librelane_config_sha256=FLOW, open_pdks=HD, tt_support_tools=TT,
-                inputs={p: digest(p) for p in INPUTS},
+                inputs={p: digest(source(p)) for p in INPUTS},
                 pdk={str(PDK / f): digest(pdk / PDK / f) for f in LIBRARY},
                 archive=digest(ARCHIVE), files=hashes)
     MANIFEST.write_text(json.dumps(meta, sort_keys=True, indent=2) + "\n")
@@ -90,7 +99,7 @@ def verify_design(meta):
     require(meta["format"] == 1 and meta["top"] in (TOP, ARCHIVED_TOP), "wrong release")
     inputs = meta["inputs"]
     for path in INPUTS:
-        data = Path(path).read_bytes()
+        data = source(path).read_bytes()
         if meta["top"] == ARCHIVED_TOP:
             # The old module name is part of the GDS and powered netlist.
             # Reconstruct the pre-rename source, never modify either physical input.

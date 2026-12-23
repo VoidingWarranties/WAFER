@@ -2,8 +2,9 @@
 
 *A WebAssembly 1.0 ASIC formally verified from spec to transistors*
 
-WAFER is a synthesizable Verilog execution core targeting **SkyWater 130 nm,
-3×4 Tiny Tapeout tiles, 10 MHz**. It fetches unmodified Wasm instruction
+WAFER is a synthesizable Verilog execution core with two **10 MHz** Tiny
+Tapeout builds, [SKY 27a](targets/sky27a/) (3×4 tiles) and
+[IHP 27a](targets/ihp27a/) (4×2 tiles). It fetches unmodified Wasm instruction
 bytes and implements all 172 WebAssembly 1.0 opcodes. Integer and
 floating-point arithmetic run in hardware.
 
@@ -24,10 +25,9 @@ succeeds. Direct entry into a guest requires a trusted, validated image.
 [Physical results and electrical limits](docs/implementation.md)
 
 The [Kôika processor](formal/rtl/Processor.v) generates
-[the synthesizable Verilog](src/wafer.v). The [routed build](formal/release/README.md)
-includes the exact [layout and gate files](formal/release/route.zip).
-Its compiled circuit and powered gate netlist agree for every post-reset
-pin trace. The [proof build](formal/README.md) follows the
+[the synthesizable Verilog](src/wafer.v). Each [release proof](formal/release/)
+connects that circuit to the target’s own routed layout and gate netlist
+for every post-reset pin trace. The [proof build](formal/README.md) follows the
 [implementation and verification plan](docs/plan.md) ([plan PDF](docs/plan.pdf)).
 
 ## Verification and boot
@@ -53,8 +53,8 @@ the surrounding shuttle and board hardware require separate evidence.
 | Goal | Command after [toolchain setup](formal/README.md) |
 |---|---|
 | Replay the pilot and its mutation check | `make rocq-pilot rocq-audit` |
-| Check the [input digests and recorded proof logs](formal/release/evidence.md) | `make release-evidence` |
-| Replay the full SKY130 proof from candidate bytes through metal and device traces | `make rocq-wafer` |
+| Check the [SKY 27a proof record](targets/sky27a/rocq/evidence.md) | `make release-evidence` |
+| Replay the full SKY 27a proof | `make rocq-wafer` |
 | Check the [IHP 27a proof record](targets/ihp27a/rocq/) | `make -C targets/ihp27a/rocq verify` |
 | Replay the full IHP 27a proof with the pinned IHP files | `env -u PDK_ROOT make -C targets/ihp27a/rocq replay` |
 | Replay the pinned physical proof and addition guest | `make rocq-release` |
@@ -112,11 +112,11 @@ comparison](docs/verification.md#historical-comparison) checks the
 generated RTL against the processor at `5651a31`.
 
 The RTL and loader passed all **19,270 commands** in the 73 WG 1.0 core
-tests. Repeating the suite with the routed gate logic produced identical
+tests. Repeating the suite with the SKY130 gates produced identical
 results. All 24 output bits matched the RTL on each of 741,217,063 clocks.
 A separate equivalence check covered every flip-flop input and output pin.
 
-The layout passed all 19 Tiny Tapeout prechecks locally, Magic DRC
+The SKY130 layout passed all 19 Tiny Tapeout prechecks locally, Magic DRC
 and Netgen LVS. Routing and antenna checks found zero violations.
 At 10 MHz, [all nine corners](docs/implementation.md#electrical-review)
 met setup, hold, transition, capacitance and fanout limits. Run
@@ -247,9 +247,21 @@ the core. The implementation has these finite resource limits.
 
 ## Files and tapeout
 
-The [IHP 27a build](targets/ihp27a/) uses the same RTL in a 4×2 macro
-at 10 MHz. Its Metal2–Metal4 layout has its own [end-to-end proof](targets/ihp27a/rocq/),
-workflow and gate-level checks. SKY130 remains the default build.
+Both shuttles use the same RTL. The target directories hold the tile
+selection, physical constraints, layout, release evidence and verification
+scripts. Each workflow stages its own `info.yaml` in the runner checkout.
+
+| Target | Process | Tiles | Project inputs | Checks |
+|---|---|---|---|---|
+| [SKY 27a](targets/sky27a/) | SKY130A | 3×4 | [Metadata](targets/sky27a/info.yaml) · [Constraints](targets/sky27a/src/) | [Workflow](.github/workflows/sky27a.yaml) · [Proof](targets/sky27a/rocq/) |
+| [IHP 27a](targets/ihp27a/) | SG13CMOS5L | 4×2 | [Metadata](targets/ihp27a/info.yaml) · [Constraints](targets/ihp27a/src/) | [Workflow](.github/workflows/ihp27a.yaml) · [Proof](targets/ihp27a/rocq/) |
+
+Both workflows use Tiny Tapeout’s `custom_gds` action to package the
+reviewed layout, then run precheck and test the downloaded gate netlist.
+Changes to the shared RTL invalidate both packages. To rerun SKY130
+placement and routing, select **Rebuild from RTL** in the manual
+**SKY 27a** workflow. Only the SKY workflow publishes the Pages viewer,
+after the checks pass on the default branch.
 
 | File | Purpose |
 |---|---|
@@ -259,19 +271,13 @@ workflow and gate-level checks. SKY130 remains the default build.
 | [formal/compiler](formal/compiler) | Verified evaluator, image generation and indexed storage |
 | [formal/corpus](formal/corpus) | Reproducible inputs and concrete execution certificates |
 | [formal/rtl/numeric_test.v](formal/rtl/numeric_test.v) | Generated numeric module for SAT checks, differential tests and TestFloat |
-| [test](test/) | Processor and numeric monitors, mutation tests, simulation and signoff checks |
+| [test](test/) | Shared processor and numeric monitors, mutation tests and simulation |
 | [tools/wafer.py](tools/wafer.py) | Module loader, linker and reference backing store |
 | [fpga/wafer_store.v](fpga/wafer_store.v) | Optional external hardware backing store |
-| [info.yaml](info.yaml) and [src/config.json](src/config.json) | Pinout, source manifest, die size selection and physical constraints |
 
-The repository follows the Apache-2.0 Tiny Tapeout Sky130 Verilog
-template. It includes RTL, GDS, precheck, gate-level and datasheet workflows,
-plus a separate core test workflow. Each branch builds the layout and
-runs the hardware checks. Only the default branch deploys the layout
-viewer to GitHub Pages. Before submission, set the author
-and optional Discord handle in `info.yaml`, confirm the project name is
-available, and check the target shuttle's current template and tile budget.
-Run the workflows on the exact revision to be submitted. This project
-does not reserve a shuttle slot or submit an order.
+Before submission, check the author and optional Discord handle in the
+target’s `info.yaml`, the project name, the shuttle template and the tile
+budget. Run the workflows on the exact revision to be submitted. This
+project does not reserve a shuttle slot or submit an order.
 
 Licensed under [Apache-2.0](LICENSE). See [NOTICE](NOTICE).

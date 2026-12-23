@@ -39,7 +39,7 @@ def labels(layout, index):
     return result
 
 
-def verify(directory):
+def verify(directory, *, custom=False):
     gds, = directory.glob("*.gds")
     a = load(gds)
     b = load(gds.with_suffix(".oas"))
@@ -52,7 +52,10 @@ def verify(directory):
     if a.top_cell().bbox() != box or b.top_cell().bbox() != box:
         raise ValueError("LEF and layout boundaries differ")
     pdk = json.loads((directory / "pdk.json").read_text())["PDK"]
-    if pdk != "sky130A" or a.dbu != b.dbu or b.property("TT_PDK") != pdk:
+    # LibreLane sets TT_PDK. The custom_gds converter writes a bare OASIS.
+    # Both must identify sky130A in pdk.json and any embedded tag must agree.
+    tag = b.property("TT_PDK")
+    if pdk != "sky130A" or a.dbu != b.dbu or (tag != pdk and not (custom and tag is None)):
         raise ValueError("Database unit or process mismatch")
     al, bl = layers(a), layers(b)
     if set(al) != set(bl):

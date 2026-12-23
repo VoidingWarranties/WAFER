@@ -337,7 +337,7 @@ state. Each invocation starts with the same stall seed. Reports retain
 the original file order, including when long scripts finish last.
 Use `make boot-cert-gate-spec` for the receipt checker with gate simulation.
 Select the pinned routed views as described in the
-[release instructions](../formal/release/README.md).
+[release instructions](../targets/sky27a/rocq/README.md).
 
 The harness adapts the 1.0 WAST spelling of NaN assertions and named
 element-section table indices to the WABT command-line tools. It runs
@@ -371,6 +371,11 @@ bytes produces status 8. The results describe local regression tests.
 
 ## Physical flow
 
+The [SKY 27a workflow](../.github/workflows/sky27a.yaml) packages the
+verified route by default. Select **Rebuild from RTL** on a manual run
+for a fresh layout and a comparison with the packaged files. The
+[IHP 27a target](../targets/ihp27a/) has its own flow and constraints.
+
 Use a clean Git checkout with a commit and the Tiny Tapeout support tools
 in `tt/`. The project is based on the Sky130 template for the
 `ttsky27a` action. Check the template again if targeting a different shuttle.
@@ -379,6 +384,8 @@ with Docker available are shown below. Run them in a fresh checkout, since
 the hardening command replaces the previous wokwi run.
 
 ```sh
+cp targets/sky27a/info.yaml info.yaml
+cp targets/sky27a/src/{config.json,pnr.sdc,signoff.sdc} src/
 git clone https://github.com/TinyTapeout/tt-support-tools.git tt
 git -C tt checkout a329b99ef7e38e8c7953c06e2a02fb94bf67dbdd
 python3 -m venv .flow
@@ -402,7 +409,7 @@ The template provides the pin locations and power connections.
 For a repeat build with the same PDK already installed, the command
 inside the LibreLane container is shown below. Run it in a fresh
 checkout after generating `src/config_merged.json` with the support
-tools. Mount `PDK_ROOT` at `/pdk`. Both SDC files live beside the RTL.
+tools. Mount `PDK_ROOT` at `/pdk`. Stage both SDC files beside the RTL as above.
 
 ```sh
 mkdir -p runs/wokwi
@@ -438,7 +445,7 @@ The additional `companion-gates` test connects the mapped iCE40
 
 ### Checking a new physical run
 
-Run `make signoff` after hardening. The [checker](../test/signoff.py)
+Run `make signoff` after hardening. The [checker](../targets/sky27a/verify/signoff.py)
 requires three wire extractions with three libraries each. It checks the
 reported input files for each corner, the clock period and electrical
 limits, and the counts for slew, capacitance and fanout. It also checks
@@ -455,14 +462,14 @@ actual layout, footprint and pins.
 
 ### Comparing two builds
 
-[The comparison script](../test/rebuild.py) reads the delivered design,
+[The comparison script](../targets/sky27a/verify/rebuild.py) reads the delivered design,
 routed geometry, timing constraints and parasitics from a LibreLane
 `final` directory. After the first build, run
-`python3 test/rebuild.py > reference.json`. To check a second build,
+`python3 targets/sky27a/verify/rebuild.py > reference.json`. To check a second build,
 give its output directory and the path to the saved manifest.
 
 ```sh
-python3 test/rebuild.py runs/wokwi/final --check reference.json
+python3 targets/sky27a/verify/rebuild.py runs/wokwi/final --check reference.json
 ```
 
 The verification archive includes `rebuild/original.json` from the
@@ -493,7 +500,7 @@ For the pinned route, run `make release-files` and pass
 `UNPOWERED=build/rocq/release/layout/nl/tt_um_wasm1_wafer.nl.v`
 to `make gate-spec`. Allow several hours on a single CPU.
 
-The [equivalence tool](../test/equiv.py) saves the functional
+The [equivalence tool](../targets/sky27a/verify/equiv.py) saves the functional
 network before it cuts any flip-flops for ABC. This Yosys process
 reads the signal netlist and nominal Liberty functions, with empty
 models for unconnected fill and tap cells. The comparison requires a
@@ -522,7 +529,7 @@ source checkout next to the extracted verification directory use
 temporary space. Results and the model for the last corner remain in
 `build/delays/`.
 
-[The script](../test/sdf.py) translates the OpenSTA propagation delays to
+[The script](../targets/sky27a/verify/sdf.py) translates the OpenSTA propagation delays to
 a simulation model. It checks every SDF connection against the signal
 netlist, puts point-to-point rise and fall delays on the wires and adds
 parameterized Verilog `specify` paths to temporary copies of the PDK
@@ -653,7 +660,7 @@ the 45 top-level port names, label centers, metal coverage of each
 LEF pin and all polygon layers. KLayout can use one label for a supply
 with several pins. Each supply rectangle must still be present.
 
-The [comparison](../test/streamout.py) checks the PDK's exclusion list
+The [comparison](../targets/sky27a/verify/streamout.py) checks the PDK's exclusion list
 in `resolved.json`. It accepts just the top-level rectangular marker
 that Magic draws on layer 81/14 (`areaid.lowTapDensity`). The installed
 Sky130A technology file defines this marker under `layer LOWTAPDENSITY`

@@ -1,7 +1,9 @@
 # From an untrusted binary to metal and back
 
 [`WAFERRelease.wafer`](../theories/WAFERRelease.v) gives a floorplan
-read from the [release GDS](route.json). On that floor, under any
+read from the [SKY130 release GDS](../../targets/sky27a/rocq/route.json).
+[The IHP proof](../../targets/ihp27a/rocq/) instantiates the same contract
+on the IHP floorplan. On each floor, under any
 admitted interpretation of contacts, the theorem connects two input
 streams to the observable behavior of the digital processor and its
 external controller. One stream contains the candidate Wasm binary. The
@@ -15,7 +17,7 @@ echo service also boots with a trapping imported start on that floor.
 The theorem identifies the installed guest by its candidate and
 catalog, before considering either outcome of the call.
 
-Use the [proof environment](../README.md) and [pinned PDK](README.md).
+Use the [proof environment](../README.md) and [pinned SKY130 PDK](../../targets/sky27a/rocq/).
 From a clean checkout, run
 
 ```sh

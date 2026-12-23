@@ -1,10 +1,20 @@
-# Checking the release record
+# Checking the SKY 27a release record
 
 Run `make release-evidence` with Python 3.11 or later at the repository root.
 It reads [the index](evidence.json) and [the logs](evidence.tar.xz).
 The `wafer-1` record covers the renamed sources and the
 `tt_um_wasm1_wafer` layout. Use `make rocq-wafer` for a fresh kernel
 replay.
+
+The [original inventory](evidence.json) and log archive are unchanged.
+The checker maps the old project, release and test paths to this target.
+Of 913 recorded inputs, 908 retain their exact hashes, including all RTL,
+constraints, proof sources, route data and certificates. Five build and
+verification files changed for the new paths and the custom OASIS check.
+[Their current hashes](relocation.json) are checked separately along with
+the shared declaration list, target Makefile and submission comparator.
+The mapping cannot override a design or theorem hash. New records use
+the current paths directly.
 
 The check covers three questions.
 
@@ -19,7 +29,7 @@ The index uses SHA-256. It covers the processor and generated Verilog,
 constraints, routes, firmware, board vectors, proof sources, certificates
 stored in the repository, and regression sources. The route has its own
 [manifest](route.json), covering the members of the package and the PDK
-inputs. The WG [manifest](../corpus/manifest.json) identifies the upstream
+inputs. The WG [manifest](../../../formal/corpus/manifest.json) identifies the upstream
 scripts and binary preparation records. The proof checker and supporting
 scripts are themselves included in the input inventory.
 
@@ -31,7 +41,7 @@ the previous record is historical evidence only.
 
 ## Reproducing the checks
 
-The clean proof build uses the [pinned sources](../README.md) and the
+The clean proof build uses the [pinned sources](../../../formal/README.md) and the
 [packaged route](README.md). It rebuilds Kôika, WasmCert and CaDiCaL
 from source in a fresh checkout with no compiled proof objects.
 The processor simulations and compiler proofs are independent checks.
@@ -56,11 +66,11 @@ unpack the route package of `68e930d`. These tests do not use the layout.
 
 The simulator, private store, receipt checker, RTL and firmware digests
 appear in `results/tree-pins.txt`. See `results/tools.txt` for the
-toolchain and the directory of each run. The [cost breakdown](../../docs/results.md#replay-costs-and-coverage)
+toolchain and the directory of each run. The [cost breakdown](../../../docs/results.md#replay-costs-and-coverage)
 gives the time of the proof builds.
 
 After setting `PDK_ROOT` and `CORE` as described in the
-[verification guide](../../docs/verification.md), run these commands
+[verification guide](../../../docs/verification.md), run these commands
 from the root. Only the last two commands need the WG test files.
 
 ```sh
@@ -92,7 +102,7 @@ Each pair must agree byte for byte. Workers run different scripts.
 They preserve the command order and shared store within a script.
 The tree profile simulates the evaluator's store operations and clocks
 the guest at the pins. The receipt profile clocks the faster loader and
-guest at the pins. The [results](../../docs/results.md) explain the
+guest at the pins. The [results](../../../docs/results.md) explain the
 different boot costs and the frozen-catalog measurements.
 
 ### Clocking the evaluator at the gates
@@ -111,7 +121,7 @@ python3 tools/run.py --tree-boot --checked-boot --gates build/add.wasm add
 ```
 
 Expect 42, 1,429,500,690 clocks in all and 1,429,500,403 loader
-clocks. The [pin driver](../../test/pins.cpp) adds one clock per
+clocks. The [pin driver](../../../test/pins.cpp) adds one clock per
 invocation relative to the active counts in `tests/candidate.json`.
 Allow several hours on a workstation. Use the storage-only test
 `python3 tools/treeboot.py build/add.wasm` to check the operation
@@ -119,7 +129,7 @@ count quickly.
 
 For the two rejection cases, `results/tree-pins.txt` contains the
 Python commands and the exact module bytes. One case matches
-[`BootCases.extension`](../theories/BootCases.v). The other has a
+[`BootCases.extension`](../../../formal/theories/BootCases.v). The other has a
 well-typed operand and result stack when sign-extension instructions
 are enabled. Both contain opcode `0xc0`, outside the 2019 binary
 grammar. The tests require the malformed verdict and zero guest
@@ -131,27 +141,27 @@ the unexpected opcode.
 ## Inspect individual logs
 
 ```sh
-tar -tJf formal/release/evidence.tar.xz
-tar -xOJf formal/release/evidence.tar.xz results/resources.txt
-tar -xOJf formal/release/evidence.tar.xz sat/protocol.log | tail
-tar -xOJf formal/release/evidence.tar.xz sat/mutations.log
-tar -xOJf formal/release/evidence.tar.xz tests/Candidate.v
-tar -xOJf formal/release/evidence.tar.xz tests/candidate.json
-tar -xOJf formal/release/evidence.tar.xz tests/tree-gates.json
-tar -xOJf formal/release/evidence.tar.xz results/tree-pins.txt
-tar -xOJf formal/release/evidence.tar.xz replay/wafer.log | tail
+tar -tJf targets/sky27a/rocq/evidence.tar.xz
+tar -xOJf targets/sky27a/rocq/evidence.tar.xz results/resources.txt
+tar -xOJf targets/sky27a/rocq/evidence.tar.xz sat/protocol.log | tail
+tar -xOJf targets/sky27a/rocq/evidence.tar.xz sat/mutations.log
+tar -xOJf targets/sky27a/rocq/evidence.tar.xz tests/Candidate.v
+tar -xOJf targets/sky27a/rocq/evidence.tar.xz tests/candidate.json
+tar -xOJf targets/sky27a/rocq/evidence.tar.xz tests/tree-gates.json
+tar -xOJf targets/sky27a/rocq/evidence.tar.xz results/tree-pins.txt
+tar -xOJf targets/sky27a/rocq/evidence.tar.xz replay/wafer.log | tail
 ```
 
 The replay files span several large dependencies. A log contains the
 names checked by `coqchk`. It does not embed the compiled proof objects.
-The [build instructions](../README.md) describe reconstruction from source,
+The [build instructions](../../../formal/README.md) describe reconstruction from source,
 including solver proposals and locally generated proof objects.
 
 The three gate reports match the corresponding RTL reports byte for byte.
 
 `make release-evidence` checks the log digests and the complete reports.
 
-The [extracted evaluator sweep](../corpus/tree_profile.py) reconstructs
+The [extracted evaluator sweep](../../../formal/corpus/tree_profile.py) reconstructs
 the file list and import catalogs. It checks the indexed service against
 the frozen profile for all 2,527 binaries. See `results/tree-sessions.txt`
 for the sweep and session tests, and `tests/indexed.jsonl` for the rows.
@@ -173,7 +183,7 @@ checker can verify the files named in the index, but cannot compare the
 list to tracked files. To record a release, run
 
 ```sh
-python3 formal/release/evidence.py --lock build/review/inputs.json
+python3 targets/sky27a/rocq/evidence.py --lock build/review/inputs.json
 ```
 
 Rebuild against the pinned toolchain, library, and WG corpus. Stage the
@@ -218,7 +228,7 @@ mkdir -p build/review/sat
 python3 - <<'PY'
 from pathlib import Path
 from shutil import copyfile
-from formal.release.evidence import SAT
+from targets.sky27a.rocq.evidence import SAT
 for name in [*SAT, "mutations"]:
     target = "formal" if name == "protocol" else name.replace("_", "-")
     copyfile(Path("build") / (target + ".log"), Path("build/review/sat") / (name + ".log"))
@@ -226,7 +236,7 @@ PY
 ```
 
 Keep the JSON file from the timing command as `results/resources.txt`.
-Use the [extracted controller sweep](../corpus/arena.md#splitting-the-extracted-service-test)
+Use the [extracted controller sweep](../../../formal/corpus/arena.md#splitting-the-extracted-service-test)
 to produce `tests/indexed.jsonl`. The checker compares the whole file with
 the independent C++ store measurements. It also checks the set of legal
 opcodes, every script's result, station coverage and representative
@@ -235,8 +245,8 @@ success lines from the physical and simulation logs.
 Validate and package into a staging directory before review.
 
 ```sh
-python3 formal/release/evidence.py --pack build/review --output build/proposed
-python3 formal/release/evidence.py --output build/proposed
+python3 targets/sky27a/rocq/evidence.py --pack build/review --output build/proposed
+python3 targets/sky27a/rocq/evidence.py --output build/proposed
 ```
 
 The archiver orders its inputs, uses fixed tar headers and compares the

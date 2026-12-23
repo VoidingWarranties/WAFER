@@ -5,7 +5,7 @@ SG13CMOS5L macro** used by this target. It instantiates
 [`WAFERRelease.wafer`](../../../formal/theories/WAFERRelease.v) with the
 IHP gates, transistors and layout. The theorem uses one floorplan for the
 WebAssembly contract, the board pin trace and the concrete applications.
-The [SKY130 proof](../../../formal/release/README.md) has its own inputs
+The [SKY130 proof](../../sky27a/rocq/) has its own inputs
 and build directory.
 
 ## Check the release record

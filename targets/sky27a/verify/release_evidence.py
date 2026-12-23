@@ -8,8 +8,10 @@ import sys
 import tarfile
 import tempfile
 import unittest
+from unittest.mock import patch
 
-from formal.release import evidence as review
+import compare_gds
+from targets.sky27a.rocq import bundle, evidence as review
 
 
 class ReleaseEvidence(unittest.TestCase):
@@ -58,6 +60,55 @@ class ReleaseEvidence(unittest.TestCase):
         stale["src/wafer.v"] = "0" * 64
         with self.assertRaisesRegex(ValueError, r"src/wafer\.v"):
             review.verify_inputs(stale)
+
+    def test_relocated_design_inputs(self):
+        manifest = review.read(bundle.MANIFEST)
+        source = bundle.source
+        with tempfile.TemporaryDirectory() as tmp:
+            stale = Path(tmp) / "stale"
+            for name in (*bundle.DESIGN, "src/wafer.v"):
+                with self.subTest(name=name):
+                    stale.write_bytes(source(name).read_bytes() + b"\n")
+                    with patch.object(bundle, "source", lambda p: stale if p == name else source(p)):
+                        with self.assertRaisesRegex(ValueError, "changed design input"):
+                            bundle.verify_design(manifest)
+
+    def test_relocation_cannot_override_rtl(self):
+        if "info.yaml" not in self.source:
+            self.skipTest("pre-move inventory only")
+        relocation = review.read(review.RELOCATION)
+        relocation["tools"]["src/wafer.v"] = "0" * 64
+        with patch.object(review, "read", return_value=relocation):
+            with self.assertRaisesRegex(ValueError, "unexpected release tool"):
+                review.verify_inputs(self.source)
+
+    def test_damaged_route(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "route.zip"
+            path.write_bytes(b"truncated")
+            with patch.object(bundle, "ARCHIVE", path):
+                with self.assertRaisesRegex(ValueError, "wrong route archive"):
+                    bundle.extract(review.read(bundle.MANIFEST), full=True)
+
+    def test_custom_submission_requires_all_views_and_exact_copies(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            packaged = Path(tmp) / "packaged"
+            actual = Path(tmp) / "submission"
+            for folder in (packaged, actual):
+                folder.mkdir()
+                for name in compare_gds.EXPECTED:
+                    (folder / name).write_bytes(b"original")
+            for name in sorted(compare_gds.EXPECTED):
+                with self.subTest(name=name):
+                    path = actual / name
+                    path.unlink()
+                    with self.assertRaisesRegex(ValueError, "missing layout"):
+                        compare_gds.compare(actual, packaged, custom=True)
+                    if path.suffix != ".oas":
+                        path.write_bytes(b"changed")
+                        with self.assertRaisesRegex(ValueError, "Different: " + name):
+                            compare_gds.compare(actual, packaged, custom=True)
+                    path.write_bytes(b"original")
 
     def test_archive_requires_its_own_sat_paths(self):
         if self.release != review.HISTORICAL:
