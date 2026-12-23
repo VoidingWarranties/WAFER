@@ -6,7 +6,12 @@ on:
       - .github/workflows/ihp27a.yaml
       - targets/ihp27a/**
       - src/wafer.v
-      - board/wafer.bin
+      - formal/**
+      - boot/**
+      - board/**
+      - tools/**
+      - fpga/**
+      - docs/opcodes.md
       - test/replay.v
       - docs/info.md
       - LICENSE
@@ -25,6 +30,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+
+      - name: Verify the IHP proof record against this checkout
+        run: make -C targets/ihp27a/rocq test
 
       - name: Check the routed design and stage the IHP tile size
         run: |

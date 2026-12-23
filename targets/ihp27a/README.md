@@ -1,9 +1,14 @@
 # WAFER on Tiny Tapeout IHP 27a
 
 This 4×2 digital macro uses the [shared WAFER RTL](../../src/wafer.v) and
-the IHP SG13CMOS5L process. It targets 10 MHz. The physical proof in
-[`formal/release`](../../formal/release) covers the separate SKY130 layout.
-The IHP results below come from routing, timing analysis and simulation.
+the IHP SG13CMOS5L process. It targets 10 MHz. The [IHP end-to-end proof](rocq/)
+connects the WebAssembly contract to this target's exact gate netlist
+and routed GDS. The [SKY130 proof](../../formal/release) uses a separate
+layout and release record.
+
+From the repository root, run `make -C targets/ihp27a/rocq verify` to
+check the recorded evidence or `env -u PDK_ROOT make -C targets/ihp27a/rocq replay`
+with the [proof toolchain](rocq/#replay-the-proof) to recheck the theorems.
 
 ## CI and layout files
 

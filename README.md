@@ -45,14 +45,18 @@ adds directly imported start functions and re-exported imports to
 that profile. Both assume conforming storage and electrical
 conditions. The [hierarchical layout checks](formal/layout/README.md)
 and [transistor contracts](formal/devices/README.md) cover the pinned
-SKY130 geometry and a digital switch model. Fabrication, analog behavior,
+SKY130 geometry. [`IhpRelease.wafer`](targets/ihp27a/rocq/port/theories/IhpRelease.v)
+instantiates the same release contract on the routed IHP 27a macro.
+Both proofs use digital switch models. Fabrication, analog behavior,
 the surrounding shuttle and board hardware require separate evidence.
 
 | Goal | Command after [toolchain setup](formal/README.md) |
 |---|---|
 | Replay the pilot and its mutation check | `make rocq-pilot rocq-audit` |
 | Check the [input digests and recorded proof logs](formal/release/evidence.md) | `make release-evidence` |
-| Check the full result from candidate bytes through metal and device traces | `make rocq-wafer` |
+| Replay the full SKY130 proof from candidate bytes through metal and device traces | `make rocq-wafer` |
+| Check the [IHP 27a proof record](targets/ihp27a/rocq/) | `make -C targets/ihp27a/rocq verify` |
+| Replay the full IHP 27a proof with the pinned IHP files | `env -u PDK_ROOT make -C targets/ihp27a/rocq replay` |
 | Replay the pinned physical proof and addition guest | `make rocq-release` |
 | Check [switch traces and physical pad dialogues](formal/layout/waveforms.md) | `make rocq-metal` |
 | Regenerate the verified boot program and replay the integrated proof | `make rocq-tree` |
@@ -244,8 +248,8 @@ the core. The implementation has these finite resource limits.
 ## Files and tapeout
 
 The [IHP 27a build](targets/ihp27a/) uses the same RTL in a 4×2 macro
-at 10 MHz. Its Metal2–Metal4 layout has a separate workflow and gate-level
-checks. The physical proof and the default build target SKY130.
+at 10 MHz. Its Metal2–Metal4 layout has its own [end-to-end proof](targets/ihp27a/rocq/),
+workflow and gate-level checks. SKY130 remains the default build.
 
 | File | Purpose |
 |---|---|
