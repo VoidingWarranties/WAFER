@@ -1,0 +1,8 @@
+/pdk/
+/runs/
+/tt/
+/.venv/
+/.ttenv/
+/src/config_merged.json
+/src/user_config.json
+/src/wafer.v

@@ -243,6 +243,10 @@ the core. The implementation has these finite resource limits.
 
 ## Files and tapeout
 
+The [IHP 27a build](targets/ihp27a/) uses the same RTL in a 4×2 macro
+at 10 MHz. Its Metal2–Metal4 layout has a separate workflow and gate-level
+checks. The physical proof and the default build target SKY130.
+
 | File | Purpose |
 |---|---|
 | [formal/rtl](formal/rtl) | Kôika processor, schedule, compiler proof and Verilog generator |
