@@ -8,8 +8,11 @@ import sys
 import tarfile
 import tempfile
 import unittest
+from unittest.mock import patch
+import zipfile
 
-from formal.release import evidence as review
+import compare_gds
+from targets.sky27a.rocq import bundle, evidence as review
 
 
 class ReleaseEvidence(unittest.TestCase):
@@ -17,7 +20,6 @@ class ReleaseEvidence(unittest.TestCase):
     def setUpClass(cls):
         index = review.read(review.HERE / review.INDEX)
         cls.source = index["sources"]
-        cls.release = index["release"]
         cls.reports = {}
         cls.sat = {}
         with tarfile.open(review.HERE / review.ARCHIVE, "r|xz") as archive:
@@ -32,17 +34,16 @@ class ReleaseEvidence(unittest.TestCase):
     def test_wrong_sat_input(self):
         bad = self.sat.copy()
         key = "sat/protocol.log"
-        source = b"src/sable.v" if self.release == review.HISTORICAL else b"src/wafer.v"
-        bad[key] = bad[key].replace(source, b"src/other.v")
+        bad[key] = bad[key].replace(b"src/wafer.v", b"src/other.v")
         with self.assertRaisesRegex(ValueError, "wrong SAT inputs for protocol"):
-            review.rtl_checks(bad, self.release)
+            review.rtl_checks(bad)
 
     def test_lost_assertion(self):
         bad = self.sat.copy()
         key = "sat/fast_numeric.log"
         bad[key] = bad[key].replace(b"Import proof for assert:", b"", 1)
         with self.assertRaisesRegex(ValueError, "missing SAT assertions for fast_numeric"):
-            review.rtl_checks(bad, self.release)
+            review.rtl_checks(bad)
 
     def test_repeated_mutation(self):
         bad = self.sat.copy()
@@ -51,7 +52,7 @@ class ReleaseEvidence(unittest.TestCase):
         rows[0] = rows[1]
         bad[key] = b"\n".join(rows)
         with self.assertRaisesRegex(ValueError, "duplicate RTL mutation"):
-            review.rtl_checks(bad, self.release)
+            review.rtl_checks(bad)
 
     def test_rtl_stamp(self):
         stale = self.source.copy()
@@ -59,13 +60,98 @@ class ReleaseEvidence(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, r"src/wafer\.v"):
             review.verify_inputs(stale)
 
-    def test_archive_requires_its_own_sat_paths(self):
-        if self.release != review.HISTORICAL:
-            self.skipTest("pre-rename archive only")
-        with self.assertRaisesRegex(ValueError, "wrong SAT inputs for protocol"):
-            review.rtl_checks(self.sat)
-        renamed = {k: v.replace(b"src/sable.v", b"src/wafer.v") for k, v in self.sat.items()}
-        self.assertEqual(review.rtl_checks(renamed), review.rtl_checks(self.sat, self.release))
+    def test_changed_design_inputs(self):
+        manifest = review.read(bundle.MANIFEST)
+        source = bundle.source
+        with tempfile.TemporaryDirectory() as tmp:
+            stale = Path(tmp) / "stale"
+            for name in (*bundle.DESIGN, "src/wafer.v"):
+                with self.subTest(name=name):
+                    stale.write_bytes(source(name).read_bytes() + b"\n")
+                    with patch.object(bundle, "source", lambda p: stale if p == name else source(p)):
+                        with self.assertRaisesRegex(ValueError, "changed design input"):
+                            bundle.verify_design(manifest)
+
+    def test_current_route_inputs(self):
+        route = review.read(bundle.MANIFEST)
+        self.assertEqual(self.source[str(review.HERE / "route.zip")], route["archive"])
+        for key, path in bundle.submission_files(bundle.TOP).items():
+            with self.subTest(path=path):
+                self.assertEqual(self.source[str(path)], route["files"][key])
+
+    def test_damaged_route(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "route.zip"
+            path.write_bytes(b"truncated")
+            with patch.object(bundle, "ARCHIVE", path):
+                with self.assertRaisesRegex(ValueError, "wrong route archive"):
+                    bundle.extract(review.read(bundle.MANIFEST), full=True)
+
+    def test_changed_package(self):
+        for path in (review.HERE / "route.json", review.HERE / "route.zip",
+                     *bundle.submission_files(bundle.TOP).values()):
+            with self.subTest(path=path):
+                self.assertIn(str(path), self.source)
+                stale = {**self.source, str(path): "0" * 64}
+                with self.assertRaisesRegex(ValueError, "review and rebuild"):
+                    review.verify_inputs(stale)
+
+    def test_split_round_trip_and_stale_views(self):
+        # Exercise the maintainer's writer on a tiny package. Never mutate the release.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            archive = root / "route.zip"
+            out = root / "build"
+            with patch.multiple(bundle, SKY=root, HERE=root, ARCHIVE=archive, OUT=out):
+                external = bundle.submission_files(bundle.TOP)
+                files = {name: name.encode() for name in external}
+                files["reports/signoff.txt"] = b"test report"
+                meta = dict(format=2, top=bundle.TOP, files=bundle.write_package(files),
+                            archive=bundle.digest(archive))
+                with zipfile.ZipFile(archive) as z:
+                    self.assertEqual(z.namelist(), ["reports/signoff.txt"])
+                bundle.extract(meta, full=False)
+                for name in bundle.proof_files(meta):
+                    self.assertEqual((out / name).read_bytes(), files[name])
+                for name, path in external.items():
+                    with self.subTest(name=name):
+                        path.write_bytes(b"changed")
+                        with self.assertRaisesRegex(ValueError, "changed submission"):
+                            bundle.extract(meta, full=False)
+                        path.unlink()
+                        with self.assertRaisesRegex(ValueError, "missing or unsafe submission"):
+                            bundle.extract(meta, full=False)
+                        path.write_bytes(files[name])
+                with zipfile.ZipFile(archive, "a") as z:
+                    z.writestr(bundle.GDS, files[bundle.GDS])
+                meta["archive"] = bundle.digest(archive)
+                with self.assertRaisesRegex(ValueError, "duplicate member"):
+                    bundle.verify_package(meta)
+
+    def test_custom_submission_requires_all_views_and_exact_copies(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            packaged = Path(tmp) / "packaged"
+            actual = Path(tmp) / "submission"
+            for folder in (packaged, actual):
+                folder.mkdir()
+                for name in compare_gds.EXPECTED:
+                    (folder / name).write_bytes(b"original")
+            for name in sorted(compare_gds.EXPECTED):
+                with self.subTest(name=name):
+                    path = actual / name
+                    path.unlink()
+                    with self.assertRaisesRegex(ValueError, "missing layout"):
+                        compare_gds.compare(actual, packaged, custom=True)
+                    if path.suffix != ".oas":
+                        path.write_bytes(b"changed")
+                        with self.assertRaisesRegex(ValueError, "Different: " + name):
+                            compare_gds.compare(actual, packaged, custom=True)
+                    path.write_bytes(b"original")
+
+    def test_unknown_release(self):
+        with patch.object(review, "read", return_value={"release": "unknown"}):
+            with self.assertRaisesRegex(ValueError, "unknown version"):
+                review.check(review.HERE)
 
     def test_omitted_board(self):
         if not Path(".git").exists():

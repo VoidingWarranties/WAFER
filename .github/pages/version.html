@@ -1,0 +1,18 @@
+      <article aria-labelledby="$slug">
+        <a class="plot" href="$slug/" aria-label="View $name in 3D">
+          <img src="$slug/preview.webp" alt="$name routed chip layout">
+        </a>
+        <div class="details">
+          <h2 id="$slug">$name</h2>
+          <dl>
+            <div><dt>Process</dt><dd>$process</dd></div>
+            <div><dt>Tiles</dt><dd>$tiles</dd></div>
+            <div><dt>Clock</dt><dd>$mhz MHz</dd></div>
+          </dl>
+          <div class="actions">
+            <a class="view" href="$slug/"><svg aria-hidden="true"><use href="#cube"/></svg>Open 3D viewer</a>
+            <a href="$slug/tinytapeout.gds" download="wafer-$slug.gds"><svg aria-hidden="true"><use href="#download"/></svg>GDS</a>
+            <a href="$source/rocq">Proof <svg aria-hidden="true"><use href="#external"/></svg></a>
+          </div>
+        </div>
+      </article>

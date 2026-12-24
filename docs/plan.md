@@ -300,14 +300,14 @@ Retain the existing Yosys SAT checks for decode, transfers, control, arithmetic 
 
 ### Project evidence
 
-Paths below are relative to the WAFER checkout. The pre-rewrite source and measurements are available at `5651a31`. The [release manifest](../formal/release/route.json) pins the Kôika design, layout, tools and PDK.
+Paths below are relative to the WAFER checkout. The pre-rewrite source and measurements are available at `5651a31`. The [release manifest](../targets/sky27a/rocq/route.json) pins the Kôika design, layout, tools and PDK.
 
 | Question | Primary source |
 |---|---|
 | What runs on the chip? | `docs/architecture.md`, `formal/rtl/Processor.v`, `src/wafer.v` |
 | What does the environment provide? | `docs/bus.md`, `tools/wafer.py`, `fpga/README.md`, `fpga/wafer_store.v` |
 | Which checks already exist? | `docs/verification.md`, `docs/implementation.md`, `test/`, `Makefile` |
-| How was this layout checked? | [Packaged route and signoff](../formal/release/README.md), [independent Magic and Netgen check](../formal/physical/README.md), [proof and test logs](../formal/release/evidence.md) |
+| How was this layout checked? | [Packaged route and signoff](../targets/sky27a/rocq/README.md), [independent Magic and Netgen check](../formal/physical/README.md), [proof and test logs](../targets/sky27a/rocq/evidence.md) |
 
 ### Specifications and proof tools
 

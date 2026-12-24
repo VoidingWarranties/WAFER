@@ -2,8 +2,8 @@
 
 WAFER executes all 172 WebAssembly Core 1.0 instructions on a Kôika
 processor. The release uses the [3 × 4 SKY130 project macro](implementation.md).
-The [candidate package](../formal/release/route.zip) contains the exact GDS,
-powered netlist, pin abstract and signoff data. The SKY130 template
+The [SKY 27a target](../targets/sky27a/) contains the exact GDS,
+powered netlist, pin abstract and [signoff data](../targets/sky27a/rocq/route.zip). The SKY130 template
 supports this outline. [Shuttle space](implementation.md#template-and-shuttle-space)
 remains unconfirmed. There has been no submission or silicon test.
 The [integration guide](guide.pdf) summarizes the pin protocol, the two
@@ -131,7 +131,7 @@ Different experiments deliberately use different state lifetimes.
 
 ### Full evaluator boot at the pins
 
-Three additional [gate simulations](../formal/release/evidence.md#clocking-the-evaluator-at-the-gates)
+Three additional [gate simulations](../targets/sky27a/rocq/evidence.md#clocking-the-evaluator-at-the-gates)
 ran the entire Wasm evaluator loop. The netlist drove the store on
 every transaction. All 24 output and enable bits agreed with the RTL
 on all 3,410,034,808 rising edges. These counts include reset overhead.
@@ -219,7 +219,7 @@ cases can still spend days on a single boot.
 ## Reproducing the evidence
 
 Use the [proof setup](../formal/README.md) and
-[locked PDK](../formal/release/README.md). From a clean checkout, run
+[locked PDK](../targets/sky27a/rocq/README.md). From a clean checkout, run
 
 ```sh
 make release-evidence
@@ -227,7 +227,7 @@ make release-signoff
 make rocq-wafer
 ```
 
-The first command checks the [recorded evidence](../formal/release/evidence.md).
+The first command checks the [recorded evidence](../targets/sky27a/rocq/evidence.md).
 The second checks conventional signoff data. The third regenerates
 certificates, compares the source artifacts, checks the assumption
 reports and invokes `coqchk` on the top-level results. It does not require
@@ -237,17 +237,19 @@ and [shared scripts](../formal/corpus/shared.md).
 
 ### Replay costs and coverage
 
-The archived `wafer-1` run of the main proof completed in
-20 min 43 s with parallel jobs on a shared machine with 32 vCPUs and
-64 GiB of RAM. It used 1.42 CPU hours. The largest child reached
-5.66 GiB of resident memory. This includes rebuilding the pinned tools
-and replaying the main proof. Concurrent jobs can need substantially
-more memory.
+The `wafer-sky27a-1` main proof completed in 38 min 30 s on a machine
+with 32 vCPUs and 64 GiB of RAM that was also running other checks.
+The parallel build used 2.69 CPU hours. The largest child reached
+5.61 GiB of resident memory. The measurement includes building the
+pinned dependencies from source and replaying the main proof.
+Concurrent jobs can need substantially more memory.
 
-The WG builds ran on the same machine. The [archive](../formal/release/evidence.md#inspect-individual-logs)
-includes the CPU times of their proof commands in `results/resources.txt`.
-These times exclude imports, work outside the timed commands, linking
-and the independent kernel replay.
+The WG builds ran on the same machine. Their 914 timed proof commands
+used a combined 26.64 CPU hours across concurrent jobs. This excludes
+imports, work outside those commands, linking and the independent
+kernel replay. See `results/resources.txt` in the
+[archive](../targets/sky27a/rocq/evidence.md#inspect-individual-logs)
+for the measurements by module.
 
 | Replay | Required declarations | Assumption reports |
 |---|---:|---:|
@@ -257,8 +259,9 @@ and the independent kernel replay.
 | WG evaluator costs and sessions | 49 | 86 |
 | Shared scripts | 1 | 44 |
 
-The [index](../formal/release/evidence.json) binds 913 inputs. It
-requires 148 declaration checks across the five replays and 677
-assumption reports. Three declarations occur in both the main proof
-and the evaluator replay, giving 145 distinct required names.
+The [SKY 27a index](../targets/sky27a/rocq/evidence.json) binds 920
+inputs to [60 logs and reports](../targets/sky27a/rocq/evidence.md).
+The checker requires 148 declaration checks across the five proof
+families and 677 assumption reports. Three declarations occur in both
+the main proof and the evaluator replay, giving 145 distinct required names.
 The kernel also checks their dependencies.

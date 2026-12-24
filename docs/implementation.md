@@ -1,14 +1,16 @@
-# Physical implementation
+# SKY 27a physical implementation
+
+These results describe the [SKY130A target](../targets/sky27a/).
 
 The Kôika design fits the original **3 × 4 Tiny Tapeout tiles**. The
 macro is 508.76 × 511.36 µm on SKY130A. Its area is 0.26016 mm². It
 uses a single 10 MHz clock. All 19 applicable Tiny Tapeout prechecks
-passed locally. The [archive](../formal/release/route.zip) contains
-the exact candidate GDS and the powered netlist covered by the proof.
+passed locally. The proof covers the exact [candidate GDS](../targets/sky27a/gds/tt_um_wasm1_wafer.gds)
+and [powered netlist](../targets/sky27a/gl/tt_um_wasm1_wafer.v).
 
 ![Actual metal routing and vias of the Kôika processor](wiring.png)
 
-KLayout rendered the [pinned GDS](../formal/release/route.json).
+KLayout rendered the [pinned GDS](../targets/sky27a/rocq/route.json).
 Dark blue shows local interconnect and metal 1, teal shows metal 2,
 orange shows metal 3, and pale gold shows metal 4. White marks the pin
 rectangles. The 13 pairs of long vertical rails feed the rows of cells.
@@ -19,7 +21,7 @@ To reproduce the figure, use KLayout 0.29.12's Python package.
 
 ```sh
 make release-files
-python3 formal/release/plot.py
+python3 targets/sky27a/rocq/plot.py
 ```
 
 The renderer checks the input digest and writes `build/wiring.png`.
@@ -33,7 +35,7 @@ uses `ttsky27a`, as does this repository. The example `info.yaml` comment
 lists only some of the valid sizes. The [project validator](https://github.com/TinyTapeout/tt-support-tools/blob/main/project_info.py)
 checks the [technology size table](https://github.com/TinyTapeout/tt-support-tools/blob/main/tech/sky130A/tile_sizes.yaml),
 which includes `3x4` with exactly this outline. These links were checked
-on 19 December 2026. See the [pinned tools revision](../formal/release/route.json)
+on 19 December 2026. See the [pinned tools revision](../targets/sky27a/rocq/route.json)
 for the local build. The flow can use this template. Space on a particular
 shuttle still needs confirmation before ordering. Changing the outline
 requires another layout, signoff and verification run.
@@ -64,9 +66,9 @@ transition, capacitance and fanout violations at the signoff limits.
 | Fanout | `max_cap3720/X` | `nom_tt_025C_1v80` | 10 | 10 |
 
 The capacitance row gives the smallest margin to a pin's own limit.
-The [placement target](../src/pnr.sdc) of eight loads leaves some
+The [placement target](../targets/sky27a/src/pnr.sdc) of eight loads leaves some
 room for diodes. The independent electrical CSV uses that target and
-reports −2. The [signoff constraints](../src/signoff.sdc) allow ten,
+reports −2. The [signoff constraints](../targets/sky27a/src/signoff.sdc) allow ten,
 leaving **zero spare loads** on the busiest net. Recheck any changes
 to the load or the design.
 
@@ -131,19 +133,19 @@ disconnected.
 
 ## Build provenance
 
-The [release manifest](../formal/release/route.json) pins source
+The [release manifest](../targets/sky27a/rocq/route.json) pins source
 revision `68e930de04c93624e316b0b3c0ccf7c4b154b8ce`, Tiny Tapeout tools
 `a329b99ef7e38e8c7953c06e2a02fb94bf67dbdd`, LibreLane 3.0.17 and open_pdks
 `8afc8346a57fe1ab7934ba5a6056ea8b43078e71`. The precheck used open_pdks
 `0536d02d875c8f67dd7cca3902ac457e62f20005`. All measurements refer to
-the archived candidate. Use [these build instructions](../formal/release/README.md)
+the archived candidate. Use [these build instructions](../targets/sky27a/rocq/README.md)
 for the exact inputs. A fresh physical run needs its own proofs.
 
 ## Before ordering
 
 The design has no reserved shuttle slot or silicon measurements. Check
 availability for four adjacent rows, the shuttle template and the module
-name. Confirm the author and optional handle in `info.yaml`. Run the
+name. Confirm the author and optional handle in [the SKY metadata](../targets/sky27a/info.yaml). Run the
 target workflows on the exact revision. Review timing under the actual
 mux and pad loads, reset sequencing, electrical conditions and the
 external controller. Any changed input needs a new binding and replay.

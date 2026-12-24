@@ -11,7 +11,6 @@ import tempfile
 import zipfile
 
 TOP = "tt_um_wasm1_wafer"
-ARCHIVED_TOP = "tt_um_wasm1_sable"
 HERE = Path(__file__).resolve().parent
 ARCHIVE = HERE / "route.zip"
 MANIFEST = HERE / "route.json"
@@ -21,7 +20,10 @@ LIBRARY = ["lib/sky130_fd_sc_hd__tt_025C_1v80.lib", "gds/sky130_fd_sc_hd.gds",
            "spice/sky130_fd_sc_hd.spice"]
 CIRCUIT = ["Hardware.v", "States.v", "Transfer.v", "Integer.v", "Floating.v",
            "Numeric.v", "Decoder.v", "Control.v", "Processor.v", "Extract.v", "emit.ml"]
-INPUTS = ["info.yaml", "src/wafer.v", "src/config.json", "src/signoff.sdc", "src/pnr.sdc",
+# The manifest uses the names in the staged Tiny Tapeout project.
+SKY = Path("targets/sky27a")
+DESIGN = ("info.yaml", "src/config.json", "src/signoff.sdc", "src/pnr.sdc")
+INPUTS = [*DESIGN, "src/wafer.v",
           *("formal/rtl/" + f for f in CIRCUIT)]
 GDS = f"tt_submission/{TOP}.gds"
 POWERED = f"tt_submission/{TOP}.v"
@@ -40,14 +42,48 @@ def require(ok, message):
         raise ValueError(message)
 
 
+def source(name):
+    path = SKY / name if name in DESIGN else Path(name)
+    require(path.is_file() and not path.is_symlink(), f"missing or unsafe source {path}")
+    return path
+
+
+def submission_files(top):
+    """Format 2 keeps the original logical file names and stores three views separately."""
+    require(top == TOP, "wrong top")
+    return {f"tt_submission/{top}.{ext}": SKY / folder / f"{top}.{ext}"
+            for folder, ext in (("gds", "gds"), ("lef", "lef"), ("gl", "v"))}
+
+
+def write_package(paths):
+    external = submission_files(TOP)
+    require(external.keys() <= paths.keys(), "incomplete submission")
+    hashes = {}
+    with tempfile.TemporaryDirectory(dir=HERE) as tmp:
+        stage = Path(tmp)
+        with zipfile.ZipFile(stage / ARCHIVE.name, "w") as z:
+            for name, item in sorted(paths.items()):
+                data = item if isinstance(item, bytes) else item.read_bytes()
+                hashes[name] = hashlib.sha256(data).hexdigest()
+                if name in external:
+                    (stage / external[name].name).write_bytes(data)
+                else:
+                    z.writestr(zipfile.ZipInfo(name), data, compress_type=zipfile.ZIP_DEFLATED,
+                               compresslevel=9)
+        for dest in (*external.values(), ARCHIVE):
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            (stage / dest.name).replace(dest)
+    return hashes
+
+
 def save(project, reports, pdk):
     run = project / "runs/wokwi"
     sub = project / "tt_submission"
     config = json.loads((run / "resolved.json").read_text())
     require(config["DESIGN_NAME"] == TOP and config["PDK"] == "sky130A", "wrong project")
     require(json.loads((sub / "pdk.json").read_text())["PDK_VERSION"] == HD, "PDK pin")
-    for f in ["wafer.v", "config.json", "pnr.sdc", "signoff.sdc"]:
-        require(digest(project / "src" / f) == digest(Path("src") / f), f"stale source {f}")
+    for name in (*DESIGN, "src/wafer.v"):
+        require(digest(project / name) == digest(source(name)), f"stale source {name}")
     for path, rel in [(GDS, f"gds/{TOP}.gds"), (POWERED, f"pnl/{TOP}.pnl.v"),
                       (f"tt_submission/{TOP}.lef", f"lef/{TOP}.lef")]:
         require(digest(project / path) == digest(run / "final" / rel), f"mismatch for {path}")
@@ -70,50 +106,55 @@ def save(project, reports, pdk):
     for p in reports.rglob("*"):
         if p.is_file():
             paths["reports/" + str(p.relative_to(reports))] = p
-    hashes = {}
-    with zipfile.ZipFile(ARCHIVE, "w") as z:
-        for name, source in sorted(paths.items()):
-            data = source if isinstance(source, bytes) else source.read_bytes()
-            hashes[name] = hashlib.sha256(data).hexdigest()
-            z.writestr(zipfile.ZipInfo(name), data, compress_type=zipfile.ZIP_DEFLATED,
-                       compresslevel=9)
-    meta = dict(format=1, top=TOP, source_commit=json.loads((sub / "commit_id.json").read_text())["commit"],
+    hashes = write_package(paths)
+    meta = dict(format=2, top=TOP, source_commit=json.loads((sub / "commit_id.json").read_text())["commit"],
                 librelane_config_sha256=FLOW, open_pdks=HD, tt_support_tools=TT,
-                inputs={p: digest(p) for p in INPUTS},
+                inputs={p: digest(source(p)) for p in INPUTS},
                 pdk={str(PDK / f): digest(pdk / PDK / f) for f in LIBRARY},
                 archive=digest(ARCHIVE), files=hashes)
     MANIFEST.write_text(json.dumps(meta, sort_keys=True, indent=2) + "\n")
 
 
 def verify_design(meta):
-    """Check original route inputs byte for byte, allowing only the project rename."""
-    require(meta["format"] == 1 and meta["top"] in (TOP, ARCHIVED_TOP), "wrong release")
+    """Check the route against the exact design inputs."""
+    require(meta["format"] == 2 and meta["top"] == TOP, "wrong release")
     inputs = meta["inputs"]
+    require(set(inputs) == set(INPUTS), "source inventory")
     for path in INPUTS:
-        data = Path(path).read_bytes()
-        if meta["top"] == ARCHIVED_TOP:
-            # The old module name is part of the GDS and powered netlist.
-            # Reconstruct the pre-rename source, never modify either physical input.
-            require(b"Sable" not in data and ARCHIVED_TOP.encode() not in data
-                    and b"sable.v" not in data, f"stale design name in {path}")
-            data = data.replace(b"WAFER", b"Sable").replace(TOP.encode(), ARCHIVED_TOP.encode())
-            data = data.replace(b"wafer.v", b"sable.v")
-            path = path.replace("wafer.v", "sable.v")
-        require(hashlib.sha256(data).hexdigest() == inputs.get(path), f"changed design input {path}")
-    require(len(inputs) == len(INPUTS), "source inventory")
+        require(digest(source(path)) == inputs[path], f"changed design input {path}")
 
 
 def proof_files(meta):
     return tuple(f"tt_submission/{meta['top']}.{suffix}" for suffix in ("gds", "v"))
 
 
-def extract(meta, full):
+def verify_package(meta):
+    """Check the entire split package, independently of any staged build outputs."""
+    require(meta["format"] == 2, "wrong package format")
     require(digest(ARCHIVE) == meta["archive"], "wrong route archive")
+    external = submission_files(meta["top"])
+    files = meta["files"]
+    require(external.keys() <= files.keys(), "incomplete submission manifest")
+    for name, path in external.items():
+        require(path.is_file() and not path.is_symlink(), f"missing or unsafe submission {path}")
+        require(digest(path) == files[name], f"changed submission {path}")
     with zipfile.ZipFile(ARCHIVE) as z:
-        require(sorted(z.namelist()) == sorted(meta["files"]), "unexpected or duplicate member")
+        require(sorted(z.namelist()) == sorted(files.keys() - external.keys()),
+                "missing, unexpected or duplicate member")
+        for name in z.namelist():
+            with z.open(name) as src:
+                require(hashlib.file_digest(src, "sha256").hexdigest() == files[name],
+                        f"wrong content {name}")
+    return external
+
+
+def extract(meta, full):
+    external = verify_package(meta)
+    with zipfile.ZipFile(ARCHIVE) as z:
         for name, expected in meta["files"].items():
             path = OUT / name
-            require(OUT.resolve() in path.resolve().parents and ".." not in Path(name).parts,
+            require(OUT.resolve() in path.resolve().parents and ".." not in Path(name).parts
+                    and not path.is_symlink(),
                     f"unsafe path {name}")
             if not full and name not in proof_files(meta):
                 continue
@@ -121,7 +162,8 @@ def extract(meta, full):
                 require(digest(path) == expected, f"changed file {path}")
                 continue
             path.parent.mkdir(parents=True, exist_ok=True)
-            with z.open(name) as src, tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as dst:
+            stream = external[name].open("rb") if name in external else z.open(name)
+            with stream as src, tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as dst:
                 shutil.copyfileobj(src, dst)
             tmp = Path(dst.name)
             try:

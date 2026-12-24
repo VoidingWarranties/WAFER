@@ -1,0 +1,5 @@
+*.gds binary
+*.zip binary
+*.tar.xz binary
+gl/*.v -text linguist-generated=true
+lef/*.lef -text linguist-generated=true whitespace=-blank-at-eof

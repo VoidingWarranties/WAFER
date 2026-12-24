@@ -1,0 +1,228 @@
+name: SKY 27a
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      rebuild:
+        description: Rebuild from RTL with LibreLane and compare the new route (about two hours)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  TOP: tt_um_wasm1_wafer
+  ROUTE: build/rocq/release/tt_submission
+
+jobs:
+  gds:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Stage SKY 27a metadata
+        run: |
+          cp targets/sky27a/info.yaml info.yaml
+          test "$(yq '.project.top_module' info.yaml)" = "$TOP"
+          test "$(yq '.project.tiles' info.yaml)" = "3x4"
+          test "$(yq '.project.clock_hz' info.yaml)" = "10000000"
+
+      - name: Check the proof record, extract the route and verify the archived timing reports
+        if: ${{ !inputs.rebuild }}
+        run: |
+          make release-evidence release-files
+          python3 targets/sky27a/verify/signoff.py build/rocq/release/layout
+          # Retain all three extracted parasitic views in the submission.
+          mkdir tt_submission
+          cp "$ROUTE/$TOP".{min,nom,max}.spef tt_submission/
+
+      - name: Package the proven SKY130 layout
+        if: ${{ !inputs.rebuild }}
+        uses: TinyTapeout/tt-gds-action/custom_gds@c3bc88b5690120c76e1dbd802544452cd36fa40c # ttsky27a
+        with:
+          pdk: sky130A
+          top_module: ${{ env.TOP }}
+          gds_path: targets/sky27a/gds/${{ env.TOP }}.gds
+          lef_path: targets/sky27a/lef/${{ env.TOP }}.lef
+          verilog_path: targets/sky27a/gl/${{ env.TOP }}.v
+          tools-ref: a329b99ef7e38e8c7953c06e2a02fb94bf67dbdd
+
+      - name: Stage the SKY130 constraints for a manual rebuild
+        if: inputs.rebuild
+        run: cp targets/sky27a/src/{config.json,pnr.sdc,signoff.sdc} src/
+
+      - name: Rebuild SKY130 from RTL
+        if: inputs.rebuild
+        uses: TinyTapeout/tt-gds-action@c3bc88b5690120c76e1dbd802544452cd36fa40c # ttsky27a
+        with:
+          pdk: sky130A
+          librelane-version: "3.0.17"
+          tools-ref: a329b99ef7e38e8c7953c06e2a02fb94bf67dbdd
+
+  precheck:
+    needs: gds
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Run Tiny Tapeout precheck
+        uses: TinyTapeout/tt-gds-action/precheck@c3bc88b5690120c76e1dbd802544452cd36fa40c # ttsky27a
+
+  compare:
+    needs: gds
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: tt_submission
+          path: build/submission
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: gds_render
+          path: build/render
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.11'
+      - name: Compare the downloaded submission to the reviewed SKY130 route
+        env:
+          REBUILD: ${{ inputs.rebuild }}
+        run: |
+          make release-files
+          cmp targets/sky27a/info.yaml build/submission/info.yaml
+          test -s build/render/gds_render.png
+          options=()
+          if [[ "$REBUILD" == true ]]; then
+            make release-evidence
+          else
+            python3 -m pip install klayout==0.29.12
+            options+=(--custom)
+          fi
+          python3 targets/sky27a/verify/compare_gds.py build/submission/tt_submission "$ROUTE" \
+            --commit "$GITHUB_SHA" "${options[@]}"
+
+  gl_test:
+    needs: gds
+    runs-on: ubuntu-26.04
+    env:
+      PDK_ROOT: ${{ github.workspace }}/pdk
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: tt_submission
+          path: build/submission
+      # custom_gds writes PDK but omits the PDK_VERSION used by tt-gds-action/gl_test.
+      - name: Read the archived SKY130 PDK revision
+        id: route
+        run: echo "version=$(jq -er .open_pdks targets/sky27a/rocq/route.json)" >> "$GITHUB_OUTPUT"
+      - uses: TinyTapeout/ciel-action@7ac3e42cf2e1a080f1fc6d7b56d732a2ad17d9f6 # v1
+        with:
+          pdk_name: sky130A
+          pdk_version: ${{ steps.route.outputs.version }}
+          pdk_root: ${{ env.PDK_ROOT }}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.11'
+      - name: Install cocotb and Tiny Tapeout's Icarus Verilog
+        run: |
+          python3 -m pip install -r test/requirements.txt
+          curl -fsSL --retry 3 https://github.com/TinyTapeout/iverilog/releases/download/v13.0/iverilog_13.0-1_amd64.deb -o build/iv13.deb
+          echo "888bca6b06289ea8b55368d43db38dc88932938319ab40d45a763ce5114e8505  build/iv13.deb" | sha256sum -c -
+          dpkg-deb -x build/iv13.deb build/iv13
+          echo "$PWD/build/iv13/usr/bin" >> "$GITHUB_PATH"
+      - name: Run the gate-level smoke test and all 172 opcodes on the downloaded netlist
+        run: |
+          cp "build/submission/tt_submission/$TOP.v" test/gate_level_netlist.v
+          make -C test GATES=yes
+          python3 -m cocotb_tools.check_results test/results.xml
+          make gate-model NETLIST=test/gate_level_netlist.v
+          vvp build/gates
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: gatelevel_test_results
+          path: |
+            test/tb.vcd
+            test/tb.fst
+            test/results.xml
+            test/output/*
+      - uses: test-summary/action@37b508cfee6d4d080eedd00b5bb240a6a784a6a5 # v2.6
+        if: always()
+        with:
+          paths: test/results.xml
+
+  docs:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Stage SKY 27a metadata
+        run: cp targets/sky27a/info.yaml info.yaml
+      - name: Build the SKY 27a datasheet
+        uses: TinyTapeout/tt-gds-action/docs@c3bc88b5690120c76e1dbd802544452cd36fa40c # ttsky27a
+        with:
+          pdk: sky130A
+
+  site:
+    needs: [compare, precheck, gl_test]
+    if: github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      artifact: github-pages-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: tt_submission
+          path: build/versions/sky27a
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: gds_render
+          path: build/versions/sky27a
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+      - name: Build and check the layout index
+        run: |
+          python3 -m pip install -r .github/pages/requirements.txt
+          python3 -B .github/pages/test_build.py
+          python3 -B .github/pages/build.py build/versions build/pages
+          cd build/pages
+          sha256sum index.html */index.html */tinytapeout.{gds,oas} */preview.webp
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
+        with:
+          name: github-pages-${{ github.run_attempt }}
+          path: build/pages
+
+  viewer:
+    needs: site
+    if: github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-26.04
+    concurrency: github-pages
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    permissions:
+      actions: read
+      pages: write
+      id-token: write
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
+        with:
+          artifact_name: ${{ needs.site.outputs.artifact }}
