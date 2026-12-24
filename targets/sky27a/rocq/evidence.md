@@ -2,27 +2,17 @@
 
 Run `make release-evidence` with Python 3.11 or later at the repository root.
 It reads [the index](evidence.json) and [the logs](evidence.tar.xz).
-The `wafer-1` record covers the renamed sources and the
-`tt_um_wasm1_wafer` layout. Use `make rocq-wafer` for a fresh kernel
-replay.
+The `wafer-sky27a-1` record pairs 920 inputs at their current paths with
+60 logs and reports for `tt_um_wasm1_wafer`. Use `make rocq-wafer` for a
+fresh kernel replay of the main theorem.
 
-The [original inventory](evidence.json) and log archive are unchanged.
-The checker maps the old project, release and test paths to this target.
-Of 913 recorded inputs, 906 retain their exact hashes, including all RTL,
-constraints, proof sources and certificates. Five build and verification
-files changed to support the new paths, packaging and OASIS checks. The
-[relocation record](relocation.json) pins them along with the shared declaration
-list, target Makefile, Git attributes and submission comparator.
-
-The two remaining changes are the format 2 [manifest](route.json) and the
-smaller [route archive](route.zip). The checker restores the original format
-number and ZIP digest in memory and checks the resulting manifest against
-the original recorded SHA-256. This preserves the complete list of 72 hashes.
-It checks the new ZIP digest, requires exactly the 69 supporting files in
-the ZIP and verifies every file, including the three standalone files in
-[`gds/`](../gds/), [`lef/`](../lef/) and [`gl/`](../gl/). It rejects a
-second copy of any of them inside the ZIP. New records use the current
-paths directly.
+The source inventory includes the [GDS](../gds/tt_um_wasm1_wafer.gds),
+[LEF](../lef/tt_um_wasm1_wafer.lef), [powered netlist](../gl/tt_um_wasm1_wafer.v),
+[format 2 manifest](route.json) and [route archive](route.zip). The
+checker verifies each file against the inventory and checks all 72
+individual view and report hashes in the manifest. The ZIP must contain
+exactly the other 69 files. A duplicate copy of any standalone file fails
+the check.
 
 The check covers three questions.
 
@@ -41,11 +31,10 @@ inputs. The WG [manifest](../../../formal/corpus/manifest.json) identifies the u
 scripts and binary preparation records. The proof checker and supporting
 scripts are themselves included in the input inventory.
 
-The logs record the runs identified below. Verification of these records
-does not run Rocq or authenticate the producer of the index. Use a trusted revision
-and replay in a fresh checkout to establish the theorems. A modified
-index can describe an entirely different set of results. After a change,
-the previous record is historical evidence only.
+The record check does not run Rocq or authenticate the producer of the
+index. A modified index can describe an entirely different set of results.
+Use a trusted revision and replay in a fresh checkout to establish the
+theorems. To check a previous record, use the checker in the same revision.
 
 ## Reproducing the checks
 
@@ -54,28 +43,24 @@ The clean proof build uses the [pinned sources](../../../formal/README.md) and t
 from source in a fresh checkout with no compiled proof objects.
 The processor simulations and compiler proofs are independent checks.
 
-The [input list](evidence.json) identifies 913 files. The `wafer-1` record
-contains the 13 SAT logs and the results of 13 deliberate faults.
+The record contains the 13 SAT logs and the results of 13 deliberate faults.
 The four processor monitors read `src/wafer.v`. The nine arithmetic
 monitors read `formal/rtl/numeric_test.v`. Their 229 assertions include
 the 24 instruction checks now in `test/protocol.v`. The optional
 comparison with Git history is outside the release checks.
 
-One machine with 32 vCPUs and 64 GiB of RAM ran all the checks. The
-layout, the SAT proofs, the simulations and the RTL suites used `68e930d`.
-The proof builds and replays used a fresh clone with the inputs that
-`input_digest` in the [index](evidence.json) identifies. Only the packaged
-route and documentation differ from `68e930d`. The gate suites read the
-unpowered netlist from the same layout run. Its digest is in the route
-[manifest](route.json).
-
-The station logs name `tt_um_wasm1_sable`, because their make targets
-unpack the route package of `68e930d`. These tests do not use the layout.
+One machine with 32 vCPUs and 64 GiB of RAM ran the proofs, simulations
+and physical checks against the inputs identified by `input_digest` in
+the [index](evidence.json). The [route manifest](route.json) retains
+the provenance of the layout made at `68e930d`. We reused that layout.
+The main proof reads the powered netlist and GDS. The gate suites read
+the unpowered netlist from the same layout run.
 
 The simulator, private store, receipt checker, RTL and firmware digests
 appear in `results/tree-pins.txt`. See `results/tools.txt` for the
-toolchain and the directory of each run. The [cost breakdown](../../../docs/results.md#replay-costs-and-coverage)
-gives the time of the proof builds.
+tool versions, input checks and replay groups. The
+[cost breakdown](../../../docs/results.md#replay-costs-and-coverage)
+lists the required declarations and assumption reports for each proof.
 
 After setting `PDK_ROOT` and `CORE` as described in the
 [verification guide](../../../docs/verification.md), run these commands
@@ -186,9 +171,10 @@ the same inventory used for the universal theorem.
 
 ## Preparing a new record
 
-Start with a clean, committed source tree. Outside a Git checkout, the
-checker can verify the files named in the index, but cannot compare the
-list to tracked files. To record a release, run
+Stage or commit all input changes first. The checker lists files from
+the Git index and hashes their working copies. Outside a Git checkout,
+it can verify the files named in the record, but cannot compare that
+list to tracked files. To lock the inputs before building, run
 
 ```sh
 python3 targets/sky27a/rocq/evidence.py --lock build/review/inputs.json
@@ -196,10 +182,10 @@ python3 targets/sky27a/rocq/evidence.py --lock build/review/inputs.json
 
 Rebuild against the pinned toolchain, library, and WG corpus. Stage the
 following outputs under `build/review`. Keep logs as plain text. Decompress
-the gzip logs from the corpus commands. Use `wafer.log` for the main replay and assumption report. Preserve the
-other filenames in the current archive, or use a separate `replay/corpus-*.log` per shard
-group. Different partitioning is allowed. The checker expects all
-shards including the imported cases.
+the gzip logs from the corpus commands. Use `replay/wafer.log` and
+`assumptions/wafer.log` for the main proof. Preserve the other filenames
+in the archive. The receipt replay can use one `replay/corpus-*.log` per
+shard group. The checker expects all shards including the imported cases.
 
 To measure the main build, use
 

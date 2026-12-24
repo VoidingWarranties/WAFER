@@ -16,27 +16,15 @@ import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 from formal.release.evidence import WAFER, name_of
-from targets.sky27a.rocq.bundle import DESIGN, SKY, submission_files, verify_design, verify_package
+from targets.sky27a.rocq.bundle import SKY, verify_design, verify_package
 
 HERE = SKY / "rocq"
 CORPUS = Path("formal/corpus")
 INDEX = "evidence.json"
 ARCHIVE = "evidence.tar.xz"
-VERSION = "wafer-1"
-# Preserve provenance for logs recorded before the WAFER rename.
-HISTORICAL = "sable-2"
-RECORDED_INPUT = "a527ee06cb0be4cad739fcbcfc5bb19151b573800eb837ca21bcca9844f9f0b1"
+VERSION = "wafer-sky27a-1"
 ROOTS = ("Makefile", "src", "boot", "board", "fpga", "examples", "formal",
          "test", "tools", "docs/opcodes.md", SKY)
-# The historical input list predates targets/ and the split route package.
-# Keep the evidence and all individual design and proof hashes intact.
-RELOCATION = HERE / "relocation.json"
-MOVED = {**{name: SKY / name for name in DESIGN},
-         **{"formal/release/" + name: HERE / name for name in (
-             "bundle.py", "evidence.py", "plot.py", "route.json", "route.zip")},
-         **{"test/" + name: SKY / "verify" / name for name in (
-             "equiv.py", "io_timing.py", "layout.py", "power.tcl", "rebuild.py",
-             "release_evidence.py", "sdf.py", "signoff.py", "streamout.py")}}
 
 ASSUMPTIONS = {
     "wafer": 4, "candidate": 6,
@@ -82,7 +70,7 @@ def tracked():
     result = subprocess.check_output(["git", "ls-files", "-z", "--", *ROOTS])
     names = (n.decode() for n in result.split(b"\0") if n)
     return sorted(n for n in names if (not n.endswith(".md") or n == "docs/opcodes.md")
-                  and n not in (str(HERE / INDEX), str(HERE / ARCHIVE), str(RELOCATION)))
+                  and n not in (str(HERE / INDEX), str(HERE / ARCHIVE)))
 
 
 def inventory(names):
@@ -95,51 +83,18 @@ def inventory(names):
     return result
 
 
-def split_route(expected, route, archive):
-    """Bind the new storage layout to the original, byte-pinned format 1 manifest."""
-    manifest_path, zip_path = str(HERE / "route.json"), str(HERE / "route.zip")
-    # Only the format and ZIP digest may change. Check every file hash and all
-    # other metadata against the original manifest pinned in evidence.json.
-    original = dict(route, format=1, archive=expected[zip_path])
-    demand(digest(encode(original)) == expected[manifest_path], "changed original route manifest")
-    demand(route["format"] == 2 and route["archive"] == archive, "wrong split route archive")
-    expected[manifest_path] = digest(encode(route))
-    expected[zip_path] = archive
-    for name, path in submission_files(route["top"]).items():
-        demand(str(path) not in expected, f"duplicate release input {path}")
-        expected[str(path)] = route["files"][name]
-
-
 def verify_inputs(recorded):
-    stamp = digest(encode(recorded))
-    expected = recorded
-    route = read(HERE / "route.json")
-    if "info.yaml" in recorded:
-        # The five adapted scripts and four new packaging files have a separate
-        # inventory. The route migration must also preserve all original views.
-        expected = {str(MOVED.get(k, k)): v for k, v in recorded.items()}
-        demand(len(expected) == len(recorded), "ambiguous release path")
-        relocation = read(RELOCATION)
-        tools = relocation["tools"]
-        adapted = {"Makefile", str(HERE / "bundle.py"), str(HERE / "evidence.py"),
-                   str(SKY / "verify/release_evidence.py"), str(SKY / "verify/layout.py")}
-        added = {"formal/release/evidence.py", str(SKY / ".gitattributes"), str(HERE / "Makefile"),
-                 str(SKY / "verify/compare_gds.py")}
-        demand(tools.keys() == adapted | added and expected.keys() & tools.keys() == adapted,
-               "unexpected release tool changes")
-        expected.update(tools)
-        split_route(expected, route, relocation["route_archive"])
+    """Check the exact paths and SHA-256 digests locked before the build."""
     if Path(".git").exists():
-        diff = set(expected).symmetric_difference(tracked())
+        diff = set(recorded).symmetric_difference(tracked())
         demand(not diff, f"changed source inventory {sorted(diff)}")
-    actual = inventory(expected)
-    changed = [k for k in expected if expected[k] != actual[k]]
+    actual = inventory(recorded)
+    changed = [k for k in recorded if recorded[k] != actual[k]]
     demand(not changed, f"review and rebuild after changes to {changed}")
+    route = read(HERE / "route.json")
     verify_design(route)
     verify_package(route)
-    if "info.yaml" in recorded:
-        demand(stamp == relocation["input_digest"], "wrong pre-move release inventory")
-    return stamp
+    return digest(encode(recorded))
 
 
 def targets():
@@ -230,12 +185,11 @@ def reports(blobs):
             "tree_service": reports["tree"]["boot_store"]}
 
 
-def rtl_checks(blobs, release=VERSION):
+def rtl_checks(blobs):
     """Check the two generated frontend inputs and every SAT time step."""
     for name, count in SAT.items():
         log = blobs[f"sat/{name}.log"]
-        core = b"src/sable.v" if release == HISTORICAL else b"src/wafer.v"
-        source = core if name in CORE_SAT else b"formal/rtl/numeric_test.v"
+        source = b"src/wafer.v" if name in CORE_SAT else b"formal/rtl/numeric_test.v"
         marker = b"Executing Verilog-2005 frontend: "
         inputs = [line.split(marker)[1] for line in log.splitlines() if marker in line]
         demand(inputs == [source, f"test/{name}.v".encode()], f"wrong SAT inputs for {name}")
@@ -254,7 +208,7 @@ def rtl_checks(blobs, release=VERSION):
     return {"monitors": len(SAT), "assertions": sum(SAT.values()), "mutations": len(detected)}
 
 
-def summaries(blobs, release):
+def summaries(blobs):
     markers = {
         "precheck": [b"Precheck passed"],
         "physical": [b"111521 reference ANDs", b"25258 implementation ANDs", SUCCESS],
@@ -275,24 +229,15 @@ def summaries(blobs, release):
         for phrase in phrases:
             demand(phrase in blobs[f"results/{k}.txt"], f"missing {phrase!r} in {k} log")
     run = json.loads(blobs["results/resources.txt"])
-    command = "rocq-sable" if release == HISTORICAL else "rocq-wafer"
-    demand(run["status"] == 0 and command in run["command"] and
+    demand(run["status"] == 0 and "rocq-wafer" in run["command"] and
            min(run["peak_child_bytes"], run["elapsed_seconds"], run["user_seconds"]) > 0,
            "incomplete build measurements")
 
 
-def verify_logs(path, release=VERSION):
+def verify_logs(path):
     remaining = targets()
-    assumptions = ASSUMPTIONS.copy()
-    if release == HISTORICAL:
-        # Match the literal declarations and paths in the unmodified archive.
-        assumptions["sable"] = assumptions.pop("wafer")
-        remaining["sable"] = remaining.pop("wafer")
-        for group, names in remaining.items():
-            remaining[group] = {n.replace("WAFER", "Sable").replace(".wafer", ".sable")
-                                for n in names}
     originals = {k: len(v) for k, v in remaining.items()}
-    fixed = {f"assumptions/{k}.log" for k in assumptions}
+    fixed = {f"assumptions/{k}.log" for k in ASSUMPTIONS}
     fixed.update(f"tests/{k}.json" for k in REPORTS)
     fixed.update(("tests/indexed.jsonl", "tests/add.wasm", "tests/Candidate.v", "tests/candidate.json"))
     fixed.update(f"results/{k}.txt" for k in REQUIRED)
@@ -330,20 +275,20 @@ def verify_logs(path, release=VERSION):
         demand(not missing, f"{kind} missing {sorted(missing)}")
     demand(not (fixed - blobs.keys()), f"missing reports {sorted(fixed - blobs.keys())}")
     with tempfile.TemporaryDirectory() as tmp:
-        for k, count in assumptions.items():
+        for k, count in ASSUMPTIONS.items():
             file = Path(tmp) / "audit.log"
             file.write_bytes(blobs[f"assumptions/{k}.log"])
             inventory = Path("formal/layout" if k == "metal" else "formal/corpus") / "assumptions.txt"
             subprocess.run([sys.executable, "formal/scripts/assumptions.py", str(inventory),
                             str(file), str(count)], check=True, stdout=subprocess.DEVNULL)
-    summaries(blobs, release)
-    return {"logs": seen, "required_declarations": originals, "assumption_reports": assumptions,
-            "archive": checksum(path), "regressions": reports(blobs), "rtl": rtl_checks(blobs, release)}
+    summaries(blobs)
+    return {"logs": seen, "required_declarations": originals, "assumption_reports": ASSUMPTIONS,
+            "archive": checksum(path), "regressions": reports(blobs), "rtl": rtl_checks(blobs)}
 
 
 def pack(folder, output):
     source = read(folder / "inputs.json")
-    verify_inputs(source)
+    stamp = verify_inputs(source)
     output.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=output) as tmp:
         target = Path(tmp) / ARCHIVE
@@ -354,7 +299,7 @@ def pack(folder, output):
                 header.size = item.stat().st_size
                 with item.open("rb") as f:
                     bundle.addfile(header, f)
-        manifest = {"release": VERSION, "sources": source, "input_digest": digest(encode(source)),
+        manifest = {"release": VERSION, "sources": source, "input_digest": stamp,
                     **verify_logs(target)}
         target.replace(output / ARCHIVE)
         (output / INDEX).write_bytes(encode(manifest))
@@ -362,19 +307,13 @@ def pack(folder, output):
 
 def check(output):
     pinned = read(output / INDEX)
-    release = pinned["release"]
-    demand(release in (HISTORICAL, VERSION), "unknown version")
+    demand(pinned["release"] == VERSION, "unknown version")
     stamp = verify_inputs(pinned["sources"])
     demand(checksum(output / ARCHIVE) == pinned["archive"], "damaged evidence archive")
-    expected = {"release": release, "sources": pinned["sources"], "input_digest": stamp,
-                **verify_logs(output / ARCHIVE, release)}
-    if release == HISTORICAL:
-        expected["recorded_input_digest"] = RECORDED_INPUT
-        print(f"{release} logs are historical. They predate the WAFER rename.")
+    expected = {"release": VERSION, "sources": pinned["sources"], "input_digest": stamp,
+                **verify_logs(output / ARCHIVE)}
     demand(expected == pinned, "evidence index disagrees with the logs")
-    if "info.yaml" in pinned["sources"]:
-        print("Checked the split SKY 27a package against the original route manifest")
-    print(f"Recorded WAFER source SHA-256 {stamp}")
+    print(f"SKY 27a source SHA-256 {stamp}")
     print(len(pinned["sources"]), "inputs,", len(pinned["logs"]), "logs,",
           sum(ASSUMPTIONS.values()), "assumption reports")
     print("Required declarations", pinned["required_declarations"])

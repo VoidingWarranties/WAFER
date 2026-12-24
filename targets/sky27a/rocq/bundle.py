@@ -11,7 +11,6 @@ import tempfile
 import zipfile
 
 TOP = "tt_um_wasm1_wafer"
-ARCHIVED_TOP = "tt_um_wasm1_sable"
 HERE = Path(__file__).resolve().parent
 ARCHIVE = HERE / "route.zip"
 MANIFEST = HERE / "route.json"
@@ -51,7 +50,7 @@ def source(name):
 
 def submission_files(top):
     """Format 2 keeps the original logical file names and stores three views separately."""
-    require(top in (TOP, ARCHIVED_TOP), "wrong top")
+    require(top == TOP, "wrong top")
     return {f"tt_submission/{top}.{ext}": SKY / folder / f"{top}.{ext}"
             for folder, ext in (("gds", "gds"), ("lef", "lef"), ("gl", "v"))}
 
@@ -117,21 +116,12 @@ def save(project, reports, pdk):
 
 
 def verify_design(meta):
-    """Check original route inputs byte for byte, allowing only the project rename."""
-    require(meta["format"] == 2 and meta["top"] in (TOP, ARCHIVED_TOP), "wrong release")
+    """Check the route against the exact design inputs."""
+    require(meta["format"] == 2 and meta["top"] == TOP, "wrong release")
     inputs = meta["inputs"]
+    require(set(inputs) == set(INPUTS), "source inventory")
     for path in INPUTS:
-        data = source(path).read_bytes()
-        if meta["top"] == ARCHIVED_TOP:
-            # The old module name is part of the GDS and powered netlist.
-            # Reconstruct the pre-rename source, never modify either physical input.
-            require(b"Sable" not in data and ARCHIVED_TOP.encode() not in data
-                    and b"sable.v" not in data, f"stale design name in {path}")
-            data = data.replace(b"WAFER", b"Sable").replace(TOP.encode(), ARCHIVED_TOP.encode())
-            data = data.replace(b"wafer.v", b"sable.v")
-            path = path.replace("wafer.v", "sable.v")
-        require(hashlib.sha256(data).hexdigest() == inputs.get(path), f"changed design input {path}")
-    require(len(inputs) == len(INPUTS), "source inventory")
+        require(digest(source(path)) == inputs[path], f"changed design input {path}")
 
 
 def proof_files(meta):

@@ -276,7 +276,7 @@ From reset, the proof connects a frozen candidate and import catalog to observat
 #h[Reproduce the checks]
 Run these separately from the project root. The first needs Python 3.11 or later. The second adds KLayout. The third needs the pinned Coq 8.18 switch and SKY130 PDK described in `formal/README.md` and `targets/sky27a/rocq/README.md`.
 #cmd[`make release-evidence` #linebreak() `make release-signoff` #linebreak() `make rocq-wafer JOBS=1`]
-#small[The first command matches the recorded results and source digests. The third regenerates the certificates, checks the assumptions and replays the kernel proofs. The recorded run used 1.42 CPU hours. The largest child reached 5.66 GiB of resident memory.]
+#small[The first command matches the recorded results and source digests. The third regenerates the certificates, checks the assumptions and replays the kernel proofs. The recorded run used 2.69 CPU hours. The largest child reached 5.61 GiB of resident memory.]
 #h[Independent tests]
 The WG 1.0 suite has 19,270 commands in 73 scripts, including 430 text-only commands. RTL and gate reports cover all 172 opcodes. The evaluator profile accelerates preparation in the full suite. Separate proofs check the boot clocks and guest sessions for frozen import catalogs.
 #rows((1fr, 1fr, 1fr, 1fr, 1fr), (left, left, left, left, left),

@@ -20,7 +20,6 @@ class ReleaseEvidence(unittest.TestCase):
     def setUpClass(cls):
         index = review.read(review.HERE / review.INDEX)
         cls.source = index["sources"]
-        cls.release = index["release"]
         cls.reports = {}
         cls.sat = {}
         with tarfile.open(review.HERE / review.ARCHIVE, "r|xz") as archive:
@@ -35,17 +34,16 @@ class ReleaseEvidence(unittest.TestCase):
     def test_wrong_sat_input(self):
         bad = self.sat.copy()
         key = "sat/protocol.log"
-        source = b"src/sable.v" if self.release == review.HISTORICAL else b"src/wafer.v"
-        bad[key] = bad[key].replace(source, b"src/other.v")
+        bad[key] = bad[key].replace(b"src/wafer.v", b"src/other.v")
         with self.assertRaisesRegex(ValueError, "wrong SAT inputs for protocol"):
-            review.rtl_checks(bad, self.release)
+            review.rtl_checks(bad)
 
     def test_lost_assertion(self):
         bad = self.sat.copy()
         key = "sat/fast_numeric.log"
         bad[key] = bad[key].replace(b"Import proof for assert:", b"", 1)
         with self.assertRaisesRegex(ValueError, "missing SAT assertions for fast_numeric"):
-            review.rtl_checks(bad, self.release)
+            review.rtl_checks(bad)
 
     def test_repeated_mutation(self):
         bad = self.sat.copy()
@@ -54,7 +52,7 @@ class ReleaseEvidence(unittest.TestCase):
         rows[0] = rows[1]
         bad[key] = b"\n".join(rows)
         with self.assertRaisesRegex(ValueError, "duplicate RTL mutation"):
-            review.rtl_checks(bad, self.release)
+            review.rtl_checks(bad)
 
     def test_rtl_stamp(self):
         stale = self.source.copy()
@@ -62,7 +60,7 @@ class ReleaseEvidence(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, r"src/wafer\.v"):
             review.verify_inputs(stale)
 
-    def test_relocated_design_inputs(self):
+    def test_changed_design_inputs(self):
         manifest = review.read(bundle.MANIFEST)
         source = bundle.source
         with tempfile.TemporaryDirectory() as tmp:
@@ -74,14 +72,12 @@ class ReleaseEvidence(unittest.TestCase):
                         with self.assertRaisesRegex(ValueError, "changed design input"):
                             bundle.verify_design(manifest)
 
-    def test_relocation_cannot_override_rtl(self):
-        if "info.yaml" not in self.source:
-            self.skipTest("pre-move inventory only")
-        relocation = review.read(review.RELOCATION)
-        relocation["tools"]["src/wafer.v"] = "0" * 64
-        with patch.object(review, "read", return_value=relocation):
-            with self.assertRaisesRegex(ValueError, "unexpected release tool"):
-                review.verify_inputs(self.source)
+    def test_current_route_inputs(self):
+        route = review.read(bundle.MANIFEST)
+        self.assertEqual(self.source[str(review.HERE / "route.zip")], route["archive"])
+        for key, path in bundle.submission_files(bundle.TOP).items():
+            with self.subTest(path=path):
+                self.assertEqual(self.source[str(path)], route["files"][key])
 
     def test_damaged_route(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -91,16 +87,14 @@ class ReleaseEvidence(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "wrong route archive"):
                     bundle.extract(review.read(bundle.MANIFEST), full=True)
 
-    def test_split_cannot_change_original_file_hashes(self):
-        if "info.yaml" not in self.source:
-            self.skipTest("pre-move inventory only")
-        expected = {str(review.MOVED.get(k, k)): v for k, v in self.source.items()}
-        route = review.read(bundle.MANIFEST)
-        for name in (*bundle.submission_files(route["top"]), "tt_submission/pdk.json"):
-            with self.subTest(name=name):
-                hashes = {**route["files"], name: "0" * 64}
-                with self.assertRaisesRegex(ValueError, "changed original route manifest"):
-                    review.split_route(expected.copy(), dict(route, files=hashes), route["archive"])
+    def test_changed_package(self):
+        for path in (review.HERE / "route.json", review.HERE / "route.zip",
+                     *bundle.submission_files(bundle.TOP).values()):
+            with self.subTest(path=path):
+                self.assertIn(str(path), self.source)
+                stale = {**self.source, str(path): "0" * 64}
+                with self.assertRaisesRegex(ValueError, "review and rebuild"):
+                    review.verify_inputs(stale)
 
     def test_split_round_trip_and_stale_views(self):
         # Exercise the maintainer's writer on a tiny package. Never mutate the release.
@@ -154,13 +148,10 @@ class ReleaseEvidence(unittest.TestCase):
                             compare_gds.compare(actual, packaged, custom=True)
                     path.write_bytes(b"original")
 
-    def test_archive_requires_its_own_sat_paths(self):
-        if self.release != review.HISTORICAL:
-            self.skipTest("pre-rename archive only")
-        with self.assertRaisesRegex(ValueError, "wrong SAT inputs for protocol"):
-            review.rtl_checks(self.sat)
-        renamed = {k: v.replace(b"src/sable.v", b"src/wafer.v") for k, v in self.sat.items()}
-        self.assertEqual(review.rtl_checks(renamed), review.rtl_checks(self.sat, self.release))
+    def test_unknown_release(self):
+        with patch.object(review, "read", return_value={"release": "unknown"}):
+            with self.assertRaisesRegex(ValueError, "unknown version"):
+                review.check(review.HERE)
 
     def test_omitted_board(self):
         if not Path(".git").exists():
