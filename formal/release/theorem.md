@@ -2,7 +2,9 @@
 
 [`WAFERRelease.wafer`](../theories/WAFERRelease.v) gives a floorplan
 read from the [SKY130 release GDS](../../targets/sky27a/gds/tt_um_wasm1_wafer.gds).
-Under any admitted interpretation of contacts, the theorem connects two input
+[The IHP proof](../../targets/ihp27a/rocq/) instantiates the same contract
+on the IHP floorplan. On each floor, under any
+admitted interpretation of contacts, the theorem connects two input
 streams to the observable behavior of the digital processor and its
 external controller. One stream contains the candidate Wasm binary. The
 other contains the import catalog, accompanied by its entry count.

@@ -1,0 +1,1891 @@
+diff --git a/formal/Makefile b/formal/Makefile
+index da578a727b5acd98bebda0ad8301b737b8882c03..727d096bc3dbd2ede814b43c63470c6c1ed6dae4 100644
+--- a/formal/Makefile
++++ b/formal/Makefile
+@@ -52 +52,3 @@ $(V)/Gates.vo: $(V)/PilotFiles.vo $(V)/Miter.vo $(V)/Slice.vo
+-$(V)/WasmPilot.vo: $(V)/PilotFiles.vo $(WC)
++$(V)/SampleBytes.v: $(P)/add.wasm | $(V)
++	python3 -c 'import sys; print("From Coq Require Import List. Import ListNotations."); print("Definition wasm_file : list nat := [" + ";".join(map(str, open(sys.argv[1],"rb").read())) + "].")' $< >$@
++$(V)/WasmPilot.vo: $(V)/SampleBytes.vo $(WC)
+@@ -217,4 +219,5 @@ $(V)/Format.vo: $(V)/Powered.vo $(V)/Resolution.vo
+-SKY_TT := $(PDK_ROOT)/sky130A/libs.ref/sky130_fd_sc_hd/lib/sky130_fd_sc_hd__tt_025C_1v80.lib
+-$(V)/SkyCells.v: formal/gates/catalog.py formal/gates/sky130.json formal/gates/netlist.py $(SKY_TT) | $(V)
+-	python3 $< $(SKY_TT) >$@
+-$(V)/SkyCells.vo: $(V)/Format.vo
++IHP_STD := $(PDK_ROOT)/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell
++IHP_TT := $(IHP_STD)/lib/sg13cmos5l_stdcell_typ_1p20V_25C.lib
++$(V)/IhpCells.v: formal/gates/catalog.py formal/gates/sg13cmos5l.json formal/gates/netlist.py $(IHP_TT) | $(V)
++	python3 $< $(IHP_TT) >$@
++$(V)/IhpCells.vo: $(V)/Format.vo
+@@ -222 +225 @@ $(V)/PowerData.vo: $(PLUG)/wafer_data.cmxs
+-$(V)/PowerModel.vo: $(V)/PowerData.vo $(V)/SkyCells.vo
++$(V)/PowerModel.vo: $(V)/PowerData.vo $(V)/IhpCells.vo
+@@ -240 +243,5 @@ CADICAL ?= $(D)/cadical
+-PNL ?= runs/wokwi/final/pnl/$(TOP).pnl.v
++SUBMISSION := targets/ihp27a/gl/$(TOP).v
++PNL := $(EQ)/$(TOP).pnl.v
++$(PNL): $(SUBMISSION) formal/gates/power.py formal/gates/netlist.py formal/gates/sg13cmos5l.json
++	mkdir -p $(EQ)
++	python3 formal/gates/power.py $(SUBMISSION) >$@
+@@ -254 +261 @@ $(B)/sweep: formal/gates/sweep.cpp $(CADICAL)/build/libcadical.a
+-$(EQ)/input.pnl.v: FORCE
++$(EQ)/input.pnl.v: FORCE $(PNL)
+@@ -259,2 +266,2 @@ $(EQ)/input.pnl.v: FORCE
+-$(V)/PowerData.v $(V)/GateData.v &: $(EQ)/input.pnl.v $(B)/sweep $(B)/source.aig $(wildcard formal/gates/*.py) formal/gates/sky130.json $(SKY_TT)
+-	SWEEP="$(abspath $(B)/sweep)" python3 formal/gates/prepare.py $< $(SKY_TT) --out $(EQ)
++$(V)/PowerData.v $(V)/GateData.v &: $(EQ)/input.pnl.v $(B)/sweep $(B)/source.aig $(wildcard formal/gates/*.py) formal/gates/sg13cmos5l.json $(IHP_TT)
++	SWEEP="$(abspath $(B)/sweep)" python3 formal/gates/prepare.py $< $(IHP_TT) --submission $(SUBMISSION) --out $(EQ)
+@@ -271 +278 @@ macro-report: macro-inventory $(V)/Faults.vo $(V)/RoutedAudit.v
+-	python3 formal/scripts/assumptions.py formal/gates/axioms.txt $(B)/routed-assumptions.log 8
++	python3 formal/scripts/assumptions.py formal/gates/axioms.txt $(B)/routed-assumptions.log 9
+@@ -283 +290 @@ $(V)/Spice.vo: $(V)/Capture.vo $(V)/BlockData.vo $(V)/Exact.vo
+-SPICE_HD := $(PDK_ROOT)/sky130A/libs.ref/sky130_fd_sc_hd/spice/sky130_fd_sc_hd.spice
++SPICE_HD := $(IHP_STD)/spice/sg13cmos5l_stdcell.spice
+@@ -288 +295 @@ $(V)/DeviceContracts.vo: $(V)/Spice.vo
+-$(V)/DeviceInstance.vo: $(V)/DeviceContracts.vo $(V)/SkyCells.vo $(V)/DeviceData.vo
++$(V)/DeviceInstance.vo: $(V)/DeviceContracts.vo $(V)/IhpCells.vo $(V)/DeviceData.vo
+@@ -303,2 +310,6 @@ GEO := $(B)/geometry
+-GDS ?= runs/wokwi/final/gds/$(TOP).gds
+-GDS_HD := $(PDK_ROOT)/sky130A/libs.ref/sky130_fd_sc_hd/gds/sky130_fd_sc_hd.gds
++GDS := targets/ihp27a/gds/$(TOP).gds
++# The GDS writer changed element order. Use the actual leaf bodies,
++# including the seven via masters, and recheck their bytes in Rocq.
++GDS_HD := $(GEO)/masters.gds
++$(GDS_HD): $(GEO)/chip.gds formal/layout/route.py
++	python3 formal/layout/route.py masters $< $@
+@@ -309 +320 @@ $(GEO)/chip.gds: FORCE
+-$(V)/GdsChip.v: $(GEO)/chip.gds formal/layout/embed_gds.py formal/gates/evidence.py | $(V)
++$(V)/GdsChip.v: $(GEO)/chip.gds formal/layout/placements.txt.gz formal/layout/route.py formal/layout/embed_gds.py formal/gates/evidence.py | $(V)
+@@ -312,0 +324,5 @@ $(V)/GdsCells.v: $(GDS_HD) formal/layout/embed_gds.py formal/gates/evidence.py |
++$(V)/IhpOriginal.v: $(IHP_STD)/gds/sg13cmos5l_stdcell.gds formal/layout/embed_gds.py formal/gates/evidence.py | $(V)
++	PYTHONPATH=formal/gates python3 formal/layout/embed_gds.py $< $(GEO) original >$@
++$(V)/IhpOriginal.vo: $(V)/BlockFile.vo $(PLUG)/wafer_data.cmxs
++$(V)/IhpLibrary.vo: $(V)/IhpOriginal.vo $(V)/LayoutInstance.vo
++$(V)/GdsChip.vo: $(V)/BlockData.vo
+@@ -320 +336 @@ $(V)/DevicesFromMask.vo: $(V)/LeafWire.vo
+-$(GEO)/masks.ml: formal/layout/ExportMasks.v $(V)/DevicesFromMask.vo $(V)/SkyCells.vo
++$(GEO)/masks.ml: formal/layout/ExportMasks.v $(V)/DevicesFromMask.vo $(V)/IhpCells.vo
+@@ -344 +360 @@ cells-report: $(V)/CellLibrary.vo $(V)/CellAudit.v
+-	python3 formal/scripts/assumptions.py formal/layout/cell-axioms.txt $(B)/cell-assumptions.log 16
++	python3 formal/scripts/assumptions.py formal/layout/cell-axioms.txt $(B)/cell-assumptions.log 17
+@@ -351 +367,2 @@ $(V)/Pads.vo: $(V)/NetNames.vo
+-$(V)/Assembly.vo: $(V)/Pads.vo
++$(V)/IhpVias.vo: $(V)/Pads.vo
++$(V)/Assembly.vo: $(V)/IhpVias.vo
+@@ -353 +370 @@ $(V)/Assembly.vo: $(V)/Pads.vo
+-$(GEO)/layout.ml: formal/layout/ExportScene.v $(V)/Assembly.vo $(V)/SkyCells.vo
++$(GEO)/layout.ml: formal/layout/ExportScene.v $(V)/Assembly.vo $(V)/IhpCells.vo
+@@ -367 +384 @@ $(GEO)/forest: formal/layout/forest.cpp
+-$(GEO)/hints.bin: $(GEO)/export $(GEO)/forest $(GEO)/chip.gds $(GDS_HD) $(SPICE_HD) $(V)/PowerData.v $(V)/LeafData.v
++$(GEO)/hints.bin: $(GEO)/export $(GEO)/forest $(GEO)/chip.gds $(V)/GdsChip.v $(GDS_HD) $(SPICE_HD) $(V)/PowerData.v $(V)/LeafData.v
+@@ -378 +395 @@ layout-negative: $(GEO)/hints.bin formal/layout/faults.py
+-	ulimit -s 65536; python3 formal/layout/faults.py $(GEO) $(GDS_HD) $(SPICE_HD) $(EQ)
++	ulimit -s 65536; PYTHONPATH=formal/gates python3 formal/layout/faults.py $(GEO) $(GDS_HD) $(SPICE_HD) $(EQ)
+@@ -384 +401 @@ layout-report: $(V)/LayoutInstance.vo $(V)/LayoutFaults.vo $(V)/LayoutAudit.v
+-	python3 formal/scripts/assumptions.py formal/layout/axioms.txt $(B)/layout-assumptions.log 16
++	python3 formal/scripts/assumptions.py formal/layout/axioms.txt $(B)/layout-assumptions.log 17
+@@ -1459 +1476,2 @@ $(V)/WireLevels.vo: $(V)/RouteSeal.vo $(V)/WaveCircuit.vo
+-$(V)/ClockPhases.vo: $(V)/WireLevels.vo $(V)/ClockTree.vo $(V)/PinMap.vo
++$(V)/IhpReset.vo: $(V)/ClockTree.vo
++$(V)/ClockPhases.vo: $(V)/WireLevels.vo $(V)/IhpReset.vo $(V)/PinMap.vo
+@@ -1471 +1489 @@ metal-report: $(V)/MetalProof.vo $(V)/MetalAudit.v
+-	python3 formal/scripts/assumptions.py formal/layout/assumptions.txt $(B)/metal-assumptions.log 55
++	python3 formal/scripts/assumptions.py formal/layout/assumptions.txt $(B)/metal-assumptions.log 58
+@@ -1497,0 +1516 @@ panel-witness: $(V)/PanelExamples.vo $(V)/PanelWitness.v
++$(V)/IhpRouting.vo: $(V)/MetalProof.vo
+@@ -1499 +1518,3 @@ $(V)/WAFERRelease.vo: $(V)/HostedRefusal.vo $(V)/PanelExamples.vo $(V)/BoardScop
+-wafer-report: $(V)/WAFERRelease.vo $(V)/WAFERReleaseAudit.v
++$(V)/IhpRelease.vo: $(V)/WAFERRelease.vo $(V)/IhpRouting.vo $(V)/IhpLibrary.vo $(V)/Silicon.vo
++wafer-report: $(V)/IhpRelease.vo $(V)/WAFERReleaseAudit.v
++	sha256sum -c $(GEO)/original.sha256
+@@ -1501,3 +1522,3 @@ wafer-report: $(V)/WAFERRelease.vo $(V)/WAFERReleaseAudit.v
+-	python3 formal/scripts/assumptions.py formal/corpus/assumptions.txt $(B)/wafer-assumptions.log 4
+-wafer-replay: $(V)/WAFERRelease.vo $(V)/Faults.vo $(V)/DeviceFaults.vo $(V)/LayoutFaults.vo
+-	ulimit -s 262144 && coqchk -bytecode-compiler yes $(LOAD) WAFER.WAFERRelease \
++	python3 formal/scripts/assumptions.py formal/corpus/assumptions.txt $(B)/wafer-assumptions.log 8
++wafer-replay: $(V)/IhpRelease.vo $(V)/Faults.vo $(V)/DeviceFaults.vo $(V)/LayoutFaults.vo
++	ulimit -s 262144 && coqchk -bytecode-compiler yes $(LOAD) WAFER.IhpRelease WAFER.WAFERRelease \
+@@ -1506,0 +1528,2 @@ wafer-replay: $(V)/WAFERRelease.vo $(V)/Faults.vo $(V)/DeviceFaults.vo $(V)/Layo
++	  IhpRelease.wafer IhpRouting.registers IhpRouting.reset_connection IhpReset.driver IhpReset.missing IhpReset.inactive \
++	  ExactInstance.submitted_bytes IhpVias.shapes IhpLibrary.masters Silicon.macro Faults.submission DeviceFaults.lost_clear \
+diff --git a/formal/devices/embed_spice.py b/formal/devices/embed_spice.py
+index 2eacd3587cbe715310f4ca4a42ccee93ec83b916..0a5fa7685e10f097c9598dc7eacc7cdc374edc4b 100644
+--- a/formal/devices/embed_spice.py
++++ b/formal/devices/embed_spice.py
+@@ -10 +10 @@ from evidence import blocks, header, payload
+-SHA = "304da9725492089107bb20840a4020558b028487d300f8df79bbbad5332aaa99"
++SHA = "7dd7f87104bf1c539be47a7dc2510166bc82e060fc0139d97d8617cdf8f4c5da"
+@@ -16 +16 @@ def main(path, root):
+-        raise SystemExit("Unreviewed SKY130 HD device deck")
++        raise SystemExit("Unreviewed SG13CMOS5L device deck")
+diff --git a/formal/gates/catalog.py b/formal/gates/catalog.py
+index 19c2d29e4c92914582bd8afb17ff65597748bacf..27d0ee70ee547966ea534380a5b77d3ddc07eba8 100644
+--- a/formal/gates/catalog.py
++++ b/formal/gates/catalog.py
+@@ -3,2 +3 @@
+-"""Generate the pinned SKY130 HD digital contracts in the checker."""
+-import hashlib
++"""Generate the pinned SG13CMOS5L digital contracts in the checker."""
+@@ -7 +5,0 @@ from pathlib import Path
+-import re
+@@ -9,22 +7 @@ import sys
+-from netlist import library, insist
+-
+-LIBERTY_SHA = "8e78e14442062dba34d414fca6490b2f6b96038d4510d1438ca44fee31487135"
+-CATALOG = Path(__file__).with_name("sky130.json")
+-PREFIX = "sky130_fd_sc_hd__"
+-
+-
+-def inventory(liberty, kinds):
+-    insist(hashlib.sha256(liberty.read_bytes()).hexdigest() == LIBERTY_SHA,
+-           "unexpected SKY130 Liberty file")
+-    return library(liberty, kinds)
+-
+-
+-def propose(liberty, paths):
+-    used = set()
+-    for path in paths:
+-        used.update(re.findall(r'^ (sky130_\w+__\w+) ', path.read_text(), re.M))
+-    cells = inventory(liberty, used)
+-    lines = []
+-    for name, (args, funcs) in sorted(cells.items()):
+-        lines.append(json.dumps(name) + ": " + json.dumps([args, funcs], sort_keys=True))
+-    print("{\n  " + ",\n  ".join(lines) + "\n}")
++from netlist import CELLS, POWER, library, insist, pin_order
+@@ -34,2 +11 @@ def forms():
+-    cells = json.loads(CATALOG.read_text())
+-    for kind, (args, funcs) in sorted(cells.items()):
++    for kind, (args, funcs, _) in sorted(CELLS.items()):
+@@ -37,2 +13,3 @@ def forms():
+-            yield kind, tuple(args), output, funcs[output]
+-        if not funcs or (args == ["A"] and len(funcs) == 1):
++            if kind != "sg13cmos5l_inv_4":
++                yield kind, tuple(args), output, funcs[output]
++        if not funcs or kind in ("sg13cmos5l_buf_8", "sg13cmos5l_inv_4"):
+@@ -56,3 +33,2 @@ def generate(liberty):
+-    cells = json.loads(CATALOG.read_text())
+-    insist(cells == json.loads(json.dumps(inventory(liberty, cells))), "stale cell catalog")
+-    print("""(* Generated from formal/gates/sky130.json by catalog.py. *)
++    library(liberty, CELLS)
++    print("""(* Generated from formal/gates/sg13cmos5l.json by catalog.py. *)
+@@ -63 +39 @@ Local Open Scope string_scope.
+-Module SkyCells.
++Module IhpCells.
+@@ -69 +45 @@ Module SkyCells.
+-            insist(args == ("CLK", "D") and out == "Q", kind)
++            insist(args == ("CLK", "D", "RESET_B") and out == "Q", kind)
+@@ -77 +53,2 @@ Module SkyCells.
+-        body = str(not kind.endswith("__tapvpwrvgnd_1")).lower()
++        canonical = list(POWER) + list(args) + ([out] if out else [])
++        order = list_of(str(canonical.index(k)) + "%nat" for k in pin_order(kind, out))
+@@ -79 +56 @@ Module SkyCells.
+-        print(f';\n    make_master "{kind}" {pins} "{out}" {body} {expr}', end="")
++        print(f';\n    make_master "{kind}" {pins} "{out}" {order} {expr}', end="")
+@@ -82 +59 @@ Module SkyCells.
+-End SkyCells.""")
++End IhpCells.""")
+@@ -86,4 +63 @@ if __name__ == "__main__":
+-    if len(sys.argv) > 2:
+-        propose(Path(sys.argv[1]), list(map(Path, sys.argv[2:])))
+-    else:
+-        generate(Path(sys.argv[1]))
++    generate(Path(sys.argv[1]))
+diff --git a/formal/gates/miter.py b/formal/gates/miter.py
+index af2af0a233bf9615003c3d635856caf70f75e747..62886d3999f6940e6e3f557cd1e1d3f3d555035e 100644
+--- a/formal/gates/miter.py
++++ b/formal/gates/miter.py
+@@ -114,0 +115 @@ def options():
++    ap.add_argument("--submission", type=Path, required=True)
+diff --git a/formal/gates/netlist.py b/formal/gates/netlist.py
+index 683a3ddd99ec3de03600229029f293f31e861597..ef08a9f8a7252927ae1379e56b179e26562420d2 100644
+--- a/formal/gates/netlist.py
++++ b/formal/gates/netlist.py
+@@ -7,0 +8 @@ not part of this grammar.
++import ast
+@@ -9,0 +11,3 @@ from dataclasses import dataclass
++from itertools import product
++import hashlib
++import json
+@@ -37 +41,4 @@ HEADER = f"""module {TOP} (clk,
+-POWER = dict(VGND="VGND", VNB="VGND", VPB="VPWR", VPWR="VPWR")
++POWER = dict(VSS="VGND", VDD="VPWR")
++CATALOG = Path(__file__).with_name("sg13cmos5l.json")
++CELLS = json.loads(CATALOG.read_text())
++LIBERTY_SHA = "34163f3e7de9f854afac57332ba06f1739b78e7ac35660a8a5ddd39c570124ad"
+@@ -46 +53 @@ PIN = re.compile(rf"\.(\w+)\(({NET})\)")
+-ROW = re.compile(rf" (sky130_(?:fd|ef)_sc_hd__\w+_\d+) ({BUS}) \(([^;]+)\);\n")
++ROW = re.compile(rf" (sg13cmos5l_\w+) ({BUS}) \(([^;]+)\);\n")
+@@ -60,14 +67,11 @@ def model(block, name):
+-    pins = re.findall(r'\n        pin \("(\w+)"\) \{(.*?)\n        \}', block, re.S)
+-    functions = {}
+-    inputs = []
+-    for pin, body in pins:
+-        d = re.search(r'\n            direction : "?(input|output)"?;', body)[1]
+-        if d == "input":
+-            inputs.append(pin)
+-        else:
+-            functions[pin] = re.search(r'\n            function : "([^"]+)";', body)[1]
+-    if name.startswith("dfxtp_"):
+-        insist(set(inputs) == {"CLK", "D"} and functions == {"Q": "IQ"} and
+-               'clocked_on : "CLK";' in block and 'next_state : "D";' in block, name)
+-    elif name == "conb_1":
+-        insist(not inputs and functions == {"LO": "0", "HI": "1"}, name)
++    """Cross-check the proposals against every row of the pinned Liberty tables."""
++    inputs, functions, _ = CELLS[name]
++    pins = re.findall(r'^    pin \((\w+)\) \{(.*?)^    \}', block, re.M | re.S)
++    actual = {k: re.search(r'function : "([^"]+)";', v)[1]
++              for k, v in pins if 'direction : "output";' in v}
++    insist(inputs == sorted(k for k, v in pins if 'direction : "input";' in v), name)
++    insist(actual.keys() == functions.keys() and len(pins) == len(inputs) + len(actual), name)
++    if name == "sg13cmos5l_dfrbpq_1":
++        insist(inputs == ["CLK", "D", "RESET_B"] and actual == functions == {"Q": "IQ"}
++               and 'clocked_on : "CLK";' in block and 'next_state : "D";' in block
++               and 'clear : "!RESET_B";' in block, name)
+@@ -75,4 +79,27 @@ def model(block, name):
+-        for f in functions.values():
+-            insist(re.fullmatch(r'\(!?\w+(?:&!?\w+)*\)(?: \| \(!?\w+(?:&!?\w+)*\))*', f), f)
+-            insist(set(re.findall(r"\w+", f)) == set(inputs), f)
+-    return tuple(sorted(inputs)), functions
++        for pin, func in actual.items():
++            for row in product((False, True), repeat=len(inputs)):
++                values = dict(zip(inputs, row))
++                insist(interpret(func, values) == interpret(functions[pin], values), name)
++    return tuple(inputs), functions
++
++
++def interpret(expr, values):
++    # The catalog uses sum-of-products. The pinned .lib uses *, +, ! and ^.
++    def visit(node):
++        match node:
++            case ast.Name(id=name):
++                return values[name]
++            case ast.Constant(value=x) if x in (0, 1):
++                return bool(x)
++            case ast.UnaryOp(op=ast.Invert(), operand=x):
++                return not visit(x)
++            case ast.BinOp(left=x, op=ast.BitAnd(), right=y):
++                return visit(x) & visit(y)
++            case ast.BinOp(left=x, op=ast.BitOr(), right=y):
++                return visit(x) | visit(y)
++            case ast.BinOp(left=x, op=ast.BitXor(), right=y):
++                return visit(x) ^ visit(y)
++            case _:
++                raise ValueError("unsupported Liberty expression " + expr)
++
++    return visit(ast.parse(expr.translate(str.maketrans("*+!", "&|~")), mode="eval").body)
+@@ -82,13 +109,11 @@ def library(path, used):
+-    text = Path(path).read_text(encoding="ascii")
+-    raw = dict(re.findall(r'\n    cell \("sky130_fd_sc_hd__(\w+)"\) \{(.*?)\n    \}', text, re.S))
+-    result = {}
+-    for kind in used:
+-        prefix, name = kind.split("__")
+-        if prefix == "sky130_ef_sc_hd":
+-            insist(name in ("decap_12", "decap_20_12", "fill_12"), kind)
+-            result[kind] = (), {}
+-        elif name in ("tapvpwrvgnd_1", "diode_2", "fill_1", "fill_2"):
+-            result[kind] = (("DIODE",) if name == "diode_2" else ()), {}
+-        else:
+-            result[kind] = model(raw[name], name)
+-    return result
++    data = Path(path).read_bytes()
++    insist(hashlib.sha256(data).hexdigest() == LIBERTY_SHA, "unexpected SG13CMOS5L Liberty file")
++    raw = dict(re.findall(r'^  cell \((\w+)\) \{(.*?)^  \}', data.decode("ascii"), re.M | re.S))
++    return {kind: model(raw[kind], kind) for kind in used}
++
++
++def pin_order(kind, output):
++    inputs, functions, pins = CELLS[kind]
++    expected = set(POWER) | set(inputs) | ({output} if output else set())
++    insist(set(pins) == set(POWER) | set(inputs) | set(functions), kind)
++    return [pin for pin in pins if pin in expected]
+@@ -148 +173 @@ def parse(path, liberty):
+-        expected = dict(VGND="VGND", VPWR="VPWR") if kind.endswith("__tapvpwrvgnd_1") else POWER
++        expected = POWER
+@@ -200 +225 @@ def order(nets, devices):
+-            insist(d.function == "(A)" and d.kind.startswith(("sky130_fd_sc_hd__clkbuf_", "sky130_fd_sc_hd__buf_")), "gated clock")
++            insist(d.function == "(A)" and d.kind.startswith("sg13cmos5l_buf_"), "gated clock")
+@@ -209,0 +235,2 @@ def order(nets, devices):
++        tie = devices[drivers[d.ports["RESET_B"]]]
++        insist(tie.kind == "sg13cmos5l_tiehi" and tie.function == "1", "asynchronous clear")
+diff --git a/formal/gates/physical.py b/formal/gates/physical.py
+index fba45992b0b18edda3c4c4858f4408020edf3f6b..e2f3498f1722001a5a239189681bdd18fc1e1626 100644
+--- a/formal/gates/physical.py
++++ b/formal/gates/physical.py
+@@ -7 +7 @@ from evidence import blocks, header, payload
+-from netlist import PORTS, POWER, DECL, ROW, insist
++from netlist import PORTS, DECL, ROW, insist, pin_order
+@@ -32 +32 @@ def encode(args, nets, devices, graph):
+-            wanted = list(d.inputs) + [k for k in POWER if k in d.ports] + ([d.output] if d.output else [])
++            wanted = pin_order(d.kind, d.output)
+@@ -40,0 +41,2 @@ def encode(args, nets, devices, graph):
++    gl = args.submission.read_bytes()
++    payload(root, "submission", (int.from_bytes(gl[i:i + 7], "little") for i in range(0, len(gl), 7)))
+@@ -47 +49,2 @@ def encode(args, nets, devices, graph):
+-        blocks(f, root, ["bytes", "dictionary", "signals", "placements", "indices"])
++        blocks(f, root, ["bytes", "submission", "dictionary", "signals", "placements", "indices"])
++        print(f"Definition gl_extent := {len(gl)}%uint63.", file=f)
+diff --git a/formal/gates/prepare.py b/formal/gates/prepare.py
+index 918a4c99173d09f5202019476d204ef258429027..a98899ad136fc48805982fe06d83563e45f67b85 100644
+--- a/formal/gates/prepare.py
++++ b/formal/gates/prepare.py
+@@ -35 +35 @@ def main():
+-    files = dict(netlist=args.netlist, liberty=args.liberty, reference=args.source,
++    files = dict(netlist=args.netlist, submission=args.submission, liberty=args.liberty, reference=args.source,
+diff --git a/formal/layout/ExportMasks.v b/formal/layout/ExportMasks.v
+index 5592383c3f5c20c0262dd99bbb0f5da4973a6350..719465b9d8ce7c241870f479fd5c5c01439fec2c 100644
+--- a/formal/layout/ExportMasks.v
++++ b/formal/layout/ExportMasks.v
+@@ -3 +3 @@
+-From WAFER Require Import DevicesFromMask SkyCells.
++From WAFER Require Import DevicesFromMask IhpCells.
+@@ -13 +13 @@ Extraction "masks.ml" GdsStream.scan GdsStream.at_name BlockFile.pack
+-  SkyCells.masters Spice.deck Spice.sections Spice.by_name Spice.decode.
++  IhpCells.masters Spice.deck Spice.sections Spice.by_name Spice.decode.
+diff --git a/formal/layout/ExportScene.v b/formal/layout/ExportScene.v
+index 5104fee564aa08fa68524fd5d7d26a0c0970926d..cc2a08e2e5b98c702a1b5d6855ab95e0c839e162 100644
+--- a/formal/layout/ExportScene.v
++++ b/formal/layout/ExportScene.v
+@@ -4 +4 @@
+-From WAFER Require Import Assembly SkyCells.
++From WAFER Require Import Assembly IhpCells.
+@@ -11,2 +11,2 @@ Extraction "layout.ml"
+-  BlockFile.pack GdsStream.scan GdsStream.checked GdsElement.run
+-  SkyCells.masters SkyCells.lib Spice.deck Spice.sections
++  BlockFile.pack BlockFile.annotate GdsStream.scan GdsStream.checked GdsElement.run
++  IhpCells.masters IhpCells.lib Spice.deck Spice.sections
+@@ -14 +14 @@ Extraction "layout.ml"
+-  Assembly.ready Assembly.drawn Assembly.complete Assembly.scene
++  IhpVias.check Assembly.ready Assembly.drawn Assembly.complete Assembly.scene
+diff --git a/formal/layout/dump.ml b/formal/layout/dump.ml
+index 3acfb8493129f56a78f41e564878a7418554cb3b..3635d2b443f6ce3231577f3041c02cfed26c4207 100644
+--- a/formal/layout/dump.ml
++++ b/formal/layout/dump.ml
+@@ -10,2 +10 @@ let model = function
+-  | Spice.Nmos -> 'n' | Spice.Pmos -> 'p' | Spice.SpecialN -> 's'
+-  | Spice.Poly -> 'r' | Spice.Protection -> 'd'
++  | Spice.Nmos -> 'n' | Spice.Pmos -> 'p' | Spice.Protection -> 'd'
+@@ -27 +26 @@ let emit_label (l:LeafGeometry.label) =
+-  if int l.level = 67 || int l.level = 68 then begin
++  if int l.level = 8 && int l.key = 25 then begin
+@@ -29 +28 @@ let emit_label (l:LeafGeometry.label) =
+-    position (u (int l.level - 65)) l.xy;
++    position (u 3) l.xy;
+@@ -52 +51 @@ let () =
+-  List.iter (dump f cells defs) (List.tl SkyCells.masters)
++  List.iter (dump f cells defs) (List.tl IhpCells.masters)
+diff --git a/formal/layout/embed_gds.py b/formal/layout/embed_gds.py
+index 16c793642af0fb45edad26939a7084ed0c803674..5219ba59cfeb2cb555a9e7e51ca4a84eb0ef6c6c 100644
+--- a/formal/layout/embed_gds.py
++++ b/formal/layout/embed_gds.py
+@@ -8 +8,2 @@ import sys
+-from evidence import header, include, payload
++from evidence import blocks, header, include, payload
++from route import directory
+@@ -10 +11 @@ from evidence import header, include, payload
+-LIBRARY = "c0cce10fedffd4f5b3eb4c95bbefd2b035c33bfb9264d35c8495743b3b852911"
++LIBRARY = "96c64765f04d7f41d2c855c1a520efa7d2558ab92708cedb105fa6f65be39809"
+@@ -17 +18 @@ def embed(path, root, name):
+-        raise SystemExit("Unreviewed SKY130 HD GDS library")
++        raise SystemExit("Unexpected routed IHP master slice")
+@@ -33 +34 @@ def embed(path, root, name):
+-    print("Definition stream := BlockFile.pack [" +
++    print("Definition unlabelled := BlockFile.pack [" +
+@@ -34,0 +36,8 @@ def embed(path, root, name):
++    if name == "chip":
++        spans, labels = directory(data, Path(__file__).with_name("placements.txt.gz"))
++        payload(root, "offsets", spans)
++        payload(root, "spellings", labels)
++        blocks(sys.stdout, root, ["offsets", "spellings"])
++        print("Definition stream := BlockFile.annotate unlabelled offsets spellings.")
++    else:
++        print("Definition stream := unlabelled.")
+diff --git a/formal/layout/export.ml b/formal/layout/export.ml
+index 7f8b42a9327e2737f6ad06db2266925d5f924cca..51882fd45d65c4ea37b70a6788071e0bc6f6fb63 100644
+--- a/formal/layout/export.ml
++++ b/formal/layout/export.ml
+@@ -43,0 +44,2 @@ let () =
++  let aux = vector (Filename.dirname Sys.argv.(1)) in
++  let chip = BlockFile.annotate chip (aux "offsets") (aux "spellings") in
+@@ -46 +48 @@ let () =
+-  let names = List.tl SkyCells.masters in
++  let names = List.tl IhpCells.masters in
+@@ -51 +53,2 @@ let () =
+-  let t = require "power" (NetNames.build SkyCells.lib (power Sys.argv.(5)) leaves views) in
++  if not (IhpVias.check chip leaves) then failwith "via masters";
++  let t = require "power" (NetNames.build IhpCells.lib (power Sys.argv.(5)) leaves views) in
+diff --git a/formal/layout/forest.cpp b/formal/layout/forest.cpp
+index a55f3dc2dac60aa20cfd8e3373c12f7fbd215b1e..4da2c564c5eaa548fedf4f1f237eec500969f6b0 100644
+--- a/formal/layout/forest.cpp
++++ b/formal/layout/forest.cpp
+@@ -51 +51 @@ void connect(int p, int q) {
+-constexpr int bits = 10, side = 512;
++constexpr int bits = 10, side = 1024;
+diff --git a/formal/layout/leaf_hints.py b/formal/layout/leaf_hints.py
+index b18c450f7bc7ec5ed48a08b0246664ae46ac0fea..6ff0fffb3e360587ca43e713aa4aa9448f6603c5 100644
+--- a/formal/layout/leaf_hints.py
++++ b/formal/layout/leaf_hints.py
+@@ -93 +93 @@ def leaf(name, nodes, rs, labels, spec, layout):
+-    require(count == len(nodes), (name, "components", count, len(nodes)))
++    require(len(nodes) <= count < 32, (name, "components", count, len(nodes)))
+@@ -95 +95 @@ def leaf(name, nodes, rs, labels, spec, layout):
+-    def sample(level, x, y):
++    def sample(level, x, y, closed=False):
+@@ -97 +97 @@ def leaf(name, nodes, rs, labels, spec, layout):
+-                 if a == b == level and i <= x < k and j <= y < l}
++                 if a == b == level and i <= x < k + closed and j <= y < l + closed}
+@@ -103 +103 @@ def leaf(name, nodes, rs, labels, spec, layout):
+-        a, b = sample(i, x, y), nodes.index(pin)
++        a, b = sample(i, x, y, closed=True), nodes.index(pin)
+@@ -109,0 +110,4 @@ def leaf(name, nodes, rs, labels, spec, layout):
++    live = set(pins) | {i for ds in shapes for i in ds[3:] if i != -1}
++    dummy = sorted(set(ids) - live)
++    require(len(live) == len(nodes), (name, "active components", len(live), len(nodes)))
++    pins.update({i: len(nodes)+j for j, i in enumerate(dummy)})
+diff --git a/formal/theories/Assembly.v b/formal/theories/Assembly.v
+index e91e68c6699ac4b4d03c6edf6dd4c8e025f3be22..0c1a97985f7fc9ca5129cd3879ce28ad080b9dba 100644
+--- a/formal/theories/Assembly.v
++++ b/formal/theories/Assembly.v
+@@ -2 +2 @@
+-From WAFER Require Export Pads.
++From WAFER Require Export IhpVias.
+@@ -31,5 +31,4 @@ Module Assembly.
+-  Definition route s layer via bs :=
+-    let p := pads s in
+-    let lo := layer-65 in let hi := if (via : bool) then lo+1 else lo in
+-    let rs := fold_left (fun acc b => Metal b lo hi 0 0::acc) bs (shapes s) in
+-    let p' := if layer =? 71 then
++  Definition route s layer bs :=
++    let p := pads s in let i := IhpVias.layer layer in
++    let rs := fold_left (fun acc b => Metal b i i 0 0::acc) bs (shapes s) in
++    let p' := if layer =? 50 then
+@@ -41,3 +40,2 @@ Module Assembly.
+-      if (67 <=? l) && (l <=? 71) && (d =? 20) then Some (route s l false bs)
+-      else if (67 <=? l) && (l <=? 70) && (d =? 44) then Some (route s l true bs)
+-      else if (l =? 71) && (d =? 16) then
++      if IhpVias.metal l && (d =? 0) then Some (route s l bs)
++      else if (l =? 50) && (d =? 2) then
+@@ -47 +45 @@ Module Assembly.
+-      else if (l =? 235) && (d =? 4) && negb (boundary p) then
++      else if (l =? 189) && (d =? 4) && negb (boundary p) then
+@@ -52,2 +50 @@ Module Assembly.
+-      (* areaid.lowTapDensity is an annotation generated by Magic. *)
+-      else if (l =? 81) && (d =? 14) then Some s else None
++      else None
+@@ -54,0 +52,4 @@ Module Assembly.
++  Definition via s shapes0 mx my pt :=
++    let pieces := map (IhpVias.translate pt) shapes0 in
++    if negb (mx || my) && forallb (fun p => inside (bounds p)) pieces
++    then Some (Layout (sites s) (pads s) (rev_append pieces (shapes s))) else None.
+@@ -78 +79 @@ Module Assembly.
+-      if (l =? 71) && (d =? 5) then
++      if (l =? 50) && (d =? 25) then
+@@ -83,2 +84,10 @@ Module Assembly.
+-    | Instance name key mx my pt => install t s name key (Sites.Put mx my pt)
+-    | Track _ _ _ _ _ => None
++    | Instance name key mx my pt =>
++      match IhpVias.lookup name with
++      | Some v => via s (snd v) mx my pt
++      | None => install t s name key (Sites.Put mx my pt)
++      end
++    | Track l d w a b =>
++      match Manhattan.track w a b with
++      | Some bs => if IhpVias.metal l && (d =? 0) then draw s l d bs else None
++      | None => None
++      end
+@@ -86,0 +96 @@ Module Assembly.
++    if match IhpVias.lookup (GdsStream.name c) with Some _ => true | None => false end then true else
+@@ -103 +113 @@ Module Assembly.
+-    match run f (consume t) main (initial t) with
++    if IhpVias.check f leaves then match run f (consume t) main (initial t) with
+@@ -106 +116 @@ Module Assembly.
+-    end.
++    end else None.
+@@ -119,0 +130 @@ Module Assembly.
++      IhpVias.check f leaves = true /\
+@@ -129 +140,2 @@ Module Assembly.
+-    unfold assemble. destruct (run _ _ _ _) as [s|] eqn:P; [|discriminate].
++    unfold assemble. destruct (IhpVias.check _ _) eqn:V; [|discriminate].
++    destruct (run _ _ _ _) as [s|] eqn:P; [|discriminate].
+@@ -131 +143 @@ Module Assembly.
+-    exists ls,main,t,s. split; [exact C|]. split; [exact T|].
++    exists ls,main,t,s. split; [exact C|]. split; [exact V|]. split; [exact T|].
+diff --git a/formal/theories/BlockFile.v b/formal/theories/BlockFile.v
+index 5850a59299d3323f4b08f2107bae3c5e6284df94..5f2fc0cb7d999bfae1c73a1d9c955312b23562c9 100644
+--- a/formal/theories/BlockFile.v
++++ b/formal/theories/BlockFile.v
+@@ -9,2 +9,9 @@ Module BlockFile.
+-  Record file := File { bytes : PArray.array words; limit : int }.
+-  Definition pack xs n := File (array_of (PArray.make 0 0) xs) n.
++  (* GDSII SREFs here carry no instance labels. A separate, untrusted
++     directory proposes a schematic name for each reference offset.
++     The two hint arrays are not part of the GDS stream. *)
++  Record file := File { bytes : PArray.array words; limit : int;
++                         offsets : words; spellings : words }.
++  Definition pack xs n :=
++    File (array_of (PArray.make 0 0) xs) n (PArray.make 0 0) (PArray.make 0 0).
++  Definition annotate f a b := File (bytes f) (limit f) a b.
++  Definition proposed f p := symbol (spellings f) (PArray.get (offsets f) (p >> 5)).
+diff --git a/formal/theories/CellAudit.v b/formal/theories/CellAudit.v
+index acd988516bfb0a842af85a68345a47de752dceea..6fe0c2bd600c17a52debfec5a8f06cfae00c22c2 100644
+--- a/formal/theories/CellAudit.v
++++ b/formal/theories/CellAudit.v
+@@ -8,0 +9 @@ Print Assumptions Clip.coalesce_ok.
++Print Assumptions LeafGeometry.implant.
+diff --git a/formal/theories/CellLogic.v b/formal/theories/CellLogic.v
+index f1b8ead76c9903522919a5798aced1394bbbcb5e..3f1f063d6a17c0a1022ee37a5159e27061ecbb94 100644
+--- a/formal/theories/CellLogic.v
++++ b/formal/theories/CellLogic.v
+@@ -2 +2 @@
+-(* Normalized, positive-power SKY130 HD contracts. Each product contains
++(* Normalized, positive-power SG13CMOS5L contracts. Each product contains
+diff --git a/formal/theories/CellSamples.v b/formal/theories/CellSamples.v
+index b1fae4678b34006c882636961508f6202653c1f0..4ebdd9a2b7c32b32ce141ff929fc0a7a613c7795 100644
+--- a/formal/theories/CellSamples.v
++++ b/formal/theories/CellSamples.v
+@@ -74 +74 @@ Module CellSamples.
+-  Proof. intros [_ G]. apply G. cbn [Latch.captured Latch.master Latch.slave app In]. auto 6. Qed.
++  Proof. intros [_ G]. apply G. cbn [Latch.captured Latch.master Latch.slave app In]. auto 8. Qed.
+diff --git a/formal/theories/ClockPhases.v b/formal/theories/ClockPhases.v
+index 05aadbeb98a5d9facb5baa62ed6ae2bf9b7e6835..f4f7fa20189ad19d0d9485939dbda4155e131597 100644
+--- a/formal/theories/ClockPhases.v
++++ b/formal/theories/ClockPhases.v
+@@ -3 +3 @@
+-   Only clock distribution and power are constrained in the high phase.
++   Clock distribution, power and the reset ties settle in the high phase.
+@@ -5 +5 @@
+-From WAFER Require Export WireLevels ClockTree PinMap.
++From WAFER Require Export WireLevels IhpReset PinMap.
+@@ -15 +15 @@ Module ClockPhases.
+-    read t v 1=true /\ read t v 2=b /\ phase (read t v).
++    read t v 1=true /\ read t v 2=b /\ phase (read t v) /\ IhpReset.settled (read t v).
+@@ -39 +39 @@ Module ClockPhases.
+-    intros D [S [_ [G _]]]. assert (Y:read t (raised v) 0=false).
++    intros D [S [_ [[G _] T]]]. assert (Y:read t (raised v) 0=false).
+@@ -42 +42,5 @@ Module ClockPhases.
+-    split;[exact (high _ _ _ D two)|]. split;[exact Y|].
++    split;[exact (high _ _ _ D two)|]. split.
++    2:{ intros r I K. apply (proj2 (IhpReset.stable _ _ Y I K)).
++        pose proof (proj1 (IhpReset.stable _ _ G I K) (T _ I K)) as V.
++        unfold read,raised. destruct (PArray.get ClockIndex.tree _);[reflexivity|exact V]. }
++    split;[exact Y|].
+@@ -59 +63 @@ Module ClockPhases.
+-    split;[|exact (conj L P)].
++    split;[|exact (conj L (conj P (IhpReset.low _ _ _ _ S J)))].
+@@ -80 +84,2 @@ Module ClockPhases.
+-    ~chain plan (nth 1 (args (Format.item r)) 0).
++    ~chain plan (nth 1 (args (Format.item r)) 0) /\
++    read t v (IhpReset.pin r)=true /\ read t h (IhpReset.pin r)=true.
+@@ -82 +87 @@ Module ClockPhases.
+-    intros [[_ [L A]] [_ [H B]]] I E.
++    intros [[_ [L [A U]]] [_ [H [B V]]]] I E.
+@@ -84 +89,3 @@ Module ClockPhases.
+-    exact (conj (eq_trans F L) (conj (eq_trans G H) K)).
++    split;[exact (eq_trans F L)|]. split;[exact (eq_trans G H)|]. split;[exact K|].
++    split;[exact (IhpReset.inactive _ _ (proj1 A) U I E)|
++           exact (IhpReset.inactive _ _ (proj1 B) V I E)].
+diff --git a/formal/theories/DeviceContracts.v b/formal/theories/DeviceContracts.v
+index acca120c6f7e3ce5198832534c548b49b955873f..dfb1066261c6fed58a41578a3df3890248ad42da 100644
+--- a/formal/theories/DeviceContracts.v
++++ b/formal/theories/DeviceContracts.v
+@@ -9,7 +9,5 @@ Module DeviceContracts.
+-    let either a b := match num a with None => num b | x => x end in
+-    match num "a_27_47#",num "a_193_47#",either "a_466_413#" "a_475_413#",
+-          either "a_634_159#" "a_634_183#",num "a_891_413#",
+-          either "a_1059_315#" "a_1062_300#",num "Q" with
+-    | Some clk_n,Some clk,Some mn,Some mq,Some sq,Some sn,Some q =>
+-        Some (Latch.Stages clk_n clk mn mq sq sn q)
+-    | _,_,_,_,_,_,_ => None
++    match num "clkneg",num "clkpos",num "net6",num "net4",
++          num "net5",num "net2",num "net1",num "Q" with
++    | Some clk_n,Some clk,Some mn,Some mq,Some sq,Some sn,Some qn,Some q =>
++        Some (Latch.Stages clk_n clk mn mq sq sn qn q)
++    | _,_,_,_,_,_,_,_ => None
+@@ -22 +20 @@ Module DeviceContracts.
+-        | Some t => agrees (inputs m) [ascii "CLK";ascii "D"] &&
++        | Some t => agrees (inputs m) [ascii "CLK";ascii "D";ascii "RESET_B"] &&
+@@ -39 +37 @@ Module DeviceContracts.
+-                agrees (inputs m) [ascii "CLK";ascii "D"] = true /\
++                agrees (inputs m) [ascii "CLK";ascii "D";ascii "RESET_B"] = true /\
+diff --git a/formal/theories/DeviceFaults.v b/formal/theories/DeviceFaults.v
+index 72b786fc985a95c482e24d227bfd0cf97a51341b..f3d46d2bfbec19b3411b008267880ec21eb255f9 100644
+--- a/formal/theories/DeviceFaults.v
++++ b/formal/theories/DeviceFaults.v
+@@ -4 +4 @@ From Coq Require Import List String Bool.
+-Import ListNotations Format SkyCells Spice DeviceContracts DeviceInstance.
++Import ListNotations Format IhpCells Spice DeviceContracts DeviceInstance.
+@@ -7,5 +7,4 @@ Module DeviceFaults.
+-  Definition ff name :=
+-    make_master name ["CLK";"D"] "Q" true CellLogic.Rising.
+-  Definition ff2 := ff "sky130_fd_sc_hd__dfxtp_2".
+-  Definition ff4 := ff "sky130_fd_sc_hd__dfxtp_4".
+-  Example sequential : validated defs ff2 /\ validated defs ff4.
++  Definition ff :=
++    make_master "sg13cmos5l_dfrbpq_1" ["CLK";"D";"RESET_B"] "Q"
++      [4;0;1;3;5;2]%nat CellLogic.Rising.
++  Example sequential : validated defs ff.
+@@ -13,3 +12,2 @@ Module DeviceFaults.
+-    split; apply (proj2 (proj2 deck_and_devices)).
+-    - apply (nth_error_In _ 65). vm_compute. reflexivity.
+-    - apply (nth_error_In _ 66). vm_compute. reflexivity.
++    apply (proj2 (proj2 deck_and_devices)).
++    apply (nth_error_In _ 16). vm_compute. reflexivity.
+@@ -32 +30 @@ Module DeviceFaults.
+-    Part Poly (Switch.Link 0 1 Switch.Resistive) 480%uint63 45%uint63 :: ds.
++    Part Nmos (Switch.Link 0 1 Switch.Resistive) 740%uint63 130%uint63 :: ds.
+@@ -39 +37 @@ Module DeviceFaults.
+-  Example lost_clock : reject ff2 (remove_gated 2) = true.
++  Example lost_clock : reject ff (remove_gated 2) = true.
+@@ -41 +39,3 @@ Module DeviceFaults.
+-  Example lost_data : reject ff4 (remove_gated 3) = true.
++  Example lost_data : reject ff (remove_gated 3) = true.
++  Proof. vm_compute. reflexivity. Qed.
++  Example lost_clear : reject ff (remove_gated 4) = true.
+@@ -44 +44 @@ Module DeviceFaults.
+-    fet 2 3 4 vpb (ascii "sky130_fd_pr__nfet_01v8") (ascii "w=420000u") (ascii "l=150000u") = None.
++    fet 2 3 4 vdd (ascii "sg13_lv_nmos") (ascii "w=420.00n") (ascii "l=130.00n") (ascii "ng=1") = None.
+diff --git a/formal/theories/DeviceInstance.v b/formal/theories/DeviceInstance.v
+index 3f83ca32273d8746a2ea798e22d22cd2bed00980..116628b69fbf7c903b94efa15479ab26608a7a0a 100644
+--- a/formal/theories/DeviceInstance.v
++++ b/formal/theories/DeviceInstance.v
+@@ -2 +2 @@
+-From WAFER Require Export DeviceContracts SkyCells.
++From WAFER Require Export DeviceContracts IhpCells.
+@@ -5 +5 @@ From Coq Require Import List String Bool.
+-Import ListNotations Format SkyCells Spice DeviceContracts.
++Import ListNotations Format IhpCells Spice DeviceContracts.
+@@ -27 +27 @@ Module DeviceInstance.
+-    make_master "sky130_fd_sc_hd__nand2_2" ["A";"B"] "Y" true
++    make_master "sg13cmos5l_nand2_1" ["A";"B"] "Y" [4;2;3;1;0]%nat
+@@ -33 +33 @@ Module DeviceInstance.
+-    apply (nth_error_In _ 78). vm_compute. reflexivity.
++    apply (nth_error_In _ 23). vm_compute. reflexivity.
+diff --git a/formal/theories/DevicesFromMask.v b/formal/theories/DevicesFromMask.v
+index 697f601371a056dcf0c0b6cdb2c5abfea75939f4..66b8391a7b0883f889ee0ca770a2afba79511137 100644
+--- a/formal/theories/DevicesFromMask.v
++++ b/formal/theories/DevicesFromMask.v
+@@ -2 +2 @@
+-(* Device extraction for the accepted HD geometry. The gate area and
++(* Device extraction for the routed IHP geometry. The gate area and
+@@ -18,2 +18 @@ Module DevicesFromMask.
+-    let family := if contained [b] (nwell r) then Spice.Pmos
+-                  else if v-y <? 420 then Spice.SpecialN else Spice.Nmos in
++    let family := if contained [b] (nwell r) then Spice.Pmos else Spice.Nmos in
+@@ -21,6 +20,4 @@ Module DevicesFromMask.
+-      (Probe 0 (Box (x-1) y x v)) (Probe 0 (Box u y (u+1) v))
+-      (Some (Probe 1 b)).
+-  Definition resistor b :=
+-    let x := left b in let u := right b in let y := bottom b in let v := top b in
+-    Found Spice.Poly (u-x) (v-y)
+-      (Probe 1 (Box x (y-1) u y)) (Probe 1 (Box x v u (v+1))) None.
++      (Probe 1 (Box (x-1) y x v)) (Probe 1 (Box u y (u+1) v))
++      (Some (Probe 2 b)).
++  (* A p+ antenna in the n-well has its cathode at VDD. The n+
++     antenna in the substrate has its anode at VSS. *)
+@@ -28,4 +25,6 @@ Module DevicesFromMask.
+-    Found Spice.Protection 0 0
+-      (Probe 3 (rail (cell_width r) GdsElement.bias)) (Probe 0 b) None.
+-  Definition devices r :=
+-    map (mos r) (channels r) ++ map resistor (resistors r) ++ map (diode r) (diodes r).
++    let w := cell_width r in
++    let make := Found Spice.Protection (right b-left b) (top b-bottom b) in
++    if contained [b] (nwell r) then
++      make (Probe 1 b) (Probe 3 (rail w (GdsElement.bias+3780))) None
++    else make (Probe 3 (rail w GdsElement.bias)) (Probe 1 b) None.
++  Definition devices r := map (mos r) (channels r) ++ map (diode r) (diodes r).
+@@ -33,2 +32,3 @@ Module DevicesFromMask.
+-    (right b - left b =? 630) && (top b - bottom b =? 690) &&
+-    contained [b] (active r) && disjoint [b] (nwell r ++ poly r).
++    bulk r b && contained [b] (active r) && disjoint [b] (poly r) &&
++    if contained [b] (nwell r) then (right b-left b =? 1050) && (top b-bottom b =? 1340)
++    else (right b-left b =? 780) && (top b-bottom b =? 780).
+@@ -41,3 +41,2 @@ Module DevicesFromMask.
+-      | Spice.Poly,None => make Switch.Resistive
+-      | Spice.Protection,None => if Nat.eqb a O then make Switch.Reverse else None
+-      | Spice.Pmos,Some t | Spice.Nmos,Some t | Spice.SpecialN,Some t =>
++      | Spice.Protection,None => make Switch.Reverse
++      | Spice.Pmos,Some t | Spice.Nmos,Some t =>
+@@ -57,2 +56,2 @@ Module DevicesFromMask.
+-    | Spice.Poly,Spice.Poly | Spice.Protection,Spice.Protection |
+-      Spice.Pmos,Spice.Pmos | Spice.Nmos,Spice.Nmos | Spice.SpecialN,Spice.SpecialN => true
++    | Spice.Protection,Spice.Protection |
++      Spice.Pmos,Spice.Pmos | Spice.Nmos,Spice.Nmos => true
+diff --git a/formal/theories/Exact.v b/formal/theories/Exact.v
+index a88e8f55ea0dc4d01fe063089c85520ffe3e3057..b0450ef3f7a1705d9fb2ebf0df1a845cafa92e8b 100644
+--- a/formal/theories/Exact.v
++++ b/formal/theories/Exact.v
+@@ -34,6 +34,25 @@ Module Exact.
+-  Definition regular := ascii ".VGND(VGND),
+-    .VNB(VGND),
+-    .VPB(VPWR),
+-    .VPWR(VPWR)".
+-  Definition tap := ascii ".VGND(VGND),
+-    .VPWR(VPWR)".
++  Definition gl_header := ascii "module " ++ ascii route_top ++ ascii " (clk,
++    ena,
++    rst_n,
++    ui_in,
++    uio_in,
++    uio_oe,
++    uio_out,
++    uo_out);
++ input clk;
++ input ena;
++ input rst_n;
++ input [7:0] ui_in;
++ input [7:0] uio_in;
++ output [7:0] uio_oe;
++ output [7:0] uio_out;
++ output [7:0] uo_out;
++
++".
++  (* Named associations occur in a different order for each master.
++     Check a permutation of [VSS,VDD,inputs...,output?]. *)
++  Definition permutation m :=
++    let n := (2 + List.length (inputs m) +
++      match output m with [] => 0 | _ => 1 end)%nat in
++    Nat.eqb (List.length (pin_order m)) n &&
++    forallb (fun i => existsb (Nat.eqb i) (pin_order m)) (seq 0 n).
+@@ -44 +63,6 @@ Module Exact.
+-  Definition stmt (lib:library) (nm:int -> text) (r:row) :=
++  Fixpoint separated (parts:list text) : text :=
++    match parts with
++    | [] => []
++    | h::t => h ++ match t with [] => [] | _ => separator ++ separated t end
++    end.
++  Definition stmt (powered:bool) (lib:library) (nm:int -> text) (r:row) :=
+@@ -50,7 +74,9 @@ Module Exact.
+-      let ins := flat_map (fun '(pin,i) => connection pin (nm i) ++ separator)
+-                          (combine (inputs m) (args d)) in
+-      let rails := if bodypins m then regular else tap in
+-      let out := match output m with
+-                 | [] => []
+-                 | pin => separator ++ connection pin (nm (dest d))
+-                 end in
++      let ins := map (fun '(pin,i) => connection pin (nm i))
++                     (combine (inputs m) (args d)) in
++      let rails := [ascii ".VSS(VGND)";ascii ".VDD(VPWR)"] in
++      let outs := match output m with
++                  | [] => []
++                  | pin => [connection pin (nm (dest d))]
++                  end in
++      let ports := rails ++ ins ++ outs in
++      let order := if powered then pin_order m else filter (Nat.leb 2) (pin_order m) in
+@@ -58 +84 @@ Module Exact.
+-      ins ++ rails ++ out ++ [41;59;10].
++      separated (map (fun i => nth i ports []) order) ++ [41;59;10].
+@@ -65 +91 @@ Module Exact.
+-  Definition listing lib w :=
++  Definition render (powered:bool) lib w :=
+@@ -69,2 +95,2 @@ Module Exact.
+-    let body := range (count w) (fun i => stmt lib nm (PArray.get items i)) in
+-    header :: dec ++ [nl] ++ body ++ [ascii "endmodule" ++ nl].
++    let body := range (count w) (fun i => stmt powered lib nm (PArray.get items i)) in
++    (if powered then header else gl_header) :: dec ++ [nl] ++ body ++ [ascii "endmodule" ++ nl].
+@@ -71,0 +98 @@ Module Exact.
++  Definition listing := render true.
+@@ -82 +109 @@ Module Exact.
+-  Definition layout lib w :=
++  Definition compare_file w blocks :=
+@@ -85 +112,2 @@ Module Exact.
+-    end_at w (fold_left (scan w) (listing lib w) (Some 0)).
++    end_at w (fold_left (scan w) blocks (Some 0)).
++  Definition layout lib w := compare_file w (listing lib w).
+@@ -114,2 +142,2 @@ Module Exact.
+-  Theorem byte_exact lib w : layout lib w = true ->
+-      spells w 0 (List.concat (listing lib w)) (size w).
++  Theorem compared w blocks : compare_file w blocks = true ->
++      spells w 0 (List.concat blocks) (size w).
+@@ -117 +145 @@ Module Exact.
+-    unfold layout. rewrite andb_true_iff, scan_concat. intros [_ E].
++    unfold compare_file. rewrite andb_true_iff, scan_concat. intros [_ E].
+@@ -120,0 +149,3 @@ Module Exact.
++  Theorem byte_exact lib w : layout lib w = true ->
++      spells w 0 (List.concat (listing lib w)) (size w).
++  Proof. apply compared. Qed.
+diff --git a/formal/theories/ExactInstance.v b/formal/theories/ExactInstance.v
+index ffb60f71a0b7093d3065a651daaa16c90732b044..cb83d324cd769af8143af992942e5dbc8207c79a 100644
+--- a/formal/theories/ExactInstance.v
++++ b/formal/theories/ExactInstance.v
+@@ -5 +5 @@ Module ExactInstance.
+-  Import PowerModel SkyCells.
++  Import PowerModel IhpCells.
+@@ -7,0 +8,5 @@ Module ExactInstance.
++  Definition gl := Format.Witness PowerData.submission PowerData.gl_extent
++    PowerData.dictionary PowerData.signals PowerData.placements PowerData.indices.
++  Theorem submitted_bytes : Exact.spells gl 0%uint63
++      (List.concat (Exact.render false lib description)) (Format.size gl).
++  Proof. apply Exact.compared. vm_compute. reflexivity. Qed.
+diff --git a/formal/theories/Faults.v b/formal/theories/Faults.v
+index 8c8699d032e1898a270acdd5fb00281b551543cc..66fe977acd0c1dde6f2664cbabad055a4a8cdbb6 100644
+--- a/formal/theories/Faults.v
++++ b/formal/theories/Faults.v
+@@ -18 +18 @@ Module Faults.
+-    if slot d =? 4 then change d [hd 0 (args d); 5] 4 else d.
++    if slot d =? 4 then change d [hd 0 (args d); 5; nth 2 (args d) 0] 4 else d.
+@@ -35 +35 @@ Module Faults.
+-  Import Format SkyCells.
++  Import Format IhpCells.
+@@ -41,0 +42,5 @@ Module Faults.
++  Example submission :
++    let g := ExactInstance.gl in
++    Exact.compare_file (replace g (PArray.set (raw g) 0 0) (schedule g))
++                       (Exact.render false lib description) = false.
++  Proof. vm_compute; reflexivity. Qed.
+diff --git a/formal/theories/Format.v b/formal/theories/Format.v
+index 714024ce7e3152916e533f3da7d6efa1ccd84ad8..f72d7e5bee4e52c906c4264286d1642e32b8d1f2 100644
+--- a/formal/theories/Format.v
++++ b/formal/theories/Format.v
+@@ -39 +39 @@ Module Format.
+-    bodypins : bool;
++    pin_order : list nat;
+@@ -42,3 +42,3 @@ Module Format.
+-  Definition make_master name pins output body effect :=
+-    Master (ascii name) (map ascii pins) (ascii output) body effect.
+-  Definition alias := Master [] [[]] [] false Buffer.
++  Definition make_master name pins output order effect :=
++    Master (ascii name) (map ascii pins) (ascii output) order effect.
++  Definition alias := Master [] [[]] [] [] Buffer.
+diff --git a/formal/theories/GdsElement.v b/formal/theories/GdsElement.v
+index cc2c3142aaf8d334e518b441cda4a95d45eac16d..9150056d2b2a83c105e9d36c66476ad0a7630332 100644
+--- a/formal/theories/GdsElement.v
++++ b/formal/theories/GdsElement.v
+@@ -12 +12 @@ Module GdsElement.
+-  Definition in_range (xy:point) := (fst xy <? 524288) && (snd xy <? 524288).
++  Definition in_range (xy:point) := (fst xy <? 1048576) && (snd xy <? 1048576).
+@@ -21 +21,5 @@ Module GdsElement.
+-    if marker f p 4352 then Some (p+4,x) else None.
++    if marker f p 4352 then Some (p+4,x)
++    else if number f p 11010 126 && variable f (p+6) 11270 &&
++            equal (string_at f (p+6)) (ascii "oaBoundary:pr") &&
++            marker f (next f (p+6)) 4352
++         then Some (next f (p+6)+4,x) else None.
+@@ -30,0 +35,2 @@ Module GdsElement.
++  (* Only two-point Manhattan paths occur. Convert square ends and
++     explicit extensions to flush endpoints before drawing the strip. *)
+@@ -32,7 +38,19 @@ Module GdsElement.
+-    let q := if number f (p+16) 8450 0 then p+22 else p+16 in
+-    let w := u32 f (q+4) in
+-    if field f (p+4) 3330 && field f (p+10) 3586 && record f q 3843 8 &&
+-       ((w =? 480) || (w =? 170)) && record f (q+8) 4099 20 then
+-      let a := coordinate f (q+12) in let b := coordinate f (q+20) in
+-      if in_range a && in_range b then
+-        finish f (q+28) (Track (data f (p+4)) (data f (p+10)) w a b)
++    let mode := data f (p+16) in let w := u32 f (p+26) in
++    let q := if mode =? 4 then p+46 else p+30 in
++    let begin_ext := if mode =? 0 then 0 else w >> 1 in
++    let end_ext := if mode =? 2 then w >> 1 else 0 in
++    if field f (p+4) 3330 && field f (p+10) 3586 &&
++       field f (p+16) 8450 && record f (p+22) 3843 8 &&
++       (((mode =? 0) && ((w =? 440) || (w =? 2100))) ||
++        ((mode =? 2) && (w =? 200)) ||
++        ((mode =? 4) && (w =? 200) &&
++         record f (p+30) 12291 8 && (u32 f (p+34) =? begin_ext) &&
++         record f (p+38) 12547 8 && (u32 f (p+42) =? end_ext))) &&
++       record f q 4099 20 then
++      let '(x,y) := coordinate f (q+4) in let '(u,v) := coordinate f (q+12) in
++      let ends a b :=
++        if (a <? b) then (a-begin_ext,b+end_ext) else (a+begin_ext,b-end_ext) in
++      let '(x',u') := if x =? u then (x,u) else ends x u in
++      let '(y',v') := if y =? v then (y,v) else ends y v in
++      if in_range (x,y) && in_range (u,v) && in_range (x',y') && in_range (u',v')
++      then finish f (q+20) (Track (data f (p+4)) (data f (p+10)) w (x',y') (u',v'))
+@@ -46 +64 @@ Module GdsElement.
+-    let a := q+18 in
++    let a := if number f q 6657 0 && record f (q+6) 6917 12 then q+18 else q in
+@@ -50 +67,0 @@ Module GdsElement.
+-       (number f q 6657 0 || number f q 6657 32768) && record f (q+6) 6917 12 &&
+@@ -59,5 +76,5 @@ Module GdsElement.
+-    let mirror := data f q in let rotate := angle f (q+6) 180 in
+-    let xy := if rotate then q+18 else q+6 in let key := xy+18 in
+-    if variable f (p+4) 4614 && field f q 6657 &&
+-       ((mirror =? 0) || (mirror =? 32768)) &&
+-       record f xy 4099 12 && number f (xy+12) 11010 61 && variable f key 11270
++    let flag := number f q 6657 32768 in
++    let r := if flag || number f q 6657 0 then q+6 else q in
++    let rotate := angle f r 180 in
++    let xy := if rotate then r+12 else r in
++    if variable f (p+4) 4614 && record f xy 4099 12
+@@ -65,3 +82,3 @@ Module GdsElement.
+-         let cell := string_at f (p+4) in let id := string_at f key in
+-      if in_range loc && printable cell && printable id
+-      then finish f (next f key) (Instance cell id rotate (xorb rotate (mirror =? 32768)) loc)
++         let cell := string_at f (p+4) in
++      if in_range loc && printable cell
++      then finish f (xy+12) (Instance cell (proposed f p) rotate (xorb rotate flag) loc)
+diff --git a/formal/theories/GdsStream.v b/formal/theories/GdsStream.v
+index 56918ec7bbed0b520020c9946ba22f6581c00ad1..4ac8315f3028645c443acc3289b090670469cd90 100644
+--- a/formal/theories/GdsStream.v
++++ b/formal/theories/GdsStream.v
+@@ -33 +33 @@ Module GdsStream.
+-  Definition pdk := ascii "sky130_fd_sc_hd".
++  Definition stream_name := ascii "LIB".
+@@ -39 +39 @@ Module GdsStream.
+-    number f 0 2 3 && record f 6 258 28 && variable f 34 518 &&
++    number f 0 2 600 && record f 6 258 28 && variable f 34 518 &&
+@@ -78 +78 @@ Module GdsStream.
+-    if header f (if chip then title else pdk)
++    if header f stream_name
+diff --git a/formal/theories/InstanceName.v b/formal/theories/InstanceName.v
+index 26700a9b3bcfbd795f10934e6b21801eb5e301f4..139ccbb7058a06b8ed133a403eae80cb82af6a78 100644
+--- a/formal/theories/InstanceName.v
++++ b/formal/theories/InstanceName.v
+@@ -86,2 +86,2 @@ Module InstanceName.
+-    CellLibrary.file CellLibrary.index SkyCells.lib.
+-  Definition loaded ls t:=NetNames.build SkyCells.lib description ls CellLibrary.table=Some t.
++    CellLibrary.file CellLibrary.index IhpCells.lib.
++  Definition loaded ls t:=NetNames.build IhpCells.lib description ls CellLibrary.table=Some t.
+diff --git a/formal/theories/Latch.v b/formal/theories/Latch.v
+index 4137dd1f55a01bcfb0974b091d89829da1f53f93..14e347ad85ab778fe53394e4d4ee5e83176f93a3 100644
+--- a/formal/theories/Latch.v
++++ b/formal/theories/Latch.v
+@@ -13 +13 @@ Module Latch.
+-    slave_q : node; slave_n : node; output : node
++    slave_q : node; slave_n : node; output_n : node; output : node
+@@ -16 +16,3 @@ Module Latch.
+-  Definition data := internal 2.
++  (* RESET_B is the third input. Its high level is justified by the
++     separate routed tie-high proof, independently of the WAFER rst_n input. *)
++  Definition data := internal 3.
+@@ -18 +20 @@ Module Latch.
+-  Definition slave t v : list fact := [(slave_q t,v);(slave_n t,negb v);(output t,v)].
++  Definition slave t v : list fact := [(slave_q t,v);(slave_n t,negb v);(output_n t,negb v);(output t,v)].
+@@ -30 +32 @@ Module Latch.
+-    forallb (fun a => 4 <=? fst a) fs.
++    forallb (fun a => 5 <=? fst a) fs.
+@@ -34 +36 @@ Module Latch.
+-    seed (width net) (supply_inputs [level f;d] ++ before f).
++    seed (width net) (supply_inputs [level f;d;true] ++ before f).
+@@ -48 +50 @@ Module Latch.
+-      ticks net (clocks t) clock_delay (stimulate [level f;d] x) z /\
++      ticks net (clocks t) clock_delay (stimulate [level f;d;true] x) z /\
+@@ -52,2 +54,2 @@ Module Latch.
+-       ticks net (clocks t) j (stimulate [level f;d] x) w -> agrees w (keep f)) /\
+-    (forall z, ticks net (clocks t) clock_delay (stimulate [level f;d] x) z ->
++       ticks net (clocks t) j (stimulate [level f;d;true] x) w -> agrees w (keep f)) /\
++    (forall z, ticks net (clocks t) clock_delay (stimulate [level f;d;true] x) z ->
+@@ -64 +66 @@ Module Latch.
+-    destruct (Trajectory.total net (clocks t) clock_delay (stimulate [level f;d] x)) as [z T].
++    destruct (Trajectory.total net (clocks t) clock_delay (stimulate [level f;d;true] x)) as [z T].
+@@ -69 +71 @@ Module Latch.
+-    fits (stimulate [level f;d] x) (initial net f d).
++    fits (stimulate [level f;d;true] x) (initial net f d).
+diff --git a/formal/theories/Layout.v b/formal/theories/Layout.v
+index a0071385f1a9a362f7d13a253736c018e7b34380..a1d763a4b7c1e18bf7389466b2044b7fffeaa58e 100644
+--- a/formal/theories/Layout.v
++++ b/formal/theories/Layout.v
+@@ -9 +9 @@ Module Layout.
+-    | Some s => Connectivity.check 18 0 262144 (33*Format.capacity w+32) hints s
++    | Some s => Connectivity.check 20 0 524288 (33*Format.capacity w+32) hints s
+@@ -18,0 +19 @@ Module Layout.
++      IhpVias.check f leaves = true /\
+@@ -36 +37 @@ Module Layout.
+-      as [leaves [main [t [s [G [T [Q [H E]]]]]]]].
++      as [leaves [main [t [s [G [J [T [Q [H E]]]]]]]]].
+@@ -40 +41 @@ Module Layout.
+-    split; [exact V|]. split; [exact T|].
++    split; [exact V|]. split; [exact J|]. split; [exact T|].
+diff --git a/formal/theories/LayoutAudit.v b/formal/theories/LayoutAudit.v
+index 1285b6dbc0d95185bdf6a04a7cd256041d7026a4..ad1980fa90eb9a4978508f3fdfa7b61d7b1561cd 100644
+--- a/formal/theories/LayoutAudit.v
++++ b/formal/theories/LayoutAudit.v
+@@ -8,0 +9 @@ Print Assumptions Pads.coverage.
++Print Assumptions IhpVias.shapes.
+diff --git a/formal/theories/LayoutInstance.v b/formal/theories/LayoutInstance.v
+index e878ca89c0008e73797b445f0444e79f4d23238a..5e14bbe76a348b6988a5dd122d177c9758a06ddf 100644
+--- a/formal/theories/LayoutInstance.v
++++ b/formal/theories/LayoutInstance.v
+@@ -7 +7 @@ Module LayoutInstance.
+-  Definition connectivity := Layout.matches macro CellLibrary.file SkyCells.lib
++  Definition connectivity := Layout.matches macro CellLibrary.file IhpCells.lib
+@@ -10 +10 @@ Module LayoutInstance.
+-  Example checked : Layout.check macro CellLibrary.file SkyCells.lib
++  Example checked : Layout.check macro CellLibrary.file IhpCells.lib
+@@ -14 +14 @@ Module LayoutInstance.
+-    PowerModel.description DeviceInstance.defs DeviceInstance.selected SkyCells.lib.
++    PowerModel.description DeviceInstance.defs DeviceInstance.selected IhpCells.lib.
+diff --git a/formal/theories/LeafGeometry.v b/formal/theories/LeafGeometry.v
+index e834efe6fbe5cb277f13f2ae4538fe2d5cb11009..563a25536a9cb60c3ae6e5cf00c54307d0db8b92 100644
+--- a/formal/theories/LeafGeometry.v
++++ b/formal/theories/LeafGeometry.v
+@@ -2,3 +2,3 @@
+-(* SKY130 HD master geometry. Coordinates use the local GDS bias.
+-   The extraction retains both routing layers, contacts and internal
+-   conductor shapes. The top level has no polygons below LI. *)
++(* SG13CMOS5L. Activ with the well's polarity forms the two taps.
++   Activ with the opposite polarity forms the device diffusions. Poly
++   cuts the latter into channels and conductors. All dimensions are nm. *)
+@@ -15,9 +15,4 @@ Module LeafGeometry.
+-    if l =? 64 then (d =? 20) || (d =? 16) else
+-    if l =? 65 then (d =? 20) || (d =? 44) else
+-    if l =? 66 then (d =? 20) || (d =? 44) || (d =? 15) else
+-    if l =? 67 then (d =? 20) || (d =? 44) || (d =? 16) else
+-    if l =? 68 then (d =? 20) || (d =? 16) else
+-    if l =? 81 then (d =? 4) || (d =? 23) else
+-    if l =? 78 then d =? 44 else if l =? 93 then d =? 44 else
+-    if l =? 94 then d =? 20 else if l =? 95 then d =? 20 else
+-    if l =? 122 then d =? 16 else (l =? 236) && (d =? 0).
++    ((d =? 0) && ((l =? 1) || (l =? 5) || (l =? 6) || (l =? 8) ||
++                  (l =? 14) || (l =? 31))) ||
++    ((l =? 8) && (d =? 2)) || ((l =? 99) && (d =? 31)) ||
++    ((l =? 189) && (d =? 4)).
+@@ -34,2 +29 @@ Module LeafGeometry.
+-    | Track l d w p q => if ((l =? 67) || (l =? 68)) && (d =? 20)
+-                         then paint r l d (Manhattan.track w p q) else None
++    | Track _ _ _ _ _ => None
+@@ -37,2 +31 @@ Module LeafGeometry.
+-      if ((l =? 67) || (l =? 68)) && (d =? 5) ||
+-         (l =? 64) && ((d =? 5) || (d =? 59)) || (l =? 83) && (d =? 44)
++      if ((l =? 8) && (d =? 25)) || ((l =? 63) && (d =? 0))
+@@ -47 +40 @@ Module LeafGeometry.
+-    match layer_at r 81 4 with
++    match layer_at r 189 4 with
+@@ -49,2 +42,2 @@ Module LeafGeometry.
+-           (top b =? bias+2720) && (bias <? right b) &&
+-           ((right b-bias) mod 460 =? 0) && (right b-bias <=? 32768)
++           (top b =? bias+3780) && (bias <? right b) &&
++           ((right b-bias) mod 480 =? 0) && (right b-bias <=? 32768)
+@@ -54,17 +47,44 @@ Module LeafGeometry.
+-  Definition active r := layer_at r 65 20.
+-  Definition tap r := layer_at r 65 44.
+-  Definition poly r := layer_at r 66 20.
+-  Definition resistors r := layer_at r 66 15.
+-  Definition diodes r := layer_at r 81 23.
+-  Definition nwell r := layer_at r 64 20.
+-  Definition nplus r := layer_at r 93 44.
+-  Definition pplus r := layer_at r 94 20.
+-  Definition hvt r := layer_at r 78 44.
+-  Definition npc r := layer_at r 95 20.
+-  Definition li r := layer_at r 67 20.
+-  Definition met1 r := layer_at r 68 20.
+-  Definition licon r := layer_at r 66 44.
+-  Definition mcon r := layer_at r 67 44.
+-  Definition channels r := coalesce (intersection (active r) (poly r)).
+-  Definition diffusion r := subtract (active r) (channels r) ++ tap r.
+-  Definition gates r := subtract (poly r) (resistors r).
++  Definition activ r := layer_at r 1 0.
++  Definition poly r := layer_at r 5 0.
++  Definition cuts r := layer_at r 6 0.
++  Definition met1 r := layer_at r 8 0.
++  Definition pplus r := layer_at r 14 0.
++  Definition nwell r := layer_at r 31 0.
++  Definition markers r := layer_at r 99 31.
++  Definition active r :=
++    intersection (activ r) (intersection (nwell r) (pplus r)) ++
++    subtract (activ r) (nwell r ++ pplus r).
++  Definition tap r := subtract (activ r) (active r).
++  (* Some poly boundaries overlap. A second copy of the same channel
++     area must not yield a second device. Discard only covered boxes. *)
++  Fixpoint prune (xs:list box) :=
++    match xs with
++    | [] => []
++    | b::bs => let tail := prune bs in
++               if contained [b] tail then tail else b::tail
++    end.
++  Lemma prune_ok x y xs : pixel x y (prune xs) = pixel x y xs.
++  Proof.
++    induction xs as [|b bs IH]; [reflexivity|].
++    cbn [prune]. destruct (contained [b] (prune bs)) eqn:C.
++    - change (pixel x y (prune bs) = Manhattan.ink x y b || pixel x y bs).
++      destruct (Manhattan.ink x y b) eqn:E; [|exact IH].
++      apply (contained_ok _ _ C). now rewrite singleton.
++    - change (Manhattan.ink x y b || pixel x y (prune bs) = Manhattan.ink x y b || pixel x y bs).
++      now rewrite IH.
++  Qed.
++  Definition simplify bs := prune (rev (prune bs)).
++  Lemma simplify_ok x y bs : pixel x y (simplify bs) = pixel x y bs.
++  Proof.
++    unfold simplify. rewrite prune_ok.
++    transitivity (pixel x y (prune bs)); [|apply prune_ok].
++    apply eq_true_iff_eq. unfold pixel. rewrite !existsb_exists.
++    split; intros [p [P V]]; exists p; split; try assumption.
++    - exact (proj2 (in_rev _ _) P).
++    - exact (proj1 (in_rev _ _) P).
++  Qed.
++  Definition channels r := coalesce (simplify (intersection (active r) (poly r))).
++  Definition diffusion r := subtract (active r) (channels r).
++  Definition diodes r := coalesce (intersection (active r) (markers r)).
++  (* The SG13CMOS5L LVS rules connect abutting source/drain and
++     tap edges through salicide. No salicide-block mask is allowed. *)
+@@ -73,15 +93,5 @@ Module LeafGeometry.
+-    plane 0 0 (diffusion r) ++ plane 1 1 (gates r) ++
+-    plane 2 2 (li r) ++ plane 3 3 (met1 r) ++
+-    plane 0 2 (licon r) ++ plane 2 3 (mcon r).
+-  Definition well_coverage r :=
+-    let w := cell_width r in
+-    match nwell r with
+-    | [b] => (left b =? bias-190) && (right b =? bias+w+190) &&
+-             (bottom b =? bias+1305) && (top b =? bias+2910)
+-    | _ => false
+-    end.
+-  Definition bulk r b :=
+-    (contained [b] (nwell r) && contained [b] (pplus r) &&
+-     contained [b] (hvt r) && disjoint [b] (nplus r)) ||
+-    (disjoint [b] (nwell r) && contained [b] (nplus r) &&
+-     disjoint [b] (hvt r) && disjoint [b] (pplus r)).
++    plane 1 1 (tap r ++ diffusion r) ++
++    plane 2 2 (poly r) ++ plane 3 3 (met1 r) ++
++    map (fun c =>
++      let i := if contained [c] (poly r) then 2 else 1 in
++      Metal c i 3 0 0) (cuts r).
+@@ -89,3 +99,23 @@ Module LeafGeometry.
+-    (contained [c] (gates r) && disjoint [c] (active r ++ tap r) &&
+-     contained [c] (npc r)) ||
+-    (contained [c] (diffusion r) && disjoint [c] (poly r)).
++    (contained [c] (poly r) && disjoint [c] (activ r)) ||
++    ((contained [c] (diffusion r) || contained [c] (tap r)) && disjoint [c] (poly r)).
++  Definition bulk r b :=
++    (contained [b] (nwell r) && contained [b] (pplus r)) ||
++    disjoint [b] (nwell r ++ pplus r).
++  Definition band w l h := Box bias (bias+l) (bias+w) (bias+h).
++  Definition full_width w l h := Box (bias-300) (bias+l) (bias+w+300) (bias+h).
++  (* Neighbouring implants may overlap the first and last 300 nm.
++     Check that they can only overlay the same implant there. *)
++  Definition edges w xs nominal :=
++    let middle := if 600 <? w then [Box (bias+300) (bias-180) (bias+w-300) (bias+4170)]
++                  else [] in
++    let site := [Box bias (bias-180) (bias+w) (bias+4170)] in
++    contained (subtract xs middle) nominal &&
++    contained (subtract (intersection nominal site) middle) xs.
++  Definition wells r w :=
++    contained (nwell r) [full_width w 1660 4170] &&
++    contained [band w 2250 4170] (nwell r) &&
++    edges w (nwell r) [full_width w 1750 4170] &&
++    contained (pplus r) [full_width w (0-180) 180;full_width w 1660 3600] &&
++    edges w (pplus r) [full_width w (0-180) 180;full_width w 1760 3600] &&
++    contained [band w (0-150) 150;band w 3630 3930] (tap r) &&
++    contained (tap r) [band w (0-150) 180;band w 3600 3930].
+@@ -94 +124 @@ Module LeafGeometry.
+-    (bias <? bottom b) && (top b <? bias+2720).
++    (bias+180 <=? bottom b) && (top b <=? bias+3600).
+@@ -97,8 +127,13 @@ Module LeafGeometry.
+-    (0 <? w) && well_coverage r && forallb (bulk r) (active r) &&
+-    forallb (bounded w) (active r ++ tap r ++ poly r ++ licon r) &&
+-    contained (licon r) (li r) && forallb (landing r) (licon r) &&
+-    contained (mcon r) (li r) && contained (mcon r) (met1 r) &&
+-    contained (layer_at r 67 16) (li r) &&
+-    contained (layer_at r 68 16) (met1 r) &&
+-    contained (resistors r) (poly r) &&
+-    disjoint (resistors r) (active r) && disjoint (tap r) (active r ++ poly r).
++    (0 <? w) && wells r w && forallb (bulk r) (channels r) &&
++    forallb (bounded w) (active r ++ poly r) && disjoint (tap r) (poly r) &&
++    contained (layer_at r 8 2) (met1 r) && forallb (landing r) (cuts r) &&
++    contained (cuts r) (met1 r).
++  Theorem implant r x y :
++    pixel x y (active r) =
++      (pixel x y (activ r) && Bool.eqb (pixel x y (nwell r)) (pixel x y (pplus r))) /\
++    pixel x y (tap r) =
++      (pixel x y (activ r) && xorb (pixel x y (nwell r)) (pixel x y (pplus r))).
++  Proof.
++    unfold tap,active. repeat first [rewrite subtract_ok | rewrite union | rewrite intersection_ok].
++    now destruct (pixel x y (activ r)),(pixel x y (nwell r)),(pixel x y (pplus r)).
++  Qed.
+@@ -107,3 +142,2 @@ Module LeafGeometry.
+-    pixel x y (diffusion r) =
+-      ((pixel x y (active r) && negb (pixel x y (poly r))) || pixel x y (tap r)) /\
+-    pixel x y (gates r) = (pixel x y (poly r) && negb (pixel x y (resistors r))).
++    pixel x y (diffusion r) = (pixel x y (active r) && negb (pixel x y (poly r))) /\
++    pixel x y (diodes r) = (pixel x y (active r) && pixel x y (markers r)).
+@@ -111,2 +145,2 @@ Module LeafGeometry.
+-    unfold diffusion,channels,gates. rewrite union,!subtract_ok,coalesce_ok,intersection_ok.
+-    now destruct (pixel x y (active r)), (pixel x y (poly r)).
++    unfold diffusion,channels,diodes. rewrite subtract_ok,!coalesce_ok,!simplify_ok,!intersection_ok.
++    now destruct (pixel x y (active r)),(pixel x y (poly r)).
+@@ -115,2 +149 @@ Module LeafGeometry.
+-    (pixel x y (licon r) = true -> pixel x y (li r) = true) /\
+-    (pixel x y (mcon r) = true -> pixel x y (li r) = true /\ pixel x y (met1 r) = true).
++    pixel x y (cuts r) = true -> pixel x y (met1 r) = true.
+@@ -118,4 +151,2 @@ Module LeafGeometry.
+-    unfold valid. rewrite !andb_true_iff.
+-    intros [[[[[[[[[[[[_ _] _] _] L] _] M] A] _] _] _] _] _].
+-    split; [exact (contained_ok _ _ L _ _)|]. intro H.
+-    split; [exact (contained_ok _ _ M _ _ H)|exact (contained_ok _ _ A _ _ H)].
++    unfold valid. intros H. apply andb_true_iff in H as [_ C].
++    exact (contained_ok _ _ C _ _).
+diff --git a/formal/theories/LeafSummary.v b/formal/theories/LeafSummary.v
+index 202211b4f7d119fd3a189fb21a2a81da4b2c34f8..f34a201c8a89254903f9fb477a052f46d10fd61b 100644
+--- a/formal/theories/LeafSummary.v
++++ b/formal/theories/LeafSummary.v
+@@ -32,4 +32 @@ Module LeafSummary.
+-    (bias-margin <=? bottom b) && (top b <=? bias+2720+margin).
+-  Definition inset w b :=
+-    (bias <? left b) && (right b <? bias+w) &&
+-    (bias+85 <? bottom b) && (top b <? bias+2720-85).
++    (bias-margin <=? bottom b) && (top b <=? bias+3780+margin).
+@@ -38,3 +35,2 @@ Module LeafSummary.
+-    forallb (limited w 85) (li r ++ mcon r) &&
+-    forallb (limited w 240) (met1 r) &&
+-    forallb (inset w) (licon r).
++    forallb (limited w 220) (met1 r) &&
++    forallb (fun b => limited w 80 b && (bias <? left b) && (right b <? bias+w)) (cuts r).
+@@ -52 +48 @@ Module LeafSummary.
+-  Definition public p := 2 <=? low p.
++  Definition public p := 3 <=? low p.
+@@ -69,2 +65,2 @@ Module LeafSummary.
+-    rewrite forallb_forall in H. specialize (H p I). rewrite andb_true_iff in H.
+-    destruct H as [L _]. intro E. now rewrite E in L.
++    rewrite forallb_forall in H. specialize (H p I). rewrite !andb_true_iff in H.
++    destruct H as [[L _] _]. intro E. now rewrite E in L.
+diff --git a/formal/theories/LeafWire.v b/formal/theories/LeafWire.v
+index 43ac5c8d6639c29cb0a571351e6fe6bbac08f57e..f07118c825a1f2aacba9f9fc307ce2b91f91dcac 100644
+--- a/formal/theories/LeafWire.v
++++ b/formal/theories/LeafWire.v
+@@ -6 +6 @@ From WAFER Require Export LeafGeometry Connectivity DeviceContracts.
+-From Coq Require Import ZArith List Bool PeanoNat.
++From Coq Require Import ZArith List Bool PeanoNat String.
+@@ -38,6 +38,12 @@ Module LeafWire.
+-  Definition unit_box (xy:GdsElement.point) :=
+-    let '(x,y) := xy in Box x y (x+1) (y+1).
+-  Definition index ps l b ns name :=
+-    match Spice.index ns name, prober ps l b with
+-    | Some expected,Some actual => Nat.eqb expected actual
+-    | _,_ => false
++  (* In nand3b_1 the B label is exactly on the right edge of the
++     pin. Check every closed rectangle at the point, including ties. *)
++  Definition touches (xy:GdsElement.point) p :=
++    let '(x,y) := xy in let b := bounds p in
++    plane 3 p && (left b <=? x) && (x <=? right b) &&
++    (bottom b <=? y) && (y <=? top b).
++  Definition index ps point ns name :=
++    match Spice.index ns name with
++    | Some expected =>
++        let hits := filter (touches point) ps in
++        negb (empty hits) && forallb (fun p => terminal p =? 1+Cut.code expected) hits
++    | None => false
+@@ -45 +51 @@ Module LeafWire.
+-  Definition signal t := (level t =? 67) || (level t =? 68).
++  Definition signal t := (level t =? 8) && (key t =? 25).
+@@ -47,7 +53,4 @@ Module LeafWire.
+-    if signal t then index ps (level t-65) (unit_box (xy t)) ns (spelling t) else
+-    if level t =? 64 then
+-      if key t =? 5 then Format.equal (spelling t) Spice.vpb &&
+-                         (snd (xy t) =? GdsElement.bias+2720)
+-      else Format.equal (spelling t) Spice.vnb &&
+-           (GdsElement.bias-85 <=? snd (xy t)) && (snd (xy t) <=? GdsElement.bias+85)
+-    else (level t =? 83) && (key t =? 44).
++    if signal t then index ps (xy t) ns (spelling t) else
++    (level t =? 63) && (key t =? 0) &&
++    (Format.equal (spelling t) (Format.ascii "dant") ||
++     Format.equal (spelling t) (Format.ascii "dpant")).
+@@ -56,2 +58,0 @@ Module LeafWire.
+-  Definition bodies ts := existsb (fun t => (level t =? 64) && (key t =? 5)) ts &&
+-                          existsb (fun t => (level t =? 64) && (key t =? 59)) ts.
+@@ -59 +60 @@ Module LeafWire.
+-    Box GdsElement.bias (y-85) (GdsElement.bias+w) (y+85).
++    Box GdsElement.bias (y-220) (GdsElement.bias+w) (y+220).
+@@ -64 +64,0 @@ Module LeafWire.
+-    Bool.eqb (bodies ts) (Format.bodypins m) &&
+@@ -66 +66 @@ Module LeafWire.
+-    fills ps 3 (S O) (rail w (GdsElement.bias+2720)).
++    fills ps 3 (S O) (rail w (GdsElement.bias+3780)).
+@@ -70,3 +70,2 @@ Module LeafWire.
+-        contained [b] (nplus r) && disjoint [b] (pplus r) && fills ps 0 (S O) b
+-      else disjoint [b] (nwell r) && contained [b] (pplus r) &&
+-           disjoint [b] (nplus r) && fills ps 0 O b in
++        disjoint [b] (pplus r) && fills ps 1 (S O) b
++      else disjoint [b] (nwell r) && contained [b] (pplus r) && fills ps 1 O b in
+@@ -76,0 +76,2 @@ Module LeafWire.
++  (* Dummy poly and diffusion islands in fillers can have private
++     component identifiers. No pin, contact or metal may use one. *)
+@@ -79 +80,2 @@ Module LeafWire.
+-    (n <? 32) && forallb (fun p => (0 <? terminal p) && (terminal p <=? n)) ps &&
++    (n <? 32) && forallb (fun p => (0 <? terminal p) && (terminal p <? 32) &&
++      ((terminal p <=? n) || plane 1 p || plane 2 p)) ps &&
+diff --git a/formal/theories/LibraryIndex.v b/formal/theories/LibraryIndex.v
+index 007b748f5b9ba88ff261c6aaa9b602dcfbc8fb72..72a15e5b0868f8e2d114d30aa20f7b4a1cf8f509 100644
+--- a/formal/theories/LibraryIndex.v
++++ b/formal/theories/LibraryIndex.v
+@@ -49 +49 @@ Module LibraryIndex.
+-  Theorem name i:usage (view_at i)=PArray.get SkyCells.lib i.
++  Theorem name i:usage (view_at i)=PArray.get IhpCells.lib i.
+@@ -57 +57 @@ Module LibraryIndex.
+-  Theorem realized i:Format.cellname (PArray.get SkyCells.lib i)<>[] -> evidence (view_at i).
++  Theorem realized i:Format.cellname (PArray.get IhpCells.lib i)<>[] -> evidence (view_at i).
+diff --git a/formal/theories/MacroAdd.v b/formal/theories/MacroAdd.v
+index 25a600bf4e67ba42cb41cb49b75b3c5b97ee271a..f82c5ef98419ce1ef6d2fc71b1ae33c2b67889a0 100644
+--- a/formal/theories/MacroAdd.v
++++ b/formal/theories/MacroAdd.v
+@@ -9,2 +9,2 @@ Module MacroAdd.
+-       (List.concat (Exact.listing SkyCells.lib description)) (Format.size description) /\
+-    Structure.check SkyCells.lib description = true /\
++       (List.concat (Exact.listing IhpCells.lib description)) (Format.size description) /\
++    Structure.check IhpCells.lib description = true /\
+diff --git a/formal/theories/MetalAudit.v b/formal/theories/MetalAudit.v
+index 736d22ed5072981d5d3ccd4773037697415efbee..c22fd5c714bb5c3adb5d8c5efe52fd939eeffe16 100644
+--- a/formal/theories/MetalAudit.v
++++ b/formal/theories/MetalAudit.v
+@@ -41,0 +42,3 @@ Print Assumptions ClockPhases.both.
++Print Assumptions IhpReset.driver.
++Print Assumptions IhpReset.stable.
++Print Assumptions IhpReset.inactive.
+diff --git a/formal/theories/MetalProof.v b/formal/theories/MetalProof.v
+index 5b057432d3d830412c8b79ed70a8193fe0d67c88..a6fe046d67ac7317650d4b3201dace84dbab8d7c 100644
+--- a/formal/theories/MetalProof.v
++++ b/formal/theories/MetalProof.v
+@@ -26 +26,2 @@ Module MetalProof.
+-    ~ClockTree.chain plan (nth 1 (args (Format.item r)) 0).
++    ~ClockTree.chain plan (nth 1 (args (Format.item r)) 0) /\
++    net b v (IhpReset.pin r)=true /\ net b h (IhpReset.pin r)=true.
+diff --git a/formal/theories/Pads.v b/formal/theories/Pads.v
+index f9605dd7007b4f9510582b089ecd6eb319703a87..a79ab9d05dd1ca44b91dfb68803b10c7ed1b1e68 100644
+--- a/formal/theories/Pads.v
++++ b/formal/theories/Pads.v
+@@ -2 +2 @@
+-(* Tiny Tapeout 3x4 SKY130 template. Constants are in nanometres.
++(* Tiny Tapeout 4x2 SG13CMOS5L template. Constants are in nanometres.
+@@ -10,6 +10,6 @@ Module Pads.
+-    [143980;146740;141220;
+-     138460;135700;132940;130180;127420;124660;121900;119140;
+-     116380;113620;110860;108100;105340;102580;99820;97060;
+-     50140;47380;44620;41860;39100;36340;33580;30820;
+-     72220;69460;66700;63940;61180;58420;55660;52900;
+-     94300;91540;88780;86020;83260;80500;77740;74980].
++    [187200;191040;183360;
++     179520;175680;171840;168000;164160;160320;156480;152640;
++     148800;144960;141120;137280;133440;129600;125760;121920;
++     56640;52800;48960;45120;41280;37440;33600;29760;
++     87360;83520;79680;75840;72000;68160;64320;60480;
++     118080;114240;110400;106560;102720;98880;95040;91200].
+@@ -20,2 +20,5 @@ Module Pads.
+-  Definition supply i a :=
+-    Exact.range 13 (fun j => terminal i (a+j*38870) 255680 800 253200).
++  (* One text label per port. Every additional power stripe also
++     becomes an anchor for the full connectivity check. *)
++  Definition supply i a := terminal i a 156870 1050 153310.
++  Definition stripes := flat_map (fun j =>
++    [supply 0 (16980+j*50000);supply 1 (12880+j*50000)]) (Sites.range 1 16).
+@@ -23,2 +26,2 @@ Module Pads.
+-    supply 0 22380 ++ supply 1 19080 ++
+-    map (fun '(i,x) => terminal i x 510860 150 500)
++    [supply 0 16980;supply 1 12880] ++
++    map (fun '(i,x) => terminal i x 313240 150 500)
+@@ -35 +38,3 @@ Module Pads.
+-    Nat.eqb (List.length marks) 69 && Nat.eqb (List.length labels) 69 &&
++    Nat.eqb (List.length marks) 77 && Nat.eqb (List.length labels) 45 &&
++    forallb (fun p => existsb (equal (footprint p)) marks &&
++             Clip.contained [footprint p] m4) stripes &&
+@@ -40,2 +45,3 @@ Module Pads.
+-    map (fun p => Metal (footprint p) 6 6 0 (NetNames.wire t (pin p))) expected.
+-  Lemma template : List.length expected = 69%nat /\
++    let anchor p := Metal (footprint p) 6 6 0 (NetNames.wire t (pin p)) in
++    map anchor expected ++ map anchor stripes.
++  Lemma template : List.length expected = 45%nat /\
+diff --git a/formal/theories/PinMap.v b/formal/theories/PinMap.v
+index 13046dd701e0dff82abba79f29bc5cb0df501d9d..245fae67c3c99b4030c82b18f50c4e3f032e1e4c 100644
+--- a/formal/theories/PinMap.v
++++ b/formal/theories/PinMap.v
+@@ -10 +10 @@ Module PinMap.
+-  Local Opaque plan entries CellLibrary.table SkyCells.lib.
++  Local Opaque plan entries CellLibrary.table IhpCells.lib.
+diff --git a/formal/theories/PlacedLibrary.v b/formal/theories/PlacedLibrary.v
+index 2045f87c3a3d2fd9c341acedf5ff75fee16e40b2..a2c6d461ce2cf975bd5313e2e1c40888213969fe 100644
+--- a/formal/theories/PlacedLibrary.v
++++ b/formal/theories/PlacedLibrary.v
+@@ -53,2 +53,2 @@ Module PlacedLibrary.
+-  Local Opaque table at_index view_at SkyCells.lib.
+-  Lemma available i:Format.cellname (PArray.get SkyCells.lib i)<>[] ->
++  Local Opaque table at_index view_at IhpCells.lib.
++  Lemma available i:Format.cellname (PArray.get IhpCells.lib i)<>[] ->
+@@ -56,2 +56,2 @@ Module PlacedLibrary.
+-      at_index i=Some (PArray.get SkyCells.lib i,v) /\
+-      validated (at_index i) /\ view_at i=abstract (PArray.get SkyCells.lib i) v.
++      at_index i=Some (PArray.get IhpCells.lib i,v) /\
++      validated (at_index i) /\ view_at i=abstract (PArray.get IhpCells.lib i) v.
+diff --git a/formal/theories/PlacementTrace.v b/formal/theories/PlacementTrace.v
+index 7c6736a913063e63ae8627eb8a64457931b0309b..5fe6be63e7a814f499113dd656ae497c76f0583e 100644
+--- a/formal/theories/PlacementTrace.v
++++ b/formal/theories/PlacementTrace.v
+@@ -11 +11 @@ Module PlacementTrace.
+-  Lemma route_keeps s l via bs:preserves s (route s l via bs).
++  Lemma route_keeps s l bs:preserves s (route s l bs).
+@@ -22,3 +22,2 @@ Module PlacementTrace.
+-    destruct (_ && _ && _);[injection 1 as <-;apply route_keeps|].
+-    destruct ((67 <=? l) && (l <=? 70) && (d =? 44));[injection 1 as <-;apply route_keeps|].
+-    destruct ((l =? 71) && (d =? 16)).
++    destruct (IhpVias.metal l && (d =? 0));[injection 1 as <-;apply route_keeps|].
++    destruct ((l =? 50) && (d =? 2)).
+@@ -27 +26 @@ Module PlacementTrace.
+-    - destruct ((l =? 235) && (d =? 4) && negb (boundary (pads s))).
++    - destruct ((l =? 189) && (d =? 4) && negb (boundary (pads s))).
+@@ -31,2 +30 @@ Module PlacementTrace.
+-      + destruct (_ && _);[|discriminate]. injection 1 as <-.
+-        split;[reflexivity|apply incl_refl].
++      + discriminate.
+@@ -43,0 +42 @@ Module PlacementTrace.
++  Local Opaque IhpVias.lookup Manhattan.track.
+@@ -47 +46 @@ Module PlacementTrace.
+-    destruct e as [l d ps| |l d p k|m k x y p];cbn [consume];try discriminate.
++    destruct e as [l d ps|l d w a b|l d p k|m k x y p];cbn [consume];try discriminate.
+@@ -49,0 +49,3 @@ Module PlacementTrace.
++    - destruct (Manhattan.track w a b);[|discriminate].
++      destruct (_ && _);[|discriminate].
++      intro H. apply retained. exact (drawing _ _ _ _ _ H).
+@@ -52 +54,5 @@ Module PlacementTrace.
+-    - unfold install. destruct (NetNames.instance _ _ _) as [[r v]|] eqn:E;[|discriminate].
++    - destruct (IhpVias.lookup m) as [v|].
++      { unfold via. destruct (_ && _);[|discriminate]. injection 1 as <-.
++        apply retained. split;[reflexivity|]. cbn [shapes]. rewrite rev_append_rev.
++        apply incl_appr,incl_refl. }
++      unfold install. destruct (NetNames.instance _ _ _) as [[r v]|] eqn:E;[|discriminate].
+diff --git a/formal/theories/PlanRows.v b/formal/theories/PlanRows.v
+index e555ee224b1379e69a42ad8bf6c581e311357172..9d2c3b776df5914fc81bdcedba48a7fb9f3403e2 100644
+--- a/formal/theories/PlanRows.v
++++ b/formal/theories/PlanRows.v
+@@ -11,2 +11,2 @@ Module PlanRows.
+-  Definition plan:=listing SkyCells.lib description.
+-  Definition table:=rows SkyCells.lib description.
++  Definition plan:=listing IhpCells.lib description.
++  Definition table:=rows IhpCells.lib description.
+@@ -14 +14 @@ Module PlanRows.
+-  Definition master_of r:=PArray.get SkyCells.lib (tag r).
++  Definition master_of r:=PArray.get IhpCells.lib (tag r).
+@@ -36 +36 @@ Module PlanRows.
+-        (PArray.get ws (slot d)=?nth 1 (args d) 0) && Nat.eqb (length (args d)) 2
++        (PArray.get ws (slot d)=?nth 1 (args d) 0) && Nat.eqb (length (args d)) 3
+@@ -46 +46 @@ Module PlanRows.
+-  Local Opaque circuit plan SkyCells.lib description Powered.wiring.
++  Local Opaque circuit plan IhpCells.lib description Powered.wiring.
+@@ -48,2 +48,2 @@ Module PlanRows.
+-  Proof. exact (scheduled SkyCells.lib description). Qed.
+-  Local Transparent circuit plan SkyCells.lib description Powered.wiring.
++  Proof. exact (scheduled IhpCells.lib description). Qed.
++  Local Transparent circuit plan IhpCells.lib description Powered.wiring.
+@@ -52 +52 @@ Module PlanRows.
+-  Local Opaque circuit plan SkyCells.lib description Powered.wiring.
++  Local Opaque circuit plan IhpCells.lib description Powered.wiring.
+diff --git a/formal/theories/PowerModel.v b/formal/theories/PowerModel.v
+index d11f459e2ad0edcb7829f1737f211be55fa97c73..b9169816b16e422d63fe1e83901bb7da9cab4505 100644
+--- a/formal/theories/PowerModel.v
++++ b/formal/theories/PowerModel.v
+@@ -2 +2 @@
+-From WAFER Require Export SkyCells.
++From WAFER Require Export IhpCells.
+@@ -7 +7 @@ Module PowerModel.
+-  Definition circuit := Format.program SkyCells.lib description.
++  Definition circuit := Format.program IhpCells.lib description.
+diff --git a/formal/theories/RouteScene.v b/formal/theories/RouteScene.v
+index 1d08f37f181611aae8846f7609ce219f07060673..99397f75d3c1f6db8621442a0be12bf38dc6a166 100644
+--- a/formal/theories/RouteScene.v
++++ b/formal/theories/RouteScene.v
+@@ -26 +26 @@ Module RouteScene.
+-    CellLibrary.file LibraryIndex.view_at SkyCells.lib.
++    CellLibrary.file LibraryIndex.view_at IhpCells.lib.
+@@ -29 +29 @@ Module RouteScene.
+-    destruct hierarchical_lvs as [cs [m [t [s [A [U [C [L [_ [S [R E]]]]]]]]]]].
++    destruct hierarchical_lvs as [cs [m [t [s [A [U [C [_ [L [_ [S [R E]]]]]]]]]]]].
+@@ -111 +111 @@ Module RouteScene.
+-            change (In (terminal_pad b p) (map (terminal_pad b) Pads.expected)).
++            apply in_or_app. left. change (In (terminal_pad b p) (map (terminal_pad b) Pads.expected)).
+diff --git a/formal/theories/RouteSeal.v b/formal/theories/RouteSeal.v
+index 4ff2eab87e801c59b8384af45f72cc5eb2b922b5..22886efa7517d7120e01b07d032f34a7be8cf45d 100644
+--- a/formal/theories/RouteSeal.v
++++ b/formal/theories/RouteSeal.v
+@@ -47 +47 @@ Module RouteSeal.
+-  Theorem projected ls t:NetNames.build SkyCells.lib description ls CellLibrary.table=Some t ->
++  Theorem projected ls t:NetNames.build IhpCells.lib description ls CellLibrary.table=Some t ->
+@@ -51 +51 @@ Module RouteSeal.
+-    exact (projections SkyCells.lib description ls CellLibrary.table t D).
++    exact (projections IhpCells.lib description ls CellLibrary.table t D).
+diff --git a/formal/theories/Routed.v b/formal/theories/Routed.v
+index f3ef85658ce046925c50c8d22eee9b8c1a0950d3..ef5a40c80898007bc095846724e76b35b8a798de 100644
+--- a/formal/theories/Routed.v
++++ b/formal/theories/Routed.v
+@@ -6 +6 @@ Module Routed.
+-  Import PowerModel SkyCells.
++  Import PowerModel IhpCells.
+diff --git a/formal/theories/RoutedAudit.v b/formal/theories/RoutedAudit.v
+index 290d1dfcc095ac8c82be28e3ada8fb246a22bb53..3593e4bd29401d3b564b9bc0ad8dc10b3cecae12 100644
+--- a/formal/theories/RoutedAudit.v
++++ b/formal/theories/RoutedAudit.v
+@@ -5,0 +6 @@ Print Assumptions ExactInstance.bytes.
++Print Assumptions ExactInstance.submitted_bytes.
+diff --git a/formal/theories/SampleImage.v b/formal/theories/SampleImage.v
+index 3e5bbcffbddd86ecf70c4c0c05baa788bfa4729d..76f6b772629e375e05db616ecf23448d5b97838d 100644
+--- a/formal/theories/SampleImage.v
++++ b/formal/theories/SampleImage.v
+@@ -7 +7 @@ From Wasm Require Import datatypes operations interpreter_func
+-From WAFER Require Import Reader BootDecode WasmPilot PilotFiles.
++From WAFER Require Import Reader BootDecode WasmPilot SampleBytes.
+@@ -11 +11 @@ Module SampleImage.
+-  Definition bytes := map N.of_nat PilotFiles.wasm_file.
++  Definition bytes := map N.of_nat SampleBytes.wasm_file.
+diff --git a/formal/theories/Silicon.v b/formal/theories/Silicon.v
+index 85ed75c3ed3d2cbe4026e6877eb6cc8f1d064f21..14274a2893f5663e88c6c6a6c6b76801ac454b01 100644
+--- a/formal/theories/Silicon.v
++++ b/formal/theories/Silicon.v
+@@ -7 +7 @@ Module Silicon.
+-  Import PowerModel SkyCells.
++  Import PowerModel IhpCells.
+diff --git a/formal/theories/SiliconAdd.v b/formal/theories/SiliconAdd.v
+index 4e4d373290bcfbb200f0aa6656852fd704c47c00..92e015dca8ad9d0e84aaa6ebea188b17a16b636e 100644
+--- a/formal/theories/SiliconAdd.v
++++ b/formal/theories/SiliconAdd.v
+@@ -12,2 +12,2 @@ Module SiliconAdd.
+-      (List.concat (Exact.listing SkyCells.lib description)) (Format.size description) /\
+-    Structure.check SkyCells.lib description = true /\
++      (List.concat (Exact.listing IhpCells.lib description)) (Format.size description) /\
++    Structure.check IhpCells.lib description = true /\
+diff --git a/formal/theories/SiliconExecution.v b/formal/theories/SiliconExecution.v
+index 4555c0a78948640c1203858c8270611f968efc77..42a5903028fdeabeefca53f6997ee48cf70d92b0 100644
+--- a/formal/theories/SiliconExecution.v
++++ b/formal/theories/SiliconExecution.v
+@@ -13,2 +13,2 @@ Module SiliconExecution.
+-      (List.concat (Exact.listing SkyCells.lib description)) (Format.size description) /\
+-    Structure.check SkyCells.lib description = true /\
++      (List.concat (Exact.listing IhpCells.lib description)) (Format.size description) /\
++    Structure.check IhpCells.lib description = true /\
+diff --git a/formal/theories/Sites.v b/formal/theories/Sites.v
+index 3570402f3158ed899109b709c31cb0d7ba8c042f..c21b7eea47341374d65c7179b1e4d5c2414c1203 100644
+--- a/formal/theories/Sites.v
++++ b/formal/theories/Sites.v
+@@ -2 +2 @@
+-(* Placement on the 3 by 4 Tiny Tapeout site grid. The long row rails
++(* Placement on the 4 by 2 IHP Tiny Tapeout site grid. The long row rails
+@@ -10,4 +10,4 @@ Module Sites.
+-  Definition die := Contact.Box bias bias (bias+508760) (bias+511360).
+-  Definition rows := 186.
+-  Definition pitch := 460.
+-  Definition height := 2720.
++  Definition die := Contact.Box bias bias (bias+854400) (bias+313740).
++  Definition rows := 81.
++  Definition pitch := 480.
++  Definition height := 3780.
+@@ -15 +15 @@ Module Sites.
+-  Definition last := 1100.
++  Definition last := 1774.
+diff --git a/formal/theories/Spice.v b/formal/theories/Spice.v
+index 99dc989a9239799d32945eeb790473e23719ad1e..a2344b5724e600be6dd145beedb5840d5adadfca 100644
+--- a/formal/theories/Spice.v
++++ b/formal/theories/Spice.v
+@@ -2 +2 @@
+-(* The accepted SPICE language is deliberately specific to the HD deck.
++(* The accepted SPICE language is deliberately specific to the SG13CMOS5L deck.
+@@ -63 +63 @@ Module Spice.
+-      | c::_ => if (c =? 88) || (c =? 43) then
++      | c::_ => if c =? 88 then
+@@ -82,4 +82,2 @@ Module Spice.
+-  Definition vss := ascii "VGND".
+-  Definition vdd := ascii "VPWR".
+-  Definition vnb := ascii "VNB".
+-  Definition vpb := ascii "VPB".
++  Definition vss := ascii "VSS".
++  Definition vdd := ascii "VDD".
+@@ -87 +84,0 @@ Module Spice.
+-  Definition supplies (m:master) := if bodypins m then [vss;vnb;vpb;vdd] else rails.
+@@ -101,7 +98,2 @@ Module Spice.
+-  Definition internal (t:text) :=
+-    match t with
+-    | a::b::cs => (a =? 97) && (b =? 95) && (last cs 0 =? 35) &&
+-                  forallb (fun c => ((48 <=? c) && (c <=? 57)) || (c =? 95) || (c =? 35)) cs
+-    | _ => false
+-    end.
+-  Definition tie (sec:section) := equal (title sec) (ascii "sky130_fd_sc_hd__conb_1").
++  (* In SG13CMOS5L the output precedes the inputs, then VDD, VSS.
++     An open load still has an output terminal in both SPICE and GDS. *)
+@@ -109,3 +101,3 @@ Module Spice.
+-    if tie sec then [ascii "HI";ascii "LO"] else
+-    skipn (List.length (inputs m) + List.length (supplies m))%nat (pins sec).
+-  Definition letters (sec:section) m := rails ++ inputs m ++ outputs m sec.
++    if Nat.eqb (List.length (pins sec)) (2+List.length (inputs m)) then []
++    else firstn 1 (pins sec).
++  Definition letters sec m := rails ++ inputs m ++ outputs m sec.
+@@ -114 +106 @@ Module Spice.
+-    agrees (pins sec) (inputs m ++ supplies m ++ outs) &&
++    agrees (pins sec) (outs ++ inputs m ++ [vdd;vss]) &&
+@@ -116,5 +108,5 @@ Module Spice.
+-    (match outs with
+-     | [] => equal (output m) []
+-     | [x] => equal (output m) x || equal (output m) []
+-     | _ => tie sec && existsb (equal (output m)) outs
+-     end).
++    match outs with
++    | [] => equal (output m) []
++    | [x] => equal (output m) x || equal (output m) []
++    | _ => false
++    end.
+@@ -122 +114 @@ Module Spice.
+-  Inductive family := Nmos | Pmos | SpecialN | Poly | Protection.
++  Inductive family := Nmos | Pmos | Protection.
+@@ -124,27 +116,55 @@ Module Spice.
+-  Definition geometry_width w :=
+-    if equal w (ascii "w=360000u") then 360 else
+-    if equal w (ascii "w=420000u") then 420 else
+-    if equal w (ascii "w=550000u") then 550 else
+-    if equal w (ascii "w=640000u") then 640 else
+-    if equal w (ascii "w=650000u") then 650 else
+-    if equal w (ascii "w=700000u") then 700 else
+-    if equal w (ascii "w=750000u") then 750 else
+-    if equal w (ascii "w=870000u") then 870 else
+-    if equal w (ascii "w=1e+06u") then 1000 else 0.
+-  Definition geometry_length l :=
+-    if equal l (ascii "l=150000u") then 150 else
+-    if equal l (ascii "l=250000u") then 250 else
+-    if equal l (ascii "l=590000u") then 590 else 0.
+-  Definition dimensions w l :=
+-    let x := geometry_width w in let y := geometry_length l in
+-    if (x =? 0) || (y =? 0) then None else Some (x,y).
+-  Definition fet x g y body cls w l :=
+-    match dimensions w l with
+-    | None => None
+-    | Some (width,len) =>
+-      let make k b := Some (Part k (Switch.Link x y (Switch.Mos g b)) width len) in
+-      if equal body vpb && equal cls (ascii "sky130_fd_pr__pfet_01v8_hvt") then make Pmos false
+-      else if equal body vnb && equal cls (ascii "sky130_fd_pr__nfet_01v8") then make Nmos true
+-      else if equal body vnb && equal cls (ascii "sky130_fd_pr__special_nfet_01v8")
+-           then make SpecialN true else None
+-    end.
++  (* Total width in nm, split exactly over the declared parallel fingers. *)
++  Definition width_nm x :=
++    if equal x (ascii "w=300n") then 300 else
++    if equal x (ascii "w=385.00n") then 385 else
++    if equal x (ascii "w=420.00n") then 420 else
++    if equal x (ascii "w=550.00n") then 550 else
++    if equal x (ascii "w=640.00n") then 640 else
++    if equal x (ascii "w=660.0n") then 660 else
++    if equal x (ascii "w=740.00n") then 740 else
++    if equal x (ascii "w=770.00n") then 770 else
++    if equal x (ascii "w=795.00n") then 795 else
++    if equal x (ascii "w=840.00n") then 840 else
++    if equal x (ascii "w=880.0n") then 880 else
++    if equal x (ascii "w=1.000u") then 1000 else
++    if equal x (ascii "w=1.045u") then 1045 else
++    if equal x (ascii "w=1.12u") then 1120 else
++    if equal x (ascii "w=1.155u") then 1155 else
++    if equal x (ascii "w=1.48u") then 1480 else
++    if equal x (ascii "w=1.68u") then 1680 else
++    if equal x (ascii "w=2.000u") then 2000 else
++    if equal x (ascii "w=2.22u") then 2220 else
++    if equal x (ascii "w=2.24u") then 2240 else
++    if equal x (ascii "w=2.96u") then 2960 else
++    if equal x (ascii "w=3.36u") then 3360 else
++    if equal x (ascii "w=4.44u") then 4440 else
++    if equal x (ascii "w=4.48u") then 4480 else
++    if equal x (ascii "w=5.92u") then 5920 else
++    if equal x (ascii "w=6.72u") then 6720 else
++    if equal x (ascii "w=8.96u") then 8960 else
++    if equal x (ascii "w=11.84u") then 11840 else
++    if equal x (ascii "w=17.92u") then 17920 else
++    0.
++  Definition length_nm x :=
++    if equal x (ascii "l=130.00n") then 130 else
++    if equal x (ascii "l=150.00n") then 150 else
++    if equal x (ascii "l=500.0n") then 500 else
++    if equal x (ascii "l=1.000u") then 1000 else
++    0.
++  Definition fingers x :=
++    if equal x (ascii "ng=1") then 1 else
++    if equal x (ascii "ng=2") then 2 else
++    if equal x (ascii "ng=3") then 3 else
++    if equal x (ascii "ng=4") then 4 else
++    if equal x (ascii "ng=6") then 6 else
++    if equal x (ascii "ng=8") then 8 else
++    if equal x (ascii "ng=16") then 16 else
++    0.
++  Definition fet x g y body cls w l ng :=
++    let n := fingers ng in let width := width_nm w in let len := length_nm l in
++    if (n =? 0) || (width =? 0) || (len =? 0) || negb (width mod n =? 0) then None else
++    let make k b := Some (repeat
++       (Part k (Switch.Link x y (Switch.Mos g b)) (width/n) len) (Z.to_nat (to_Z n))) in
++    if equal body vdd && equal cls (ascii "sg13_lv_pmos") then make Pmos false
++    else if equal body vss && equal cls (ascii "sg13_lv_nmos") then make Nmos true
++    else None.
+@@ -157,0 +178,12 @@ Module Spice.
++  Definition internal (t:text) :=
++    id (ascii "net") t ||
++    existsb (equal t) (map ascii ["Db";"clkneg";"clkpos";"B";"Sb"]).
++  (* Parasitic area and perimeter do not enter the switch graph. Check
++     the field names and restrict values to decimal/scientific literals. *)
++  Definition parameter name t :=
++    equal (firstn 3 t) (ascii name) &&
++    match skipn 3 t with
++    | [] => false
++    | xs => forallb (fun c => ((48 <=? c) && (c <=? 57)) ||
++                               (c =? 46) || (c =? 101) || (c =? 45)) xs
++    end.
+@@ -160,2 +192,2 @@ Module Spice.
+-    | [_;d;g;s;_;_;_;_] => [d;g;s]
+-    | [_;d;s;_;_;_] => if equal d vnb then [s] else [d;s]
++    | [_;d;g;s;_;_;_;_;_;_;_;_;_;_] => [d;g;s]
++    | [_;a;b;_;_;_;_] => [a;b]
+@@ -167,6 +199,8 @@ Module Spice.
+-    | [label;d;g;s;body;cls;w;l] =>
+-      if id (ascii "X") label then
+-        match number names d, number names g, number names s with
+-        | Some x, Some c, Some y => fet x c y body cls w l
+-        | _,_,_ => None
+-        end
++    | [label;d;g;s;body;cls;w;l;ng;ad;asrc;pd;ps;m] =>
++      if (id (ascii "XN") label || id (ascii "XP") label) &&
++         parameter "ad=" ad && parameter "as=" asrc &&
++         parameter "pd=" pd && parameter "ps=" ps && equal m (ascii "m=1")
++      then match number names d, number names g, number names s with
++           | Some x, Some c, Some y => fet x c y body cls w l ng
++           | _,_,_ => None
++           end
+@@ -174,12 +208,3 @@ Module Spice.
+-    | [label;d;s;cls;w;l] =>
+-      if id (ascii "XR") label && equal cls (ascii "sky130_fd_pr__res_generic_po") &&
+-        equal w (ascii "w=480000u") && equal l (ascii "l=45000u") then
+-        match number names d,number names s with
+-        | Some x,Some y => Some (Part Poly (Switch.Link x y Switch.Resistive) 480 45)
+-        | _,_ => None
+-        end
+-      else if id (ascii "XD") label && equal d vnb && equal s (ascii "DIODE") &&
+-        equal cls (ascii "sky130_fd_pr__diode_pw2nd_05v5") &&
+-        equal w (ascii "perim=2.64e+06") && equal l (ascii "area=4.347e+11")
+-      then match number names s with
+-        | Some i => Some (Part Protection (Switch.Link O i Switch.Reverse) 0 0)
++    | [label;a;b;cls;l;w;m] =>
++      if id (ascii "XD") label && equal m (ascii "m=1") then
++        match number names (ascii "A") with
+@@ -186,0 +212,8 @@ Module Spice.
++        | Some i =>
++          if equal a vss && equal b (ascii "A") && equal cls (ascii "dantenna") &&
++             equal l (ascii "l=780n") && equal w (ascii "w=780n")
++          then Some [Part Protection (Switch.Link O i Switch.Reverse) 780 780]
++          else if equal a (ascii "A") && equal b vdd && equal cls (ascii "dpantenna") &&
++             equal l (ascii "l=1.34u") && equal w (ascii "w=1.05u")
++          then Some [Part Protection (Switch.Link i (S O) Switch.Reverse) 1050 1340]
++          else None
+@@ -214 +247,2 @@ Module Spice.
+-      | Some ds, Some i =>
++      | Some groups, Some i =>
++        let ds := List.concat groups in
+diff --git a/formal/theories/Structure.v b/formal/theories/Structure.v
+index 1a5d8085e4dd79e134dcca543a89df0eba0e7c54..7a8f47c232d5521ec6c11f3477867eeb5697206f 100644
+--- a/formal/theories/Structure.v
++++ b/formal/theories/Structure.v
+@@ -22 +22 @@ Module Structure.
+-   ["_@_";"net@";"w@";"net";"clknet_leaf_@_clk";"clknet_@_clk";"clknet_@_@_@_clk";
++   ["drt_slew_branch@";"clknet_@_@__leaf_clk";"_@_";"net@";"w@";"net";"clknet_leaf_@_clk";"clknet_@_clk";"clknet_@_@_@_clk";
+@@ -31,2 +31,2 @@ Module Structure.
+-   ["FILLER_@_@";"ANTENNA_@";"_@_";"TAP_TAPCELL_ROW_@_@";"PHY_EDGE_ROW_@_Left_@";
+-    "PHY_EDGE_ROW_@_Right_@";"clkbuf_@_clk";"clkbuf_@_@_@_clk";"clkbuf_leaf_@_clk";
++   ["FILLER_@_@";"ANTENNA_@";"_@_";"_@__@";"place@";"drt_slew_repair@";
++    "clkbuf_@_@__f_clk";"clkbuf_@_clk";"clkbuf_@_@_@_clk";"clkbuf_leaf_@_clk";
+@@ -74 +74 @@ Module Structure.
+-       else negb (name r =? 0)) &&
++       else negb (name r =? 0) && Exact.permutation m) &&
+@@ -126 +126 @@ Module Structure.
+-                  is_data (read (nth 1 (args d) 0))
++                  is_data (read (nth 1 (args d) 0)) && is_data (read (nth 2 (args d) 0))
+diff --git a/formal/theories/StructureInstance.v b/formal/theories/StructureInstance.v
+index 54d030c8e37f6f5883d6efaee14bf0af1bce0139..7730f153424f4bc5faad5b3eb048691e41024537 100644
+--- a/formal/theories/StructureInstance.v
++++ b/formal/theories/StructureInstance.v
+@@ -4 +4 @@ Module StructureInstance.
+-  Import SkyCells PowerModel.
++  Import IhpCells PowerModel.
+diff --git a/formal/theories/Switch.v b/formal/theories/Switch.v
+index 570ba35c59004fdfca5b8bd1da75f7e5bad07218..776065d0fdf9177ee8da77003608adc10a6dd65d 100644
+--- a/formal/theories/Switch.v
++++ b/formal/theories/Switch.v
+@@ -207,0 +208,50 @@ Module Switch.
++  (* The IHP ties both contain a diode-connected transistor. On a
++     mismatching initial charge its own gate connects it to the rail.
++     Otherwise it either keeps that charge or is driven to the same
++     value. In either case we must rule out the opposite rail. *)
++  Definition self_bias p i d :=
++    match control d with
++    | Mos g on =>
++      Nat.eqb g i && Bool.eqb on (negb p) &&
++      ((Nat.eqb (a d) i && Nat.eqb (b d) (rail p)) ||
++       (Nat.eqb (b d) i && Nat.eqb (a d) (rail p)))
++    | _ => false end.
++  Definition biased g s p i :=
++    existsb (self_bias p i) g && negb (possible (may g s (negb p)) i).
++  Lemma bias_ok g s x i v p : fits x s -> permits g x i v ->
++    biased g s p i = true -> v = p.
++  Proof.
++    intros X [D F]. unfold biased. rewrite andb_true_iff,existsb_exists,negb_true_iff.
++    intros [[d [I E]] M].
++    assert (N:~ path g x (negb p) i).
++    { intro H. now rewrite (may_ok _ _ _ _ _ X H) in M. }
++    destruct (Bool.bool_dec v p) as [A|A]; [exact A|exfalso].
++    assert (B:~ path g x p i) by (intro P; exact (A (D p (conj P N)))).
++    assert (V:v = x i) by (apply F; intros [|]; destruct p; auto).
++    unfold self_bias in E. destruct (control d) as [j u| |] eqn:C; try discriminate.
++    rewrite !andb_true_iff,orb_true_iff,!andb_true_iff,!Nat.eqb_eq in E.
++    destruct E as [[J U] R]. apply Bool.eqb_prop in U. subst j u.
++    assert (H:active x d = true).
++    { unfold active. rewrite C,<-V. destruct v,p; now try contradiction. }
++    apply B. destruct R as [[L K]|[L K]]; rewrite <- L.
++    - apply (reverse _ _ _ d); [exact I|exact H|rewrite K; destruct p; discriminate|rewrite K;constructor].
++    - apply (forward _ _ _ d); [exact I|exact H|rewrite K; destruct p; discriminate|rewrite K;constructor].
++  Qed.
++  Definition update_charge g s :=
++    let drive := resolve g s in
++    fun i => match drive i with
++      | Some v => Some v
++      | None => if biased g s false i then Some false
++                else if biased g s true i then Some true else None
++      end.
++  Lemma charge_ok g s x i v u : fits x s -> permits g x i v ->
++    update_charge g s i = Some u -> v = u.
++  Proof.
++    intros X Y. unfold update_charge.
++    destruct (resolve g s i) eqn:R.
++    - injection 1 as <-. exact (proj1 Y _ (resolve_ok _ _ _ _ _ X R)).
++    - destruct (biased g s false i) eqn:L.
++      + injection 1 as <-. exact (bias_ok _ _ _ _ _ _ X Y L).
++      + destruct (biased g s true i) eqn:H; [|discriminate].
++        injection 1 as <-. exact (bias_ok _ _ _ _ _ _ X Y H).
++  Qed.
+@@ -209 +259 @@ Module Switch.
+-    let drive := resolve (devices net) s in
++    let drive := update_charge (devices net) s in
+@@ -219 +269 @@ Module Switch.
+-    - exact ((proj1 Y) _ (resolve_ok _ _ _ _ _ X U)).
++    - exact (charge_ok _ _ _ _ _ _ X Y U).
+diff --git a/formal/theories/SwitchMacro.v b/formal/theories/SwitchMacro.v
+index 3799eea70c911960a9d53515d198aae2df7e5326..7eb0169f7dcf284414a4dfa49723cb83b79c6f1a 100644
+--- a/formal/theories/SwitchMacro.v
++++ b/formal/theories/SwitchMacro.v
+@@ -22,2 +22,3 @@ Module SwitchMacro.
+-    forall r a,placed b r a -> behavior (Format.item r)=Buffer ->
+-      marked (target r) -> level r s.
++    (forall r a,placed b r a -> behavior (Format.item r)=Buffer ->
++      marked (target r) -> level r s) /\
++    (forall r a,placed b r a -> IhpReset.tie r=true -> level r s).
+@@ -39,6 +40,10 @@ Module SwitchMacro.
+-      - intros [G [V [C T]]]. split;[exact V|]. split;[exact C|].
+-        split;[exact G|]. intros r I F M. destruct (kind _ F) as [K E].
+-        destruct (location _ B r I K) as [a A]. exact (T r a A E M).
+-      - intros [V [C [G T]]]. split;[exact G|]. split;[exact V|].
+-        split;[exact C|]. intros r a A E M. destruct (identity _ _ A) as [I K].
+-        apply (T r I);[|exact M]. unfold ClockIndex.buffer. rewrite K,E. reflexivity.
++      - intros [G [V [C [T U]]]]. split;[exact V|]. split;[exact C|]. split.
++        + split;[exact G|]. intros r I F M. destruct (kind _ F) as [K E].
++          destruct (location _ B r I K) as [a A]. exact (T r a A E M).
++        + intros r I F. destruct (IhpReset.kind _ F) as [K E].
++          destruct (location _ B r I K) as [a A]. exact (U r a A F).
++      - intros [V [C [[G T] U]]]. split;[exact G|]. split;[exact V|].
++        split;[exact C|]. split.
++        + intros r a A E M. destruct (identity _ _ A) as [I K].
++          apply (T r I);[|exact M]. unfold ClockIndex.buffer. rewrite K,E. reflexivity.
++        + intros r a A E. exact (U r (proj1 (identity _ _ A)) E).
+diff --git a/formal/theories/WAFERReleaseAudit.v b/formal/theories/WAFERReleaseAudit.v
+index a3a271c028e26b3fcef82b211e396c1c05f46090..e572fd62effd148bdcf6d74fd22f7a0d36d543c8 100644
+--- a/formal/theories/WAFERReleaseAudit.v
++++ b/formal/theories/WAFERReleaseAudit.v
+@@ -2 +2 @@
+-From WAFER Require Import WAFERRelease.
++From WAFER Require Import IhpRelease.
+@@ -6,0 +7,4 @@ Print Assumptions WAFERRelease.wafer.
++Print Assumptions IhpLibrary.masters.
++Print Assumptions IhpRouting.reset_connection.
++Print Assumptions IhpRouting.registers.
++Print Assumptions IhpRelease.wafer.
+diff --git a/formal/theories/WasmPilot.v b/formal/theories/WasmPilot.v
+index f528b8fb87e76eaff8651ec7d98668d1bee592de..07479535c46c5d9a4ac32db7fbf7005c514985ca 100644
+--- a/formal/theories/WasmPilot.v
++++ b/formal/theories/WasmPilot.v
+@@ -7 +7 @@ From Wasm Require Import datatypes operations opsem interpreter_func
+-From WAFER Require Import PilotFiles.
++From WAFER Require Import SampleBytes.
+diff --git a/formal/theories/WaveCircuit.v b/formal/theories/WaveCircuit.v
+index 3257bb0dc98a352d864c62955f83f7106e52fbd5..fcf53139ec8b8420d7a69e38707cfba8797a2d1c 100644
+--- a/formal/theories/WaveCircuit.v
++++ b/formal/theories/WaveCircuit.v
+@@ -11 +11 @@ Module WaveCircuit.
+-  Local Opaque circuit plan PlacedLibrary.at_index SkyCells.lib.
++  Local Opaque circuit plan PlacedLibrary.at_index IhpCells.lib.

@@ -1,0 +1,108 @@
+name: IHP 27a
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  TOP: tt_um_wasm1_wafer
+
+jobs:
+  gds:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Verify the IHP proof record against this checkout
+        run: make -C targets/ihp27a/rocq test
+
+      - name: Check the routed design and stage the IHP tile size
+        run: |
+          sha256sum -c targets/ihp27a/SHA256SUMS
+          cp targets/ihp27a/info.yaml info.yaml
+          test "$(yq '.project.top_module' info.yaml)" = "$TOP"
+          test "$(yq '.project.tiles' info.yaml)" = "4x2"
+          test "$(yq '.project.clock_hz' info.yaml)" = "10000000"
+
+      - name: Package the repaired layout
+        uses: TinyTapeout/tt-gds-action/custom_gds@715292c32fb10dbb8efe8e4378e66828e6977c05 # ttihp27a
+        with:
+          pdk: ihp-sg13cmos5l
+          top_module: ${{ env.TOP }}
+          gds_path: targets/ihp27a/gds/${{ env.TOP }}.gds
+          lef_path: targets/ihp27a/lef/${{ env.TOP }}.lef
+          verilog_path: targets/ihp27a/gl/${{ env.TOP }}.v
+
+  precheck:
+    needs: gds
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Run Tiny Tapeout precheck
+        uses: TinyTapeout/tt-gds-action/precheck@715292c32fb10dbb8efe8e4378e66828e6977c05 # ttihp27a
+
+  gate_level:
+    needs: gds
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: tt_submission
+          path: build/ihp
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: gds_render
+          path: build/render
+
+      - name: Match the published files to the checked-in design
+        run: |
+          design=targets/ihp27a
+          sub=build/ihp/tt_submission
+          cmp "$design/info.yaml" build/ihp/info.yaml
+          cmp "$design/gds/$TOP.gds" "$sub/$TOP.gds"
+          cmp "$design/lef/$TOP.lef" "$sub/$TOP.lef"
+          cmp "$design/gl/$TOP.v" "$sub/$TOP.v"
+          jq -e '.PDK == "ihp-sg13cmos5l"' "$sub/pdk.json"
+          jq -e --arg sha "$GITHUB_SHA" '.commit == $sha' "$sub/commit_id.json"
+          sha256sum "$sub/$TOP.gds" "$sub/$TOP.lef" "$sub/$TOP.v"
+          test -s "$sub/$TOP.oas"
+          test -s build/render/gds_render.png
+
+      - name: Install the IHP cell models used by precheck
+        uses: TinyTapeout/ciel-action@7ac3e42cf2e1a080f1fc6d7b56d732a2ad17d9f6 # v1
+        with:
+          pdk_name: ihp-sg13cmos5l
+          pdk_version: e73adb4045731ddec21634146d536380057f6a26
+          pdk_root: ${{ github.workspace }}/pdk
+
+      - name: Replay all 172 opcodes on the submitted gate netlist
+        run: |
+          # Use Tiny Tapeout's ttihp27a simulator. Icarus 12 gives unknown
+          # outputs on the first reset clock with these SG13CMOS5L models.
+          curl -fsSL --retry 3 https://github.com/TinyTapeout/iverilog/releases/download/v13.0/iverilog_13.0-1_amd64.deb -o build/iv13.deb
+          echo "888bca6b06289ea8b55368d43db38dc88932938319ab40d45a763ce5114e8505  build/iv13.deb" | sha256sum -c -
+          dpkg-deb -x build/iv13.deb build/iv13
+          export PATH="$PWD/build/iv13/usr/bin:$PATH"
+          bash targets/ihp27a/verify/board-replay.sh "build/ihp/tt_submission/$TOP.v" build/replay
+
+  docs:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Stage IHP metadata
+        run: cp targets/ihp27a/info.yaml info.yaml
+      - name: Build the IHP datasheet
+        uses: TinyTapeout/tt-gds-action/docs@715292c32fb10dbb8efe8e4378e66828e6977c05 # ttihp27a
+        with:
+          pdk: ihp-sg13cmos5l

@@ -373,7 +373,8 @@ bytes produces status 8. The results describe local regression tests.
 
 The [SKY 27a workflow](../.github/workflows/sky27a.yaml) packages the
 verified route by default. Select **Rebuild from RTL** on a manual run
-for a fresh layout and a comparison with the packaged files.
+for a fresh layout and a comparison with the packaged files. The
+[IHP 27a target](../targets/ihp27a/) has its own flow and constraints.
 
 Use a clean Git checkout with a commit and the Tiny Tapeout support tools
 in `tt/`. The project is based on the Sky130 template for the
