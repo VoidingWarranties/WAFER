@@ -1,6 +1,8 @@
 # SKY 27a physical implementation
 
 These results describe the [SKY130A target](../targets/sky27a/).
+See [IHP 27a](../targets/ihp27a/#timing-and-routing) for the separate
+4×2 layout and its three timing corners.
 
 The Kôika design fits the original **3 × 4 Tiny Tapeout tiles**. The
 macro is 508.76 × 511.36 µm on SKY130A. Its area is 0.26016 mm². It

@@ -21,6 +21,7 @@ REPO = "https://github.com/VoidingWarranties/WAFER"
 # Directory, display name, expected submission PDK, process label.
 VERSIONS = {
     "sky27a": ("SKY 27a", "sky130A", "SKY130A"),
+    "ihp27a": ("IHP 27a", "ihp-sg13cmos5l", "SG13CMOS5L"),
 }
 
 

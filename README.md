@@ -2,9 +2,9 @@
 
 *A WebAssembly 1.0 ASIC formally verified from spec to transistors*
 
-WAFER is a synthesizable Verilog execution core. Its **10 MHz**
-[SKY 27a implementation](targets/sky27a/) fits in 3×4 Tiny Tapeout
-tiles. It fetches unmodified Wasm instruction
+WAFER is a synthesizable Verilog execution core with two **10 MHz** Tiny
+Tapeout builds, [SKY 27a](targets/sky27a/) (3×4 tiles) and
+[IHP 27a](targets/ihp27a/) (4×2 tiles). It fetches unmodified Wasm instruction
 bytes and implements all 172 WebAssembly 1.0 opcodes. Integer and
 floating-point arithmetic run in hardware.
 
@@ -25,8 +25,8 @@ succeeds. Direct entry into a guest requires a trusted, validated image.
 [Physical results and electrical limits](docs/implementation.md)
 
 The [Kôika processor](formal/rtl/Processor.v) generates
-[the synthesizable Verilog](src/wafer.v). The [release proof](formal/release/)
-connects that circuit to the routed layout and gate netlist
+[the synthesizable Verilog](src/wafer.v). Each [release proof](formal/release/)
+connects that circuit to the target’s own routed layout and gate netlist
 for every post-reset pin trace. The [proof build](formal/README.md) follows the
 [implementation and verification plan](docs/plan.md) ([plan PDF](docs/plan.pdf)).
 
@@ -45,7 +45,9 @@ adds directly imported start functions and re-exported imports to
 that profile. Both assume conforming storage and electrical
 conditions. The [hierarchical layout checks](formal/layout/README.md)
 and [transistor contracts](formal/devices/README.md) cover the pinned
-SKY130 geometry. The proof uses digital switch models. Fabrication, analog behavior,
+SKY130 geometry. [`IhpRelease.wafer`](targets/ihp27a/rocq/port/theories/IhpRelease.v)
+instantiates the same release contract on the routed IHP 27a macro.
+Both proofs use digital switch models. Fabrication, analog behavior,
 the surrounding shuttle and board hardware require separate evidence.
 
 | Goal | Command after [toolchain setup](formal/README.md) |
@@ -53,6 +55,8 @@ the surrounding shuttle and board hardware require separate evidence.
 | Replay the pilot and its mutation check | `make rocq-pilot rocq-audit` |
 | Check the [SKY 27a proof record](targets/sky27a/rocq/evidence.md) | `make release-evidence` |
 | Replay the full SKY 27a proof | `make rocq-wafer` |
+| Check the [IHP 27a proof record](targets/ihp27a/rocq/) | `make -C targets/ihp27a/rocq verify` |
+| Replay the full IHP 27a proof with the pinned IHP files | `env -u PDK_ROOT make -C targets/ihp27a/rocq replay` |
 | Replay the pinned physical proof and addition guest | `make rocq-release` |
 | Check [switch traces and physical pad dialogues](formal/layout/waveforms.md) | `make rocq-metal` |
 | Regenerate the verified boot program and replay the integrated proof | `make rocq-tree` |
@@ -245,21 +249,26 @@ the core. The implementation has these finite resource limits.
 
 The [layout index](https://jordanhorwich.com/WAFER/) lists each physical
 implementation. Open the [SKY 27a viewer](https://jordanhorwich.com/WAFER/sky27a/)
-to explore the routed chip in 3D or download the GDS from the index.
+or the [IHP 27a viewer](https://jordanhorwich.com/WAFER/ihp27a/) to explore
+the routed chips in 3D or download the GDS files from the index.
 
-[SKY 27a](targets/sky27a/) keeps its layout in `gds/`, pin abstract in
-`lef/` and powered gate netlist in `gl/`. The workflow stages the target’s
-`info.yaml` in a clean runner checkout.
+Both shuttles use the same RTL. The target directories hold the tile
+selection, physical constraints, layout, release evidence and verification
+scripts. Both targets keep their layout in `gds/`, pin abstract
+in `lef/` and gate netlist in `gl/`. Each workflow stages its own
+`info.yaml` in the runner checkout.
 
 | Target | Process | Tiles | Project inputs | Checks |
 |---|---|---|---|---|
 | [SKY 27a](targets/sky27a/) | SKY130A | 3×4 | [Metadata](targets/sky27a/info.yaml) · [Constraints](targets/sky27a/src/) | [Workflow](.github/workflows/sky27a.yaml) · [Proof](targets/sky27a/rocq/) |
+| [IHP 27a](targets/ihp27a/) | SG13CMOS5L | 4×2 | [Metadata](targets/ihp27a/info.yaml) · [Constraints](targets/ihp27a/src/) | [Workflow](.github/workflows/ihp27a.yaml) · [Proof](targets/ihp27a/rocq/) |
 
-The workflow uses Tiny Tapeout’s `custom_gds` action to package the
-reviewed layout, run precheck and test the downloaded gate netlist.
-Changes to the RTL invalidate the package. To rerun SKY130 placement
-and routing, select **Rebuild from RTL** in the manual **SKY 27a** workflow.
-Only a checked push to the default branch publishes the [Pages site](.github/pages/).
+Both workflows use Tiny Tapeout’s `custom_gds` action to package the
+reviewed layout, then run precheck and test the downloaded gate netlist.
+Changes to the shared RTL invalidate both packages. To rerun SKY130
+placement and routing, select **Rebuild from RTL** in the manual
+**SKY 27a** workflow. The [Pages site](.github/pages/) publishes both
+targets together after their checks pass on the default branch.
 
 | File | Purpose |
 |---|---|

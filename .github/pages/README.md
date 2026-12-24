@@ -6,11 +6,15 @@ links to the proof at the same revision, offers a GDS download and opens
 the Tiny Tapeout viewer with the correct process and OASIS file.
 
 The [SKY 27a workflow](../workflows/sky27a.yaml) builds the whole site
-after the layout comparison, precheck and gate test pass. Pull requests
-exercise the builder. Only a push to the default branch can deploy.
+after the SKY layout comparison, precheck and gate test pass. It waits
+for the [IHP workflow](../workflows/ihp27a.yaml) on the same event and
+branch head, then downloads that successful run’s artifacts. Both
+submissions must identify the same commit, including the test merge on
+a pull request. Only a push to the default branch can deploy.
 Manual placement and routing runs never change the site.
 
 - [SKY 27a](https://jordanhorwich.com/WAFER/sky27a/) uses `sky130A`.
+- [IHP 27a](https://jordanhorwich.com/WAFER/ihp27a/) uses `ihp-sg13cmos5l`.
 - Existing links to `tinytapeout.oas`, `tinytapeout.gds` and
   `gds_render.png` at the site root still serve SKY 27a.
 

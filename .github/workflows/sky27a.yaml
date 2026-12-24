@@ -194,6 +194,43 @@ jobs:
         with:
           name: gds_render
           path: build/versions/sky27a
+      - name: Wait for the IHP checks on the same revision
+        id: ihp
+        timeout-minutes: 20
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # Runs are indexed by the branch head. Both submissions must also
+          # identify the exact test merge (GITHUB_SHA) on a pull request.
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          runs="repos/$GITHUB_REPOSITORY/actions/runs?event=$GITHUB_EVENT_NAME&head_sha=$HEAD_SHA"
+          while true; do
+            run=$(gh api "$runs" | jq -r '
+              [.workflow_runs[] | select(.path == ".github/workflows/ihp27a.yaml")]
+              | max_by(.id) | [.id, .conclusion] | @tsv')
+            read -r id conclusion <<< "$run"
+            if [[ "$conclusion" == success ]]; then
+              echo "run_id=$id" >> "$GITHUB_OUTPUT"
+              break
+            elif [[ -n "$conclusion" ]]; then
+              echo "::error::IHP 27a run $id ended with $conclusion"
+              exit 1
+            fi
+            echo "Waiting for IHP 27a on $HEAD_SHA"
+            sleep 15
+          done
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: tt_submission
+          path: build/versions/ihp27a
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.ihp.outputs.run_id }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: gds_render
+          path: build/versions/ihp27a
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.ihp.outputs.run_id }}
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: '3.12'

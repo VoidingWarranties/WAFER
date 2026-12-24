@@ -1,0 +1,4 @@
+corner,registers,setup_slack_ns,setup_tns_ns,hold_slack_ns,hold_tns_ns,slew_violations,cap_violations,fanout_violations,reg_to_reg_setup_slack_ns,reg_to_reg_hold_slack_ns
+slow_1p08V_125C,619,73.32364967177921,0.0,0.8074776631447801,0.0,0,0,0,73.323647,0.807478
+typ_1p20V_25C,619,76.49147665106544,0.0,0.41097465482887635,0.0,0,0,0,83.05201,0.410975
+fast_1p32V_m40C,619,77.54832373526997,0.0,0.19344720817204106,0.0,0,0,0,88.78904,0.193447
