@@ -1,0 +1,98 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+:root {
+  --paper: #fafaf6;
+  --ink: #172823;
+  --muted: #56655f;
+  --line: #d7dfd8;
+  --green: #10624f;
+  --mono: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font-family: Inter, system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+
+* { box-sizing: border-box; }
+body, h1, h2, dd { margin: 0; }
+body { min-height: 100vh; display: flex; flex-direction: column; }
+a { color: inherit; text-decoration: none; }
+a:hover { color: var(--green); text-decoration: underline; text-underline-offset: 4px; }
+a:focus-visible { outline: 3px solid #dc6428; outline-offset: 4px; }
+svg { width: 1em; height: 1em; stroke: currentColor; fill: none; stroke-width: 1.65; stroke-linejoin: round; stroke-linecap: round; }
+.icons { position: absolute; width: 0; height: 0; }
+main, nav, footer { width: min(1100px, 89%); margin-inline: auto; }
+header { border-bottom: 1px solid var(--line); }
+nav, footer, .actions, nav a, footer a, .actions a { display: flex; align-items: center; }
+nav { min-height: 82px; gap: 32px; }
+nav a, footer a, .actions a { gap: .35em; font-size: 14px; font-weight: 580; }
+.brand { margin-right: auto; gap: 10px; font-size: 24px; font-weight: 800; letter-spacing: -.04em; }
+.brand:hover { text-decoration: none; }
+main { flex: 1; padding-block: clamp(36px, 6vh, 72px) 58px; }
+h1, h2 { font-weight: 650; letter-spacing: -.052em; line-height: 1.12; }
+h1 { font-size: clamp(42px, 5.2vw, 66px); }
+.intro { margin: 14px 0 36px; color: var(--muted); font-size: 18px; line-height: 1.55; }
+.layouts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px; }
+article { background: white; border: 1px solid var(--line); border-radius: 14px; }
+.plot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: clamp(240px, 24vw, 306px);
+  border-radius: 13px 13px 0 0;
+  background: radial-gradient(#354845 .85px, transparent 1px) center / 16px 16px, #112323;
+  overflow: hidden;
+}
+.plot::before, .plot::after {
+  position: absolute;
+  inset: 16px;
+  content: "";
+  background: linear-gradient(#92a6a2 0 0) left 4px top / 1px 9px,
+              linear-gradient(#92a6a2 0 0) right 4px top / 1px 9px,
+              linear-gradient(#92a6a2 0 0) left top 4px / 9px 1px,
+              linear-gradient(#92a6a2 0 0) right top 4px / 9px 1px;
+  background-repeat: no-repeat;
+}
+.plot::after { transform: rotate(180deg); }
+.plot img { position: absolute; width: 85%; height: 80%; object-fit: contain; }
+.plot:hover img { transform: scale(1.025); }
+@media (prefers-reduced-motion: no-preference) {
+  .plot img { transition: transform .2s; }
+}
+.details { padding: clamp(20px, 2.2vw, 30px); }
+h2 { font-size: 32px; }
+dl { display: grid; grid-template-columns: 1.45fr 1fr 1fr; margin: 22px 0 25px; gap: 8px; }
+dt { font: 12px var(--mono); color: var(--muted); letter-spacing: .075em; text-transform: uppercase; }
+dd { font: 600 clamp(14px, 1.45vw, 17px) var(--mono); margin-top: 6px; }
+.actions { border-top: 1px solid var(--line); padding-top: 22px; gap: clamp(16px, 2.2vw, 30px); }
+.actions a { min-height: 44px; }
+.actions .view { margin-right: auto; gap: .55em; color: #fff; background: var(--green); padding: 0 18px; border-radius: 7px; }
+.view svg { width: 19px; height: 19px; }
+.view:hover { background: #084638; text-decoration: none; }
+footer { justify-content: space-between; gap: 24px; border-top: 1px solid var(--line); padding-block: 24px; font-size: 13px; color: var(--muted); }
+footer a { white-space: nowrap; font-size: inherit; }
+@media (min-width: 860px) {
+  article:only-child { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; }
+  article:only-child .plot { height: 370px; border-radius: 13px 0 0 13px; }
+  article:only-child .details { align-self: center; padding: 9%; }
+}
+@media (max-width: 859px) {
+  main, nav, footer { max-width: 570px; }
+  .layouts { grid-template-columns: 1fr; }
+  .plot { height: clamp(205px, 55vw, 310px); }
+  .intro { font-size: 16px; margin-bottom: 25px; }
+  nav { gap: 18px; min-height: 68px; }
+  nav a { font-size: 13px; }
+  .brand { font-size: 20px; gap: 6px; }
+  .brand img { width: 30px; height: 30px; }
+}
+@media (max-width: 480px) {
+  main, nav, footer { width: 92%; }
+  nav { gap: 12px; }
+  nav a svg { display: none; }
+  footer { align-items: start; flex-direction: column; gap: 10px; }
+  .actions { flex-wrap: wrap; gap: 6px 24px; padding-top: 16px; }
+  .actions .view { width: 100%; justify-content: center; }
+  .details { padding: 18px 16px 8px; }
+  .actions a { font-size: 14px; }
+  h2 { font-size: 28px; }
+  dl { margin-block: 17px; }
+}

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="none">
+  <clipPath id="wafer"><path d="M10 37a19 19 0 1 1 20 0Z"/></clipPath>
+  <g clip-path="url(#wafer)">
+    <path fill="#10624f" d="M0 0h40v40H0z"/>
+    <path stroke="#fafaf6" stroke-width="1.5" d="M0 10h40M0 20h40M0 30h40M10 0v40M20 0v40M30 0v40"/>
+    <path fill="#ed692d" d="M20.75 10.75h8.5v8.5h-8.5z"/>
+  </g>
+</svg>

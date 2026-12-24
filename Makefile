@@ -16,6 +16,7 @@ build/num/Vwasm_numeric: $(RTL) test/numeric.cpp
 	verilator -cc --exe --build -j 4 -CFLAGS "-std=c++20" --Mdir build/num --top-module wasm_numeric $(RTL) $(abspath test/numeric.cpp)
 
 TOP = tt_um_wasm1_wafer
+SKY := targets/sky27a
 SOURCES = src/wafer.v
 .PHONY: lint synth
 lint:
@@ -113,7 +114,7 @@ UNPOWERED ?= runs/wokwi/final/nl/$(TOP).nl.v
 SKY_LIB = $(PDK_ROOT)/sky130A/libs.ref/sky130_fd_sc_hd/lib/sky130_fd_sc_hd__tt_025C_1v80.lib
 .PHONY: equiv io-timing
 equiv:
-	python3 test/equiv.py "$(UNPOWERED)" "$(SKY_LIB)" $(SOURCES)
+	python3 $(SKY)/verify/equiv.py "$(UNPOWERED)" "$(SKY_LIB)" $(SOURCES)
 
 .PHONY: gate-sim gate-spec
 gate-sim: equiv sim
@@ -127,7 +128,7 @@ gate-spec: gate-sim
 	PYTHONPATH=tools python3 test/spec.py --jobs "$(WG_JOBS)" --gates "$(CORE)"
 
 io-timing:
-	python3 test/io_timing.py
+	python3 $(SKY)/verify/io_timing.py
 
 .PHONY: trace replay replay-hdl gates
 trace: sim
@@ -157,7 +158,7 @@ activity: gate-model
 	vvp build/gates +activity
 
 power: activity
-	$(STA) -no_init -no_splash -exit test/power.tcl >build/power.log 2>&1 || { tail -25 build/power.log; exit 1; }
+	$(STA) -no_init -no_splash -exit $(SKY)/verify/power.tcl >build/power.log 2>&1 || { tail -25 build/power.log; exit 1; }
 	grep -Eq '^vcd +[1-9][0-9]*$$' build/power.log
 	grep -Eq '^unannotated +0$$' build/power.log
 	grep -E '^Power with|^Annotated|^Total' build/power.log
@@ -168,18 +169,18 @@ companion-gates: companion-synth
 
 .PHONY: timed
 timed:
-	PDK_ROOT="$(PDK_ROOT)" VIEWS="$(or $(VIEWS),runs/wokwi/final)" python3 test/sdf.py
+	PDK_ROOT="$(PDK_ROOT)" VIEWS="$(or $(VIEWS),runs/wokwi/final)" python3 $(SKY)/verify/sdf.py
 
 .PHONY: signoff
 signoff:
-	python3 test/signoff.py
+	python3 $(SKY)/verify/signoff.py
 
 .PHONY: layout-check stream-check
 layout-check:
-	python3 test/layout.py
+	python3 $(SKY)/verify/layout.py
 
 stream-check:
-	python3 test/streamout.py
+	python3 $(SKY)/verify/streamout.py
 
 .PHONY: standalone
 standalone:
@@ -265,7 +266,7 @@ guard-cert-test: guard boot-checker
 
 .PHONY: station station-test station-spec
 station: guard
-	python3 formal/release/bundle.py --pdk
+	python3 $(SKY)/rocq/bundle.py --pdk
 	$(MAKE) -f formal/Makefile PNL="$(PINNED).v" GDS="$(PINNED).gds" station
 station-test: station
 	python3 test/station.py -v
@@ -333,32 +334,32 @@ rocq-memory:
 # Pinned Kôika route. This does not use or overwrite runs/wokwi.
 RELEASE := build/rocq/release
 # The archived GDS retains the top cell name recorded at tapeout preparation.
-RELEASE_TOP = $(shell python3 -c 'import json; print(json.load(open("formal/release/route.json"))["top"])')
+RELEASE_TOP = $(shell python3 -c 'import json; print(json.load(open("$(SKY)/rocq/route.json"))["top"])')
 PINNED = $(RELEASE)/tt_submission/$(RELEASE_TOP)
 .PHONY: release-files release-signoff release-evidence rocq-release rocq-metal rocq-wafer
 release-evidence:
-	python3 formal/release/evidence.py
-	python3 -m unittest discover -s test -p release_evidence.py
+	python3 $(SKY)/rocq/evidence.py
+	python3 -m unittest discover -s $(SKY)/verify -p release_evidence.py
 
 release-files:
-	python3 formal/release/bundle.py --full
+	python3 $(SKY)/rocq/bundle.py --full
 
 release-signoff: release-files
-	python3 test/signoff.py $(RELEASE)/layout
-	python3 test/layout.py $(RELEASE)/tt_submission
-	ROUTE_TOP=$(RELEASE_TOP) python3 test/streamout.py $(RELEASE)/layout --submission $(RELEASE)/tt_submission
+	python3 $(SKY)/verify/signoff.py $(RELEASE)/layout
+	python3 $(SKY)/verify/layout.py $(RELEASE)/tt_submission
+	ROUTE_TOP=$(RELEASE_TOP) python3 $(SKY)/verify/streamout.py $(RELEASE)/layout --submission $(RELEASE)/tt_submission
 
 rocq-release:
-	python3 formal/release/bundle.py --pdk
+	python3 $(SKY)/rocq/bundle.py --pdk
 	$(MAKE) -f formal/Makefile PNL="$(PINNED).v" GDS="$(PINNED).gds" release-audit
 
 rocq-metal:
-	python3 formal/release/bundle.py --pdk
+	python3 $(SKY)/rocq/bundle.py --pdk
 	$(MAKE) -f formal/Makefile PNL="$(PINNED).v" GDS="$(PINNED).gds" metal-audit
 
 # Check the complete derivation with one recursive kernel replay.
 rocq-wafer:
-	python3 formal/release/bundle.py --pdk
+	python3 $(SKY)/rocq/bundle.py --pdk
 	$(MAKE) -f formal/Makefile PNL="$(PINNED).v" GDS="$(PINNED).gds" wafer-audit
 
 .PHONY: relay-cases rocq-relay corpus-coverage
@@ -369,23 +370,23 @@ relay-cases:
 	test -d "$(CORE)"
 	PYTHONPATH=tools:test python3 formal/corpus/relay.py "$(CORE)"
 rocq-relay: relay-cases
-	python3 formal/release/bundle.py --pdk
+	python3 $(SKY)/rocq/bundle.py --pdk
 	$(MAKE) -f formal/Makefile PNL="$(PINNED).v" GDS="$(PINNED).gds" relay-audit
 
 .PHONY: rocq-profiles
 rocq-profiles:
 	test -d "$(CORE)"
-	python3 formal/release/bundle.py --pdk
+	python3 $(SKY)/rocq/bundle.py --pdk
 	$(MAKE) -f formal/Makefile PNL="$(PINNED).v" GDS="$(PINNED).gds" arena-audit
 
 .PHONY: rocq-mailbox
 rocq-mailbox:
-	python3 formal/release/bundle.py --pdk
+	python3 $(SKY)/rocq/bundle.py --pdk
 	$(MAKE) -f formal/Makefile PNL="$(PINNED).v" GDS="$(PINNED).gds" hosted-audit
 
 .PHONY: rocq-board
 rocq-board:
-	python3 formal/release/bundle.py --pdk
+	python3 $(SKY)/rocq/bundle.py --pdk
 	$(MAKE) -f formal/Makefile PNL="$(PINNED).v" GDS="$(PINNED).gds" board-audit
 
 .PHONY: rocq-packet
@@ -498,7 +499,7 @@ rocq-behavior:
 
 .PHONY: rocq-endpoint
 rocq-endpoint:
-	python3 formal/release/bundle.py --pdk
+	python3 $(SKY)/rocq/bundle.py --pdk
 	$(MAKE) -f formal/Makefile PNL="$(PINNED).v" GDS="$(PINNED).gds" endpoint-audit
 
 .PHONY: rocq-binary
@@ -515,7 +516,7 @@ rocq-deploy:
 
 .PHONY: rocq-source
 rocq-source:
-	python3 formal/release/bundle.py --pdk
+	python3 $(SKY)/rocq/bundle.py --pdk
 	$(MAKE) -f formal/Makefile PNL="$(PINNED).v" GDS="$(PINNED).gds" source-audit
 
 .PHONY: rocq-receipt
@@ -539,22 +540,22 @@ boot-cert-gate-spec: gate-sim boot-checker
 
 .PHONY: rocq-handover
 rocq-handover:
-	python3 formal/release/bundle.py --pdk
+	python3 $(SKY)/rocq/bundle.py --pdk
 	$(MAKE) -f formal/Makefile PNL="$(PINNED).v" GDS="$(PINNED).gds" handover-audit
 
 .PHONY: rocq-system
 rocq-system:
-	python3 formal/release/bundle.py --pdk
+	python3 $(SKY)/rocq/bundle.py --pdk
 	$(MAKE) -f formal/Makefile PNL="$(PINNED).v" GDS="$(PINNED).gds" system-audit
 
 .PHONY: rocq-serializer
 rocq-serializer:
-	python3 formal/release/bundle.py --pdk
+	python3 $(SKY)/rocq/bundle.py --pdk
 	$(MAKE) -f formal/Makefile PNL="$(PINNED).v" GDS="$(PINNED).gds" serializer-audit
 
 .PHONY: rocq-fpga
 rocq-fpga:
-	python3 formal/release/bundle.py --pdk
+	python3 $(SKY)/rocq/bundle.py --pdk
 	$(MAKE) -f formal/Makefile PNL="$(PINNED).v" GDS="$(PINNED).gds" fpga-audit
 
 .PHONY: rocq-producer
@@ -563,34 +564,34 @@ rocq-producer:
 
 .PHONY: rocq-continuous
 rocq-continuous:
-	python3 formal/release/bundle.py --pdk
+	python3 $(SKY)/rocq/bundle.py --pdk
 	$(MAKE) -f formal/Makefile PNL="$(PINNED).v" GDS="$(PINNED).gds" continuous-audit
 
 .PHONY: rocq-watchdog
 rocq-watchdog:
-	python3 formal/release/bundle.py --pdk
+	python3 $(SKY)/rocq/bundle.py --pdk
 	$(MAKE) -f formal/Makefile PNL="$(PINNED).v" GDS="$(PINNED).gds" watchdog-audit
 
 .PHONY: rocq-station
 rocq-station:
-	python3 formal/release/bundle.py --pdk
+	python3 $(SKY)/rocq/bundle.py --pdk
 	$(MAKE) -f formal/Makefile PNL="$(PINNED).v" GDS="$(PINNED).gds" station-audit
 
 .PHONY: rocq-rapid
 rocq-rapid:
-	python3 formal/release/bundle.py --pdk
+	python3 $(SKY)/rocq/bundle.py --pdk
 	$(MAKE) -f formal/Makefile PNL="$(PINNED).v" GDS="$(PINNED).gds" rapid-audit
 
 .PHONY: rocq-host rocq-host-sessions
 rocq-host: rocq-host-service
 	$(MAKE) rocq-host-sessions
 rocq-host-sessions:
-	python3 formal/release/bundle.py --pdk
+	python3 $(SKY)/rocq/bundle.py --pdk
 	$(MAKE) -f formal/Makefile PNL="$(PINNED).v" GDS="$(PINNED).gds" echo-audit
 
 .PHONY: rocq-attest rocq-host-attest rocq-tree-attest
 rocq-attest: sim boot-checker
-	python3 formal/release/bundle.py --pdk
+	python3 $(SKY)/rocq/bundle.py --pdk
 	$(MAKE) -f formal/Makefile PNL="$(PINNED).v" GDS="$(PINNED).gds" attest
 
 rocq-host-attest: station
@@ -601,7 +602,7 @@ rocq-tree-attest: station tree-store
 
 .PHONY: rocq-corpus corpus-capture
 rocq-corpus:
-	python3 formal/release/bundle.py --pdk
+	python3 $(SKY)/rocq/bundle.py --pdk
 	$(MAKE) -f formal/Makefile PNL="$(PINNED).v" GDS="$(PINNED).gds" corpus
 
 corpus-capture: sim boot-checker station
@@ -646,7 +647,7 @@ tree-gate-spec: gate-sim tree-lint tree-store boot-checker
 
 .PHONY: tree-station tree-station-test tree-station-long tree-station-sweep rocq-tree
 tree-station: tree-guard
-	python3 formal/release/bundle.py --pdk
+	python3 $(SKY)/rocq/bundle.py --pdk
 	$(MAKE) -f formal/Makefile PNL="$(PINNED).v" GDS="$(PINNED).gds" tree-station
 tree-station-test: tree-station tree-store tree-lint
 	PYTHONPATH=tools:board python3 test/tree_station.py Measure Pins -v
@@ -656,5 +657,5 @@ tree-station-sweep: tree-station tree-store boot-checker tree-lint
 	test -d "$(CORE)"
 	PYTHONPATH=tools:test:board python3 formal/corpus/tree_profile.py "$(CORE)" --indexed
 rocq-tree:
-	python3 formal/release/bundle.py --pdk
+	python3 $(SKY)/rocq/bundle.py --pdk
 	$(MAKE) -f formal/Makefile PNL="$(PINNED).v" GDS="$(PINNED).gds" tree-release-audit
